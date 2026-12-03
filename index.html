@@ -125,15 +125,17 @@ a{color:#28326F}a:hover{color:#1A2150}
 <h2 style="margin: 0; font-weight: 300; font-size: 52px; line-height: 1.08">We're back, and stronger.</h2>
 <p style="margin: 20px 0 0; max-width: 440px; font-size: 17px; font-weight: 300; line-height: 1.65; color: #D4D8EC">Our pioneers, the members who were here before, come back with free lifetime membership. New readers can join the waitlist.</p>
 </div>
-<form id="signup" style="flex: 1 1 360px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<iframe name="signup-target" title="Sign-up submission" tabindex="-1" aria-hidden="true" style="display: none"></iframe>
+<form id="signup" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="signup-target" style="flex: 1 1 360px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
 <label for="name" style="font-size: 14px">First name</label>
 <input id="name" name="name" type="text" required autocomplete="given-name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F">
 <label for="email" style="font-size: 14px">Email address</label>
 <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F">
 <label for="city" style="font-size: 14px">City</label>
 <input id="city" name="city" type="text" autocomplete="address-level2" placeholder="e.g. Abuja, London, Toronto" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F">
+<input type="hidden" name="source" value="">
 <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px">
-<label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input id="pioneer" name="pioneer" type="checkbox" value="yes" style="width: 18px; height: 18px"> I was a Nouveau member before (pioneer)</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input id="pioneer" name="pioneer" type="checkbox" value="Yes" style="width: 18px; height: 18px"> I was a Nouveau member before (pioneer)</label>
 <button type="submit" style="margin-top: 6px; font: inherit; font-weight: 500; font-size: 16px; padding: 15px; border-radius: 999px; border: none; background: #FFFFFF; color: #28326F; cursor: pointer">Reclaim my seat</button>
 <p id="form-status" role="status" aria-live="polite" style="margin: 4px 0 0; min-height: 22px; font-size: 15px; font-weight: 300; color: #FFFFFF"></p>
 </form>
@@ -146,33 +148,32 @@ a{color:#28326F}a:hover{color:#1A2150}
 </footer>
 </div>
 <script>
-/* Live Google Apps Script web app that saves sign-ups to the "Nouveau Signups" sheet. */
-const SHEET_URL = "https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec";
-
+/* The form posts straight to the Google Apps Script web app (see form action) through a hidden frame.
+   This works on iPhone Safari and other browsers that block background requests. */
 const form = document.getElementById("signup");
+const frame = document.querySelector('iframe[name="signup-target"]');
 const statusEl = document.getElementById("form-status");
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (form.website.value) return; // spam trap
-  const btn = form.querySelector("button");
+const btn = form.querySelector("button");
+let sending = false, timer;
+form.addEventListener("submit", (e) => {
+  if (form.website.value) { e.preventDefault(); return; } // spam trap
+  form.source.value = location.href;
+  sending = true;
   btn.disabled = true; btn.textContent = "Saving your seat...";
   statusEl.textContent = "";
-  const data = new URLSearchParams({
-    name: form.name.value.trim(),
-    email: form.email.value.trim(),
-    city: form.city.value.trim(),
-    pioneer: form.pioneer.checked ? "Yes" : "No",
-    source: location.href
-  });
-  try {
-    await fetch(SHEET_URL, { method: "POST", mode: "no-cors", body: data });
-    form.reset();
-    statusEl.textContent = "You're in. Watch your inbox and WhatsApp for session details.";
-    btn.textContent = "Seat reclaimed";
-  } catch (err) {
-    statusEl.textContent = "Something went wrong. Please try again, or message us on WhatsApp.";
+  timer = setTimeout(() => {
+    if (!sending) return;
+    sending = false;
     btn.disabled = false; btn.textContent = "Reclaim my seat";
-  }
+    statusEl.textContent = "This is taking longer than usual. Check your connection and try again, or message us on WhatsApp.";
+  }, 20000);
+});
+frame.addEventListener("load", () => {
+  if (!sending) return;
+  sending = false; clearTimeout(timer);
+  form.reset();
+  btn.textContent = "Seat reclaimed";
+  statusEl.textContent = "You're in. Watch your inbox and WhatsApp for session details.";
 });
 </script>
 </body>
