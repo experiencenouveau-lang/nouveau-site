@@ -20,7 +20,7 @@ p{margin:0;font-size:15px;font-weight:300;color:#4A4F68;line-height:1.6}
 a{color:#28326F}
 .size{font-size:14px;padding:10px 16px;border-radius:999px;border:1px solid #D6DAE8;text-decoration:none;color:#28326F;background:#FFFFFF}
 .size[aria-current="true"]{background:#28326F;color:#FFFFFF;border-color:#28326F}
-a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
+a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -49,11 +49,11 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   try { await Promise.all([
     document.fonts.load('300 120px "Fraunces"'), document.fonts.load('italic 300 120px "Fraunces"'),
     document.fonts.load('300 40px "Outfit"'), document.fonts.load('500 26px "Outfit"')]); } catch (e) {}
-  const [symbol, wordmark] = await Promise.all([load("symbol-navy.svg"), load("wordmark-navy.svg")]);
+  const [wordmark] = await Promise.all([load("brand/v5/nouveau-wordmark-navy.svg")]);
 
   function draw(story) {
   const c = document.getElementById("badge"); c.height = story ? 1920 : 1350; const x = c.getContext("2d");
-  const W = 1080, H = story ? 1920 : 1350, NAVY = "#28326F", SKY = "#44A8DE", MUTED = "#5A6190";
+  const W = 1080, H = story ? 1920 : 1350, NAVY = "#28326F", ACCENT = "#E07A2E", MUTED = "#5A6190";
   const center = (t, y) => x.fillText(t, (W - x.measureText(t).width) / 2, y);
   const spaced = (t, y, px) => { if ("letterSpacing" in x) { x.letterSpacing = px + "px"; center(t, y); x.letterSpacing = "0px"; } else center(t.split("").join(" "), y); };
 
@@ -63,9 +63,9 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   x.beginPath(); x.roundRect ? x.roundRect(48, 48, W - 96, H - 96, 28) : x.rect(48, 48, W - 96, H - 96); x.stroke();
 
   const O = story ? 285 : 0; x.save(); x.translate(0, O);
-  // logo: symbol above wordmark, centred
-  x.drawImage(symbol, (W - 96) / 2, 150, 96, 96.7);
-  x.drawImage(wordmark, (W - 230) / 2, 280, 230, 36);
+  // logo: the wordmark, centred (the E is the book pile, newest book in orange)
+  const LW = 400, LH = LW * 700 / 5606.68;
+  x.drawImage(wordmark, (W - LW) / 2, 200, LW, LH);
 
   // role
   x.fillStyle = MUTED; x.font = '500 26px Outfit, sans-serif';
@@ -78,9 +78,9 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   const nameY = 520 + 40 + size * 0.95;
   center(name, nameY);
 
-  // sky underline swash under the name
+  // orange underline swash under the name
   const nw = Math.min(x.measureText(name).width, 820), sx = (W - nw) / 2;
-  x.strokeStyle = SKY; x.lineWidth = 7; x.lineCap = "round";
+  x.strokeStyle = ACCENT; x.lineWidth = 7; x.lineCap = "round";
   x.beginPath(); x.moveTo(sx + 6, nameY + 34); x.bezierCurveTo(sx + nw * 0.3, nameY + 14, sx + nw * 0.65, nameY + 14, sx + nw - 4, nameY + 26); x.stroke();
 
   x.fillStyle = NAVY; x.font = '300 58px Outfit, sans-serif';
