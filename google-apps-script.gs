@@ -136,6 +136,17 @@ function shell_(inner) {
 </table></div>`;
 }
 
+function badge_(role, n) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;background:#FFFFFF;border:1px solid #E4E6EF;border-radius:16px"><tr><td align="center" style="padding:36px 24px 32px;text-align:center">
+<p style="margin:0 0 22px;font:500 15px Arial,sans-serif;letter-spacing:6px;color:${NAVY}">NOUVEAU</p>
+<p style="margin:0 0 10px;font:500 11px Arial,sans-serif;letter-spacing:5px;color:${MUTED}">${role.toUpperCase()}</p>
+<p style="margin:0;font:italic 300 46px/1.1 Georgia,serif;color:${NAVY}">${n}</p>
+<div style="width:140px;height:3px;margin:10px auto 14px;background:${SKY};border-radius:3px"></div>
+<p style="margin:0;font:300 20px Arial,sans-serif;color:${NAVY}">is a Nouveau ${role}.</p>
+<p style="margin:22px 0 0;font:italic 300 14px Georgia,serif;color:${MUTED}">Read together, wherever you are.</p>
+</td></tr></table>`;
+}
+
 function button_(href, label) {
   return `<a href="${href}" style="display:inline-block;background:${NAVY};color:#FFFFFF;text-decoration:none;font:500 16px Arial,sans-serif;padding:14px 28px;border-radius:999px">${label}</a>`;
 }
@@ -166,11 +177,7 @@ function sendConfirmation_(name, email, isTest) {
   const html = shell_(`
 <h1 style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Congratulations, <i>${n}</i>. Welcome to Nouveau.</h1>
 <p style="margin:0 0 24px">Your membership is confirmed. Here's your member badge.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;background:${NAVY};border-radius:14px"><tr><td style="padding:32px 32px 30px;border-right:14px solid ${SKY};border-radius:14px">
-<p style="margin:0 0 6px;font:500 12px Arial,sans-serif;letter-spacing:5px;color:#BFD9EE">MEMBER</p>
-<p style="margin:0;font:italic 300 44px/1.1 Georgia,serif;color:#FFFFFF">${n}</p>
-<p style="margin:6px 0 0;font:300 20px Arial,sans-serif;color:#FFFFFF">is a Nouveau member.</p>
-</td></tr></table>
+${badge_("member", n)}
 <p style="margin:12px 0 28px;font-size:14px"><a href="${badgeUrl}" style="color:${NAVY}">Download your badge to share</a> and tag @experiencenouveau.</p>
 <p style="margin:0 0 20px">${button_(chat, "Join the group chat")}</p>
 <p style="margin:0 0 8px">Our December read is <i>The Secret Lives of Baba Segi's Wives</i> by Lola Shoneyin.</p>
@@ -191,11 +198,7 @@ function sendPioneer_(name, email, isTest) {
 <h1 style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome back, <i>${n}</i>.</h1>
 <p style="margin:0 0 16px">Thank you for being with us these past 5 years, even amidst our silence. We appreciate your patience.</p>
 <p style="margin:0 0 24px">Let's unravel this next phase together.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;background:${NAVY};border-radius:14px"><tr><td style="padding:32px 32px 30px;border-right:14px solid ${SKY};border-radius:14px">
-<p style="margin:0 0 6px;font:500 12px Arial,sans-serif;letter-spacing:5px;color:#BFD9EE">PIONEER</p>
-<p style="margin:0;font:italic 300 44px/1.1 Georgia,serif;color:#FFFFFF">${n}</p>
-<p style="margin:6px 0 0;font:300 20px Arial,sans-serif;color:#FFFFFF">is a Nouveau pioneer.</p>
-</td></tr></table>
+${badge_("pioneer", n)}
 <p style="margin:12px 0 28px;font-size:14px"><a href="${badgeUrl}" style="color:${NAVY}">Download your pioneer badge to share</a> and tag @experiencenouveau.</p>
 <p style="margin:0 0 8px">As a pioneer, your membership is free for life. Our December read is <i>The Secret Lives of Baba Segi's Wives</i> by Lola Shoneyin.</p>
 ${sessions_()}
