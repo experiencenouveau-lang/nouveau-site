@@ -18,6 +18,8 @@ canvas{width:100%;height:auto;border-radius:12px;box-shadow:0 20px 50px rgba(40,
 .btn{display:inline-block;background:#28326F;color:#FFFFFF;text-decoration:none;font-weight:500;font-size:16px;padding:15px 28px;border-radius:999px}
 p{margin:0;font-size:15px;font-weight:300;color:#4A4F68;line-height:1.6}
 a{color:#28326F}
+.size{font-size:14px;padding:10px 16px;border-radius:999px;border:1px solid #D6DAE8;text-decoration:none;color:#28326F;background:#FFFFFF}
+.size[aria-current="true"]{background:#28326F;color:#FFFFFF;border-color:#28326F}
 a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
 </style>
 </head>
@@ -25,6 +27,9 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
 <main>
 <h1 id="title">Your Nouveau badge</h1>
 <canvas id="badge" width="1080" height="1350" role="img" aria-label="Nouveau badge"></canvas>
+<div role="group" aria-label="Badge size" style="display:flex;gap:8px">
+<a class="size" id="sz-post" href="#">Post (4:5)</a><a class="size" id="sz-story" href="#">Story (9:16)</a>
+</div>
 <a id="download" class="btn" href="#" download="nouveau-badge.png">Download badge</a>
 <p>On iPhone, press and hold the badge, then tap “Save to Photos”. Share it and tag <a href="https://instagram.com/experiencenouveau">@experiencenouveau</a>.</p>
 <p><a href="/">nouveaubookclub.netlify.app</a></p>
@@ -46,8 +51,9 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
     document.fonts.load('300 40px "Outfit"'), document.fonts.load('500 26px "Outfit"')]); } catch (e) {}
   const [symbol, wordmark] = await Promise.all([load("symbol-navy.svg"), load("wordmark-navy.svg")]);
 
-  const c = document.getElementById("badge"), x = c.getContext("2d");
-  const W = 1080, H = 1350, NAVY = "#28326F", SKY = "#44A8DE", MUTED = "#5A6190";
+  function draw(story) {
+  const c = document.getElementById("badge"); c.height = story ? 1920 : 1350; const x = c.getContext("2d");
+  const W = 1080, H = story ? 1920 : 1350, NAVY = "#28326F", SKY = "#44A8DE", MUTED = "#5A6190";
   const center = (t, y) => x.fillText(t, (W - x.measureText(t).width) / 2, y);
   const spaced = (t, y, px) => { if ("letterSpacing" in x) { x.letterSpacing = px + "px"; center(t, y); x.letterSpacing = "0px"; } else center(t.split("").join(" "), y); };
 
@@ -56,6 +62,7 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   x.strokeStyle = "#E4E6EF"; x.lineWidth = 2;
   x.beginPath(); x.roundRect ? x.roundRect(48, 48, W - 96, H - 96, 28) : x.rect(48, 48, W - 96, H - 96); x.stroke();
 
+  const O = story ? 285 : 0; x.save(); x.translate(0, O);
   // logo: symbol above wordmark, centred
   x.drawImage(symbol, (W - 96) / 2, 150, 96, 96.7);
   x.drawImage(wordmark, (W - 230) / 2, 280, 230, 36);
@@ -79,6 +86,7 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   x.fillStyle = NAVY; x.font = '300 58px Outfit, sans-serif';
   center("is a Nouveau " + role + ".", nameY + 130);
 
+  x.restore();
   // footer
   x.fillStyle = MUTED; x.font = 'italic 300 34px Fraunces, serif';
   center("Read together, wherever you are.", H - 210);
@@ -87,7 +95,13 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
 
   const url = c.toDataURL("image/png");
   const a = document.getElementById("download");
-  a.href = url; a.download = "nouveau-" + role + "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
+  a.href = url; a.download = "nouveau-" + (story ? "story-" : "") + role + "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
+  document.getElementById("sz-post").setAttribute("aria-current", String(!story));
+  document.getElementById("sz-story").setAttribute("aria-current", String(story));
+  }
+  draw(params.get("size") === "story");
+  document.getElementById("sz-post").addEventListener("click", e => { e.preventDefault(); draw(false); });
+  document.getElementById("sz-story").addEventListener("click", e => { e.preventDefault(); draw(true); });
 })();
 </script>
 </body>
