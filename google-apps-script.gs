@@ -231,3 +231,11 @@ function runBackfill() {
   });
   console.log("Remaining email quota today: " + MailApp.getRemainingDailyQuota());
 }
+
+/** Sends the two new-member emails (welcome + confirmation) to this account as tests. */
+function sendNewMemberTests() {
+  const me = Session.getEffectiveUser().getEmail();
+  sendWelcome_("Precious", me, new Date(), true);
+  sendConfirmation_("Precious", me, true);
+  console.log("Sent new-member tests to " + me);
+}
