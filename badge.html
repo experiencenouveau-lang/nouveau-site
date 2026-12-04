@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nouveau badge</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#28326F">
+<meta name="theme-color" content="#F4F5FA">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#FFFFFF;color:#28326F;font-family:Outfit,system-ui,sans-serif}
+body{margin:0;background:#F4F5FA;color:#28326F;font-family:Outfit,system-ui,sans-serif}
 main{max-width:560px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
 h1{margin:0;font-weight:300;font-size:28px}
 canvas{width:100%;height:auto;border-radius:12px;box-shadow:0 20px 50px rgba(40,50,111,.18)}
@@ -44,43 +44,46 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   try { await Promise.all([
     document.fonts.load('300 120px "Fraunces"'), document.fonts.load('italic 300 120px "Fraunces"'),
     document.fonts.load('300 40px "Outfit"'), document.fonts.load('500 26px "Outfit"')]); } catch (e) {}
-  const [symbol, wordmark] = await Promise.all([load("symbol-white.svg"), load("wordmark-white.svg")]);
+  const [symbol, wordmark] = await Promise.all([load("symbol-navy.svg"), load("wordmark-navy.svg")]);
 
   const c = document.getElementById("badge"), x = c.getContext("2d");
-  const W = 1080, H = 1350, NAVY = "#28326F", SKY = "#44A8DE";
-  x.fillStyle = NAVY; x.fillRect(0, 0, W, H);
+  const W = 1080, H = 1350, NAVY = "#28326F", SKY = "#44A8DE", MUTED = "#5A6190";
+  const center = (t, y) => x.fillText(t, (W - x.measureText(t).width) / 2, y);
+  const spaced = (t, y, px) => { if ("letterSpacing" in x) { x.letterSpacing = px + "px"; center(t, y); x.letterSpacing = "0px"; } else center(t.split("").join(" "), y); };
 
-  // diagonal book-spine stripes (brand motif)
-  x.save(); x.translate(W - 150, -60); x.rotate(24 * Math.PI / 180);
-  x.fillStyle = SKY; x.fillRect(0, 0, 120, 640);
-  x.globalAlpha = 0.5; x.fillRect(170, 0, 120, 520);
-  x.restore();
+  // clean white card with a fine inset frame
+  x.fillStyle = "#FFFFFF"; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "#E4E6EF"; x.lineWidth = 2;
+  x.beginPath(); x.roundRect ? x.roundRect(48, 48, W - 96, H - 96, 28) : x.rect(48, 48, W - 96, H - 96); x.stroke();
 
-  // logo
-  x.drawImage(symbol, 96, 96, 70, 70);
-  x.drawImage(wordmark, 186, 117, 182, 28.6);
+  // logo: symbol above wordmark, centred
+  x.drawImage(symbol, (W - 96) / 2, 150, 96, 96.7);
+  x.drawImage(wordmark, (W - 230) / 2, 280, 230, 36);
 
-  // text
-  x.fillStyle = "#BFD9EE"; x.font = '500 26px Outfit, sans-serif';
-  if ("letterSpacing" in x) x.letterSpacing = "6px";
-  x.fillText(role.toUpperCase(), 96, 520);
-  if ("letterSpacing" in x) x.letterSpacing = "0px";
+  // role
+  x.fillStyle = MUTED; x.font = '500 26px Outfit, sans-serif';
+  spaced(pioneer ? "PIONEER" : "MEMBER", 520, 8);
 
-  // fit name to width
-  let size = 150; x.fillStyle = "#FFFFFF";
-  do { x.font = `italic 300 ${size}px Fraunces, serif`; size -= 4; } while (x.measureText(name).width > 760 && size > 60);
-  x.fillText(name, 92, 520 + size + 40);
+  // name, as large as fits
+  let size = 190; x.fillStyle = NAVY;
+  do { x.font = `italic 300 ${size}px Fraunces, serif`; size -= 4; } while (x.measureText(name).width > 820 && size > 70);
+  size += 4;
+  const nameY = 520 + 40 + size * 0.95;
+  center(name, nameY);
 
-  x.font = '300 64px Outfit, sans-serif';
-  x.fillText("is a Nouveau " + role + ".", 96, 520 + size + 150);
+  // sky underline swash under the name
+  const nw = Math.min(x.measureText(name).width, 820), sx = (W - nw) / 2;
+  x.strokeStyle = SKY; x.lineWidth = 7; x.lineCap = "round";
+  x.beginPath(); x.moveTo(sx + 6, nameY + 34); x.bezierCurveTo(sx + nw * 0.3, nameY + 14, sx + nw * 0.65, nameY + 14, sx + nw - 4, nameY + 26); x.stroke();
 
-  // underline swash
-  x.strokeStyle = SKY; x.lineWidth = 6; x.lineCap = "round";
-  x.beginPath(); x.moveTo(98, 520 + size + 70); x.bezierCurveTo(300, 520 + size + 50, 500, 520 + size + 50, 760, 520 + size + 62); x.stroke();
+  x.fillStyle = NAVY; x.font = '300 58px Outfit, sans-serif';
+  center("is a Nouveau " + role + ".", nameY + 130);
 
-  x.fillStyle = "#BFC6E4"; x.font = '400 28px Outfit, sans-serif';
-  x.fillText("Read together, wherever you are.", 96, H - 150);
-  x.fillText((pioneer ? "Pioneer" : "Member") + " since " + since + "  ·  @experiencenouveau", 96, H - 100);
+  // footer
+  x.fillStyle = MUTED; x.font = 'italic 300 34px Fraunces, serif';
+  center("Read together, wherever you are.", H - 210);
+  x.font = '400 24px Outfit, sans-serif';
+  spaced(((pioneer ? "Pioneer" : "Member") + " since " + since + "  ·  @experiencenouveau").toUpperCase(), H - 140, 3);
 
   const url = c.toDataURL("image/png");
   const a = document.getElementById("download");
