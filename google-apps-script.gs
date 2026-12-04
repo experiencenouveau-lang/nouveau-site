@@ -9,7 +9,11 @@
  *
  *  Monthly content (book, sessions, links) lives in the sheet's "Settings" tab: edit it there, no code needed.
  *  Sign-ups tab columns: A Timestamp | B First name | C Email | D City | E Pioneer | F Source |
- *                        G Welcome sent | H Confirmation sent | I Day 2 sent
+ *                        G Welcome sent | H Confirmation sent | I Day 2 sent | J App key
+ *
+ *  NOUVEAU APP: each sign-up gets a private App key (column J). The app link is "<App link>#member=<key>".
+ *  The app calls doGet to read the member's first name, city and pioneer status, and this month's content.
+ *  The app link is added to the confirmation and pioneer emails only once "App link" is filled in the Settings tab.
  */
 const SHEET_ID = "14sl3RM8_wh5zhgX-a59aBCrfM9jKRlCBiFYwqqymN9w";
 const SITE = "https://nouveaubookclub.netlify.app";
@@ -20,7 +24,9 @@ const TZ = "Africa/Lagos";
 const DAYS_TO_CONFIRM = 3;
 const MAX_EMAILS_PER_HOUR = 30;       // sign-ups beyond this still get saved; their emails go out in the daily run
 const NAVY = "#28326F", ACCENT = "#E07A2E", MUTED = "#5A6190", BODY = "#4A4F68";
-const HEADERS = ["Timestamp", "First name", "Email", "City", "Pioneer", "Source", "Welcome sent", "Confirmation sent", "Day 2 sent"];
+const HEADERS = ["Timestamp", "First name", "Email", "City", "Pioneer", "Source", "Welcome sent", "Confirmation sent", "Day 2 sent", "App key"];
+const KEY_COL = 10;
+const MAX_LINK_EMAILS_PER_HOUR = 20;  // app-link emails requested from the app
 
 /* Fallbacks, used only if the Settings tab is missing a value. */
 const DEFAULTS = {
@@ -88,6 +94,12 @@ function doPost(e) {
   const p = (e && e.parameter) || {};
   const ok = ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
   if (p.website) return ok;                                   // spam trap filled: a bot
+  // The app posts JSON as text/plain (no CORS preflight): quiz scores and the King/Queen's book pick.
+  if (e && e.postData && /^text\/plain/.test(e.postData.type || "")) {
+    try { return json_(appPost_(JSON.parse(e.postData.contents || "{}"))); }
+    catch (err) { console.error("App post failed: " + err); return json_({ ok: false }); }
+  }
+  if (p.action === "league") { try { leagueSignup_(p); } catch (err) { console.error("League sign-up failed: " + err); } return ok; }
   const rec = {
     date: new Date(),
     name: String(p.name || "").trim().slice(0, 100),
@@ -108,7 +120,7 @@ function doPost(e) {
       const emails = sh.getRange(2, 3, n, 1).getValues().map(r => String(r[0]).trim().toLowerCase());
       if (emails.indexOf(rec.email) !== -1) return ok;        // already signed up: no duplicate row or email
     }
-    sh.appendRow([rec.date, rec.name, rec.email, rec.city, rec.pioneer, rec.source, "", "", ""]);
+    sh.appendRow([rec.date, rec.name, rec.email, rec.city, rec.pioneer, rec.source, "", "", "", newKey_()]);
     row = sh.getLastRow();
   } finally {
     lock.releaseLock();
@@ -132,12 +144,327 @@ function underHourlyCap_() {
 function sendFirstEmail_(row, name, email, pioneer, signedUp) {
   const sh = sheet_(), s = settings_();
   if (pioneer === "Yes") {
-    sendPioneer_(name, email, s);
+    sendPioneer_(name, email, s, false, keyForRow_(sh, row));
     sh.getRange(row, 7, 1, 3).setValues([[new Date(), "Pioneer: not needed", "Pioneer: not needed"]]);
   } else {
     sendWelcome_(name, email, signedUp, s);
     sh.getRange(row, 7).setValue(new Date());
   }
+}
+
+/* ---------- Nouveau app ---------- */
+
+function newKey_() { return Utilities.getUuid().replace(/-/g, ""); }
+
+/** Returns the row's App key, creating one if the row has none. */
+function keyForRow_(sh, row) {
+  const cell = sh.getRange(row, KEY_COL);
+  let key = String(cell.getValue() || "").trim();
+  if (!key) { key = newKey_(); cell.setValue(key); }
+  return key;
+}
+
+/** Run once from the editor: gives every existing sign-up an App key. Safe to run again. */
+function backfillAppKeys() {
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return;
+  const range = sh.getRange(2, KEY_COL, n, 1), keys = range.getValues();
+  let added = 0;
+  keys.forEach(r => { if (!String(r[0]).trim()) { r[0] = newKey_(); added++; } });
+  range.setValues(keys);
+  console.log("App keys added: " + added);
+}
+
+function appLink_(s, key) { return s["App link"] ? `${s["App link"]}#member=${key}` : ""; }
+
+function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+
+/** App API (GET). action=profile&key=… | action=content | action=sendlink&email=… */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  try {
+    if (p.action === "content") return json_(content_());
+    if (p.action === "profile") return json_(profile_(String(p.key || "")));
+    if (p.action === "sendlink") { sendLink_(String(p.email || "")); return json_({ ok: true }); }
+    if (p.action === "leaderboard") return json_(leaderboard_(String(p.book || settings_()["Book title"])));
+  } catch (err) {
+    console.error("doGet failed: " + err);
+  }
+  return json_({ ok: false });
+}
+
+/** Public monthly content from the Settings tab. Sessions keep the sheet's display text. */
+function content_() {
+  const s = settings_();
+  return {
+    ok: true,
+    book: { title: s["Book title"], author: s["Book author"], blurb: s["Book blurb"] || "", cover: s["Book cover URL"] || "" },
+    clubhouse: s["Clubhouse link"],
+    sessions: s.sessions.map(([date, label, time]) => ({ date, label, time })),
+    quizzes: quizzes_(),
+    events: events_(),
+    league: leagueClubs_(),
+    nextBook: s["Next book title"] ? { title: s["Next book title"], author: s["Next book author"] || "", chosenBy: s["Next book chosen by"] || "" } : null,
+    leaderboardCloses: closeDate_(s)
+  };
+}
+
+/** Approved rows from the "Quizzes" tab. Columns: Book | Set | Unlocks at % | Question | A | B | C | D | Answer | Explanation | Status */
+const QUIZ_HEAD = ["Book", "Set", "Unlocks at %", "Question", "A", "B", "C", "D", "Answer", "Explanation", "Status"];
+function quizzes_() {
+  const qt = book_().getSheetByName("Quizzes");
+  if (!qt || qt.getLastRow() < 2) return [];
+  return qt.getRange(2, 1, qt.getLastRow() - 1, QUIZ_HEAD.length).getDisplayValues()
+    .filter(r => /^approved$/i.test(String(r[10]).trim()) && r[3])
+    .map(r => ({ book: r[0], set: r[1], unlock: String(r[2]).replace("%", ""), q: r[3], a: r[4], b: r[5], c: r[6], d: r[7], answer: r[8], explanation: r[9], status: r[10] }));
+}
+
+/** Run once: creates the Quizzes tab (Status: Draft or Approved; only Approved rows reach the app). */
+function setupQuizzes() {
+  const b = book_();
+  if (b.getSheetByName("Quizzes")) { console.log("Quizzes tab already exists."); return; }
+  const qt = b.insertSheet("Quizzes");
+  qt.getRange(1, 1, 1, QUIZ_HEAD.length).setValues([QUIZ_HEAD]).setFontWeight("bold");
+  qt.setFrozenRows(1);
+  qt.getRange("K2:K1000").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Draft", "Approved"]).build());
+  console.log("Quizzes tab created.");
+}
+
+/** Only what the app needs: first name, city, pioneer status, member status. Never the email. */
+function profile_(key) {
+  if (!/^[a-f0-9]{32}$/.test(key)) return { ok: false };
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return { ok: false };
+  const rows = sh.getRange(2, 1, n, KEY_COL).getValues();
+  const r = rows.find(x => String(x[KEY_COL - 1]).trim() === key);
+  if (!r) return { ok: false };
+  const [ts, name, , city, pioneer, , , confirmed] = r;
+  const isPioneer = pioneer === "Yes";
+  return {
+    ok: true,
+    firstName: first_(name),
+    city: String(city || ""),
+    pioneer: isPioneer,
+    status: isPioneer || (confirmed && typeof confirmed.getTime === "function") ? "member" : "waitlist",
+    since: ts && typeof ts.getTime === "function" ? Utilities.formatDate(ts, TZ, "yyyy-MM-dd") : ""
+  };
+}
+
+/** Emails the member their personal app link. Silent when the email is unknown (no account checking). */
+function sendLink_(email) {
+  email = email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+  const s = settings_();
+  if (!s["App link"]) return;
+  const cache = CacheService.getScriptCache();
+  if (cache.get("link-" + email)) return;                      // one link email per address per hour
+  const hourKey = "links-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
+  const sent = Number(cache.get(hourKey) || 0);
+  if (sent >= MAX_LINK_EMAILS_PER_HOUR || MailApp.getRemainingDailyQuota() < 10) return;
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return;
+  const emails = sh.getRange(2, 3, n, 1).getValues().map(r => String(r[0]).trim().toLowerCase());
+  const i = emails.indexOf(email);
+  if (i === -1) return;
+  const row = i + 2, name = sh.getRange(row, 2).getValue();
+  sendAppLink_(name, email, appLink_(s, keyForRow_(sh, row)));
+  cache.put("link-" + email, "1", 3600);
+  cache.put(hourKey, String(sent + 1), 3700);
+}
+
+function sendAppLink_(name, email, link, isTest) {
+  const first = first_(name), n = esc_(first);
+  const html = shell_(`
+<h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Your Nouveau app, <i>${n}</i>.</h1>
+<p style="margin:0 0 24px">Open this link on the phone or computer you read on. It links the app to your membership.</p>
+<p style="margin:0 0 24px">${button_(link, "Open the Nouveau app")}</p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">This link is personal. Please don't share it. If you didn't ask for it, you can ignore this email.</p>`);
+  MailApp.sendEmail({
+    to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Your Nouveau app link`, htmlBody: html,
+    body: `Your Nouveau app, ${first}.\n\nOpen this link on the phone or computer you read on. It links the app to your membership:\n${link}\n\nThis link is personal. Please don't share it.${FOOT_TEXT}`
+  });
+}
+
+/** App button for the member emails, only when "App link" is set in Settings. */
+function appBlock_(s, key) {
+  const link = appLink_(s, key);
+  return link ? `<p style="margin:24px 0 0"><span class="nv-h" style="display:block;margin:0 0 8px;font-weight:500;color:${NAVY}">Track your reading in the Nouveau app</span>${button_(link, "Open the app")}</p>` : "";
+}
+function appText_(s, key) { const link = appLink_(s, key); return link ? `\nNouveau app (your personal link): ${link}` : ""; }
+
+/* ---------- Club features: scores, leaderboard, King/Queen pick, events, League ---------- */
+
+const SCORE_HEAD = ["Time", "App key", "Name", "City", "Book", "Set", "Score", "Total"];
+const PICK_HEAD = ["Time", "App key", "Name", "Title", "Won with", "Next book", "Next author"];
+const EVENT_HEAD = ["Date", "Time", "Title", "Chapter", "Venue", "Details", "Link", "Status"];
+const LEAGUE_HEAD = ["Time", "Club", "Country", "City", "Members", "Current title", "Points", "Contact name", "Contact email", "Social", "Format", "Status"];
+
+function tab_(name, head) {
+  const b = book_();
+  let t = b.getSheetByName(name);
+  if (!t) {
+    t = b.insertSheet(name);
+    t.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold");
+    t.setFrozenRows(1);
+  }
+  return t;
+}
+function rows_(t, n) { return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, n).getValues(); }
+function cell_(v, max) { const s = String(v == null ? "" : v).trim().slice(0, max || 200); return /^[=+\-@]/.test(s) ? "'" + s : s; }
+
+/** Run once: creates the Scores, Picks, Events and League clubs tabs. Safe to run again. */
+function setupClubTabs() {
+  tab_("Scores", SCORE_HEAD);
+  tab_("Picks", PICK_HEAD);
+  const ev = tab_("Events", EVENT_HEAD);
+  ev.getRange("H2:H500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Draft", "Published"]).build());
+  const lg = tab_("League clubs", LEAGUE_HEAD);
+  lg.getRange("L2:L500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Pending", "Approved", "Declined"]).build());
+  console.log("Club tabs ready.");
+}
+
+/** Row for a member key, or null. */
+function memberByKey_(key) {
+  if (!/^[a-f0-9]{32}$/.test(key)) return null;
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return null;
+  const r = sh.getRange(2, 1, n, KEY_COL).getValues().find(x => String(x[KEY_COL - 1]).trim() === key);
+  return r ? { name: first_(r[1]), city: String(r[3] || "") } : null;
+}
+
+function appPost_(d) {
+  const m = memberByKey_(String(d.key || ""));
+  if (!m) return { ok: false, reason: "unknown member" };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    if (d.type === "score") return saveScore_(d, m);
+    if (d.type === "pick") return savePick_(d, m);
+  } finally { lock.releaseLock(); }
+  return { ok: false };
+}
+
+/** First attempt only: a second score for the same member, book and set is ignored. */
+function saveScore_(d, m) {
+  const t = tab_("Scores", SCORE_HEAD);
+  const book = cell_(d.book, 120), set = cell_(d.set, 60);
+  const seen = rows_(t, SCORE_HEAD.length).some(r => r[1] === d.key && r[4] === book && r[5] === set);
+  if (seen) return { ok: true, counted: false };
+  const score = Math.max(0, Math.min(Number(d.total) || 0, Number(d.score) || 0));
+  t.appendRow([new Date(), d.key, cell_(d.name || m.name, 40), cell_(m.city, 60), book, set, score, Number(d.total) || 0]);
+  return { ok: true, counted: true };
+}
+
+/** "Sat 26 Dec" style date from the Settings tab to a Date (nearest year). */
+function sheetDate_(text) {
+  const m = String(text).match(/(\d{1,2})\s+([A-Za-z]{3})/);
+  if (!m) return null;
+  const mi = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[2].toLowerCase());
+  if (mi < 0) return null;
+  const now = new Date();
+  let best = null;
+  [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].forEach(y => {
+    const d = new Date(y, mi, Number(m[1]));
+    if (!best || Math.abs(d - now) < Math.abs(best - now)) best = d;
+  });
+  return best;
+}
+
+/** The leaderboard closes at the end of the day of the month's last session, unless "Leaderboard closes" is set in Settings. */
+function closeDate_(s) {
+  let d = s["Leaderboard closes"] ? sheetDate_(s["Leaderboard closes"]) || new Date(s["Leaderboard closes"]) : null;
+  if (!d || isNaN(d)) { const last = s.sessions[s.sessions.length - 1]; d = last ? sheetDate_(last[0]) : null; }
+  if (!d) return "";
+  d.setHours(23, 59, 59, 0);
+  return d.toISOString();
+}
+
+/** Top 3 for a book: total of first-attempt scores across its quiz sets, ties to whoever reached it first. */
+function leaderboard_(book) {
+  const s = settings_();
+  const t = book_().getSheetByName("Scores");
+  const by = {};
+  if (t) rows_(t, SCORE_HEAD.length).filter(r => r[4] === book).forEach(r => {
+    const k = r[1], at = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]);
+    const x = by[k] || (by[k] = { name: r[2], city: r[3], score: 0, total: 0, sets: 0, at: 0 });
+    x.name = r[2] || x.name; x.score += Number(r[6]) || 0; x.total += Number(r[7]) || 0; x.sets++; x.at = Math.max(x.at, at);
+  });
+  const top = Object.keys(by).map(k => Object.assign({ key: k }, by[k]))
+    .sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 3);
+  const closes = closeDate_(s);
+  const final = !!closes && new Date() > new Date(closes) && book === s["Book title"];
+  const picks = book_().getSheetByName("Picks");
+  const pick = picks ? rows_(picks, PICK_HEAD.length).filter(r => r[4] === book).pop() : null;
+  return {
+    ok: true, book, final, closes,
+    top: top.map((x, i) => ({ rank: i + 1, name: x.name, city: x.city, score: x.score, total: x.total, sets: x.sets, you: false, keyHash: hash_(x.key) })),
+    crown: pick ? { name: pick[2], title: pick[3], nextTitle: pick[5], nextAuthor: pick[6] } : null
+  };
+}
+function hash_(k) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, "nv:" + k)).slice(0, 12); }
+
+/** The number 1 for the current book, once its leaderboard has closed, chooses next month's book. */
+function savePick_(d, m) {
+  const s = settings_(), book = s["Book title"];
+  const lb = leaderboard_(book);
+  if (!lb.final) return { ok: false, reason: "leaderboard still open" };
+  if (lb.crown) return { ok: false, reason: "already chosen" };
+  if (!lb.top.length || lb.top[0].keyHash !== hash_(d.key)) return { ok: false, reason: "not the winner" };
+  const title = cell_(d.nextTitle, 120), author = cell_(d.nextAuthor, 80), crown = d.title === "King" ? "King" : "Queen";
+  if (!title) return { ok: false, reason: "missing title" };
+  const name = cell_(d.name || m.name, 40);
+  tab_("Picks", PICK_HEAD).appendRow([new Date(), d.key, name, crown, book, title, author]);
+  setSetting_("Next book title", title);
+  setSetting_("Next book author", author);
+  setSetting_("Next book chosen by", `${crown} ${name}`);
+  try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Next book chosen: ${title}`,
+      `${crown} ${name} won the ${book} quiz and chose the next book:\n\n${title}${author ? " by " + author : ""}\n\nIt is now in the Settings tab as "Next book title". Move it to "Book title" when the new month starts.`);
+  } catch (err) { console.error("Pick email failed: " + err); }
+  return { ok: true };
+}
+
+/** Writes a key/value row in the Settings tab (above the sessions table). */
+function setSetting_(key, value) {
+  const st = book_().getSheetByName("Settings");
+  if (!st) return;
+  const vals = st.getRange(1, 1, Math.max(1, st.getLastRow()), 2).getValues();
+  const i = vals.findIndex(r => String(r[0]).trim() === key);
+  if (i >= 0) { st.getRange(i + 1, 2).setValue(value); return; }
+  const sessionsAt = vals.findIndex(r => String(r[0]).trim() === "Session date");
+  const at = sessionsAt > 0 ? sessionsAt : vals.length;     // insert before the blank row above the sessions table
+  st.insertRowBefore(Math.max(2, at));
+  st.getRange(Math.max(2, at), 1, 1, 2).setValues([[key, value]]);
+}
+
+function events_() {
+  const t = book_().getSheetByName("Events");
+  if (!t) return [];
+  return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, EVENT_HEAD.length).getDisplayValues()
+    .filter(r => /^published$/i.test(r[7]) && r[0] && r[2])
+    .map(r => ({ date: r[0], time: r[1], title: r[2], chapter: r[3] || "All", venue: r[4], details: r[5], link: r[6] }));
+}
+
+function leagueClubs_() {
+  const t = book_().getSheetByName("League clubs");
+  if (!t) return [];
+  return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, LEAGUE_HEAD.length).getDisplayValues()
+    .filter(r => /^approved$/i.test(r[11]) && r[1])
+    .map(r => ({ club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, social: r[9], format: r[10] }));
+}
+
+/** League club sign-up from the website (form post). Saved as Pending; the owner approves. */
+function leagueSignup_(p) {
+  const email = String(p.contact_email || "").trim().toLowerCase();
+  if (!p.club || !p.country || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+  const t = tab_("League clubs", LEAGUE_HEAD);
+  const dup = rows_(t, LEAGUE_HEAD.length).some(r => String(r[1]).toLowerCase() === String(p.club).trim().toLowerCase());
+  if (dup) return;
+  t.appendRow([new Date(), cell_(p.club, 80), cell_(p.country, 60), cell_(p.city, 60), cell_(p.members, 20), cell_(p.title, 80), 0,
+    cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(p.format, 30), "Pending"]);
+  try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `League sign-up: ${p.club}`,
+      `${p.club} (${p.city ? p.city + ", " : ""}${p.country}) signed up for the League. Members: ${p.members || "not given"}. Contact: ${p.contact_name || ""} <${email}>.\n\nApprove it in the "League clubs" tab (Status: Approved).`);
+  } catch (err) { console.error("League email failed: " + err); }
 }
 
 /* ---------- daily run (7-8 AM Lagos) ---------- */
@@ -159,7 +486,7 @@ function sendConfirmations() {
       if (!welcomed) { sendFirstEmail_(row, String(name), String(email), pioneer, ts); return; }
       if (pioneer === "Yes") return;
       if (!confirmed && s["WhatsApp group link"] && dayOf(ts, DAYS_TO_CONFIRM) <= today) {
-        sendConfirmation_(String(name), String(email), s);
+        sendConfirmation_(String(name), String(email), s, false, keyForRow_(sh, row));
         sh.getRange(row, 8).setValue(new Date());
         if (!day2) sh.getRange(row, 9).setValue("Skipped: confirmed");
         return;
@@ -188,8 +515,9 @@ function sendTestEmails() {
   const me = Session.getEffectiveUser().getEmail(), s = settings_();
   sendWelcome_("Abdulalim", me, new Date(), s, true);
   sendDay2_("Abdulalim", me, new Date(), s, true);
-  sendConfirmation_("Abdulalim", me, s, true);
-  sendPioneer_("Abdulalim", me, s, true);
+  sendConfirmation_("Abdulalim", me, s, true, "0".repeat(32));
+  sendPioneer_("Abdulalim", me, s, true, "0".repeat(32));
+  if (s["App link"]) sendAppLink_("Abdulalim", me, appLink_(s, "0".repeat(32)), true);
 }
 
 /* ---------- email building blocks ---------- */
@@ -290,7 +618,7 @@ ${sessions_(s)}
   });
 }
 
-function sendConfirmation_(name, email, s, isTest) {
+function sendConfirmation_(name, email, s, isTest, key) {
   const first = first_(name), n = esc_(first);
   const badgeUrl = `${SITE}/badge.html?name=${encodeURIComponent(first)}`;
   const chat = s["WhatsApp group link"];
@@ -302,14 +630,15 @@ ${badge_("member", n)}
 <p style="margin:0 0 20px"><span class="nv-h" style="display:block;margin:0 0 8px;font-weight:500;color:${NAVY}">Our WhatsApp group chat</span>${button_(chat, "Join here")}</p>
 <p style="margin:0 0 8px">This month we're reading ${read_(s)}.</p>
 ${sessions_(s)}
-<p style="margin:20px 0 0;font-size:14px">Sessions run on <a href="${s["Clubhouse link"]}" style="color:${NAVY}">Clubhouse</a>. See you there.</p>`);
+<p style="margin:20px 0 0;font-size:14px">Sessions run on <a href="${s["Clubhouse link"]}" style="color:${NAVY}">Clubhouse</a>. See you there.</p>
+${appBlock_(s, key)}`);
   MailApp.sendEmail({
     to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Congratulations, ${first}. Welcome to Nouveau.`, htmlBody: html,
-    body: `Congratulations, ${first}. Welcome to Nouveau.\n\nYour membership is confirmed.\n\nJoin our WhatsApp group chat here: ${chat}\nYour member badge: ${badgeUrl}\n\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\nClubhouse: ${s["Clubhouse link"]}${FOOT_TEXT}`
+    body: `Congratulations, ${first}. Welcome to Nouveau.\n\nYour membership is confirmed.\n\nJoin our WhatsApp group chat here: ${chat}\nYour member badge: ${badgeUrl}\n\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\nClubhouse: ${s["Clubhouse link"]}${appText_(s, key)}${FOOT_TEXT}`
   });
 }
 
-function sendPioneer_(name, email, s, isTest) {
+function sendPioneer_(name, email, s, isTest, key) {
   const first = first_(name), n = esc_(first);
   const badgeUrl = `${SITE}/badge.html?name=${encodeURIComponent(first)}&type=pioneer`;
   const html = shell_(`
@@ -320,9 +649,10 @@ ${badge_("pioneer", n)}
 <p style="margin:12px 0 28px;font-size:14px"><a class="nv-lnk" href="${badgeUrl}" style="color:${NAVY}">Download your pioneer badge to share</a> and tag @experiencenouveau.</p>
 <p style="margin:0 0 8px">As a pioneer, your membership is free for life. This month we're reading ${read_(s)}.</p>
 ${sessions_(s)}
-<p style="margin:24px 0 0">${button_(s["Clubhouse link"], "Our sessions on Clubhouse")}</p>`);
+<p style="margin:24px 0 0">${button_(s["Clubhouse link"], "Our sessions on Clubhouse")}</p>
+${appBlock_(s, key)}`);
   MailApp.sendEmail({
     to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Welcome back, ${first}. Thank you for waiting with us.`, htmlBody: html,
-    body: `Welcome back, ${first}.\n\nThank you for being with us these past 5 years, even amidst our silence. We appreciate your patience. Let's unravel this next phase together.\n\nYour pioneer badge: ${badgeUrl}\n\nAs a pioneer, your membership is free for life.\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\nClubhouse: ${s["Clubhouse link"]}${FOOT_TEXT}`
+    body: `Welcome back, ${first}.\n\nThank you for being with us these past 5 years, even amidst our silence. We appreciate your patience. Let's unravel this next phase together.\n\nYour pioneer badge: ${badgeUrl}\n\nAs a pioneer, your membership is free for life.\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\nClubhouse: ${s["Clubhouse link"]}${appText_(s, key)}${FOOT_TEXT}`
   });
 }
