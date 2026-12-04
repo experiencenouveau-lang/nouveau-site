@@ -17,25 +17,51 @@ body{margin:0;background:#FFFFFF}
 a{color:#28326F}a:hover{color:#1A2150}
 </style>
 <style>html{scroll-behavior:smooth} *{box-sizing:border-box} button:disabled{opacity:.7;cursor:default} input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}</style>
+<style>
+@media (max-width: 640px) {
+  .m-header { flex-wrap: nowrap !important; padding: 20px 24px !important; }
+  .m-header nav { gap: 0 !important; }
+  .m-hide { display: none !important; }
+  .m-header nav a { padding: 10px 0 !important; }
+  .m-hero { padding: 40px 24px 64px !important; }
+  .m-sec { padding: 56px 24px !important; gap: 32px !important; }
+  .m-join { padding: 64px 24px !important; }
+  .m-h2 { font-size: 30px !important; line-height: 1.15 !important; }
+  .m-h2s { font-size: 24px !important; }
+  .m-h2j { font-size: 38px !important; }
+  .m-read { gap: 28px !important; }
+  .m-read > div:first-child { flex: 0 0 auto !important; width: 100%; display: flex; justify-content: center; }
+  .m-cover { width: 168px !important; height: 237px !important; }
+  .m-dates { grid-template-columns: 1fr !important; gap: 0 !important; margin-top: 28px !important; border-top: 1px solid #E4E6EF; }
+  .m-dates > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid #E4E6EF; }
+  .m-dates dd { margin: 0 !important; font-size: 16px !important; text-align: right; }
+  .m-dates dd br { display: none; }
+  .m-dates dd span { margin-left: 6px; }
+  .m-chapters { font-size: 20px !important; }
+  .m-chapters li { flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; padding: 16px 0 !important; }
+  .m-stripe { display: none !important; }
+  #how .m-sec > div { gap: 32px !important; margin-top: 32px !important; }
+}
+</style>
 </head>
 <body>
 <div style="background: #FFFFFF; color: #28326F; font-family: Outfit, system-ui, sans-serif; min-height: 100vh">
 
-<header style="max-width: 1200px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
+<header class="m-header" style="max-width: 1200px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
 <a href="#top" aria-label="Nouveau home" style="display: flex; align-items: center; gap: 14px; text-decoration: none; color: #28326F">
 <svg aria-hidden="true" viewBox="342.6 341.4 394.9 397.6" style="height: 40px; width: auto; display: block"><path fill="currentColor" d="M 735.109375 724.550781 C 712.964844 728.0625 691.195312 731.335938 669.496094 735.042969 C 661.355469 736.433594 661.253906 730.773438 660.433594 725.789062 C 655.671875 696.859375 651.097656 667.898438 646.371094 638.960938 C 639.257812 595.402344 632.207031 551.832031 624.8125 508.320312 C 623.324219 499.570312 624.742188 494.839844 634.839844 493.941406 C 652.695312 492.347656 670.488281 489.917969 688.230469 487.304688 C 695.210938 486.273438 698.1875 488.21875 699.332031 495.328125 C 711.117188 568.535156 723.164062 641.703125 735.050781 714.894531 C 735.523438 717.816406 735.109375 720.882812 735.109375 724.550781 "/><path fill="currentColor" d="M 598.738281 588.46875 C 598.742188 618.140625 598.488281 647.8125 598.898438 677.476562 C 599.023438 686.5 596.925781 690.472656 586.855469 690.027344 C 568.605469 689.21875 550.289062 689.5625 532.011719 689.941406 C 524.46875 690.09375 521.566406 687.425781 521.59375 679.804688 C 521.808594 618.394531 521.863281 556.988281 521.714844 495.578125 C 521.695312 487.796875 524.785156 485.40625 532.21875 485.546875 C 550.839844 485.898438 569.480469 485.988281 588.101562 485.53125 C 596.308594 485.332031 598.933594 488.371094 598.855469 496.355469 C 598.554688 527.058594 598.734375 557.765625 598.738281 588.46875 "/><path fill="currentColor" d="M 345.363281 581.464844 C 345.363281 572.445312 345.371094 564.914062 345.359375 557.382812 C 345.316406 514.914062 345.535156 472.441406 345.019531 429.980469 C 344.90625 420.660156 348.003906 418.003906 356.890625 418.238281 C 376.558594 418.769531 396.253906 418.710938 415.925781 418.367188 C 423.769531 418.230469 426.945312 420.542969 426.886719 428.9375 C 426.558594 476.585938 426.832031 524.234375 426.429688 571.878906 C 426.402344 575.089844 422.554688 580.988281 420.363281 581.046875 C 395.925781 581.710938 371.464844 581.464844 345.363281 581.464844 "/><path fill="currentColor" d="M 345.308594 665.746094 C 345.308594 645.027344 345.523438 624.304688 345.199219 603.589844 C 345.074219 595.734375 347.453125 592.652344 355.875 592.902344 C 375.886719 593.5 395.941406 593.535156 415.949219 592.902344 C 424.886719 592.621094 426.945312 595.902344 426.875 604.195312 C 426.523438 644.59375 426.546875 685 426.828125 725.402344 C 426.882812 733.21875 424.796875 736.65625 416.386719 736.484375 C 395.675781 736.0625 374.945312 736.128906 354.234375 736.480469 C 346.980469 736.605469 344.597656 734.042969 344.726562 726.851562 C 345.097656 706.488281 344.855469 686.113281 344.855469 665.746094 C 345.007812 665.746094 345.15625 665.746094 345.308594 665.746094 "/><path fill="currentColor" d="M 598.640625 408.367188 C 598.640625 426.671875 598.429688 444.980469 598.75 463.28125 C 598.871094 470.035156 596.367188 472.480469 589.71875 472.398438 C 570.035156 472.160156 550.347656 472.152344 530.660156 472.386719 C 523.792969 472.46875 521.679688 469.414062 521.707031 462.980469 C 521.863281 426.371094 521.902344 389.761719 521.714844 353.152344 C 521.675781 346.003906 524.394531 343.398438 531.503906 343.511719 C 550.839844 343.820312 570.1875 343.878906 589.523438 343.515625 C 597.054688 343.375 598.929688 346.621094 598.816406 353.453125 C 598.523438 371.753906 598.71875 390.0625 598.71875 408.367188 Z M 598.640625 408.367188 "/><path fill="currentColor" d="M 512.792969 601.003906 C 512.789062 617.894531 512.570312 634.792969 512.886719 651.675781 C 513.027344 659.25 510.03125 662.101562 502.535156 662.042969 C 483.921875 661.890625 465.304688 662.085938 446.699219 662.445312 C 440.148438 662.574219 437.429688 660.242188 437.472656 653.453125 C 437.695312 618.984375 437.691406 584.511719 437.558594 550.039062 C 437.53125 543.3125 440.4375 540.859375 446.898438 540.921875 C 465.855469 541.109375 484.816406 541.152344 503.773438 540.984375 C 510.457031 540.925781 512.949219 543.8125 512.871094 550.332031 C 512.660156 567.222656 512.800781 584.113281 512.792969 601.003906 "/><path fill="currentColor" d="M 475.230469 526.496094 C 465.566406 526.496094 455.898438 526.292969 446.242188 526.570312 C 440.261719 526.742188 437.367188 524.851562 437.507812 518.363281 C 437.828125 503.53125 437.84375 488.6875 437.664062 473.851562 C 437.585938 467.316406 440.019531 464.550781 446.78125 464.644531 C 466.101562 464.910156 485.433594 464.847656 504.757812 464.679688 C 510.476562 464.632812 512.90625 466.941406 512.851562 472.628906 C 512.707031 488.152344 513.09375 503.699219 512.398438 519.195312 C 512.285156 521.714844 507.902344 525.886719 505.226562 526.109375 C 495.285156 526.941406 485.238281 526.441406 475.230469 526.441406 Z M 475.230469 526.496094 "/><path fill="currentColor" d="M 512.503906 675.859375 C 512.503906 694.644531 512.765625 712.152344 512.179688 729.632812 C 512.105469 731.917969 507.71875 735.902344 505.246094 735.96875 C 485.242188 736.503906 465.210938 736.558594 445.210938 735.976562 C 442.664062 735.902344 438.21875 731.425781 438.105469 728.839844 C 437.425781 713.335938 437.558594 697.789062 437.96875 682.269531 C 438.023438 680.089844 441.066406 676.164062 442.78125 676.132812 C 465.789062 675.722656 488.808594 675.859375 512.503906 675.859375 "/><path fill="currentColor" d="M 617.261719 450.019531 C 616.125 444.703125 619.574219 441.75 626.246094 440.78125 C 644.636719 438.109375 663.003906 435.253906 681.347656 432.269531 C 687.480469 431.273438 690.007812 433.140625 690.425781 439.648438 C 690.953125 447.855469 692.484375 456.03125 694.023438 464.136719 C 695.179688 470.222656 693.074219 472.996094 686.992188 473.980469 C 667.972656 477.066406 648.988281 480.382812 630.03125 483.832031 C 624.425781 484.847656 621.539062 483.152344 620.871094 477.375 C 619.886719 468.832031 618.636719 460.324219 617.261719 450.019531 "/><path fill="currentColor" d="M 560.074219 736.308594 C 550.761719 736.308594 541.445312 736.324219 532.132812 736.296875 C 530.070312 736.289062 527.253906 736.949219 526.0625 735.878906 C 517.152344 727.867188 523.203125 717.332031 522.308594 707.992188 C 522.074219 705.578125 527.238281 700.394531 530.050781 700.300781 C 550.378906 699.628906 570.746094 699.675781 591.085938 700.257812 C 593.664062 700.332031 596.128906 704.820312 598.605469 707.300781 C 598.785156 707.480469 598.640625 707.96875 598.664062 708.3125 C 600.527344 736.351562 600.527344 736.351562 572.492188 736.371094 C 568.351562 736.375 564.214844 736.375 560.074219 736.375 Z M 560.074219 736.308594 "/></svg>
 <svg aria-hidden="true" viewBox="224.8 490.6 630.5 98.8" style="height: 17px; width: auto; display: block"><path fill="currentColor" d="M 226.757812 494.28125 L 234.203125 494.28125 L 289.851562 572.003906 L 289.851562 494.28125 L 297.6875 494.28125 L 297.6875 585.71875 L 290.242188 585.71875 L 234.59375 507.867188 L 234.59375 585.71875 L 226.757812 585.71875 Z M 226.757812 494.28125 "/><path fill="currentColor" d="M 333.871094 560.507812 C 337.179688 566.519531 341.773438 571.175781 347.652344 574.484375 C 353.53125 577.796875 360.300781 579.449219 367.964844 579.449219 C 375.625 579.449219 382.417969 577.796875 388.34375 574.484375 C 394.261719 571.175781 398.878906 566.539062 402.1875 560.574219 C 405.496094 554.609375 407.152344 547.75 407.152344 540 C 407.152344 532.25 405.496094 525.390625 402.1875 519.425781 C 398.878906 513.464844 394.261719 508.824219 388.34375 505.515625 C 382.417969 502.207031 375.625 500.550781 367.964844 500.550781 C 360.300781 500.550781 353.53125 502.207031 347.652344 505.515625 C 341.773438 508.824219 337.179688 513.464844 333.871094 519.425781 C 330.558594 525.390625 328.90625 532.25 328.90625 540 C 328.90625 547.664062 330.558594 554.5 333.871094 560.507812 M 343.539062 581.410156 C 336.394531 577.40625 330.824219 571.808594 326.816406 564.625 C 322.808594 557.4375 320.808594 549.234375 320.808594 540 C 320.808594 530.769531 322.808594 522.5625 326.816406 515.375 C 330.824219 508.191406 336.394531 502.597656 343.539062 498.589844 C 350.675781 494.585938 358.820312 492.582031 367.964844 492.582031 C 377.195312 492.582031 385.382812 494.585938 392.523438 498.589844 C 399.660156 502.597656 405.214844 508.191406 409.175781 515.375 C 413.140625 522.5625 415.121094 530.769531 415.121094 540 C 415.121094 549.234375 413.140625 557.4375 409.175781 564.625 C 405.214844 571.808594 399.660156 577.40625 392.523438 581.410156 C 385.382812 585.414062 377.195312 587.417969 367.964844 587.417969 C 358.820312 587.417969 350.675781 585.414062 343.539062 581.410156 "/><path fill="currentColor" d="M 446.273438 577.296875 C 440.136719 570.632812 437.066406 561.425781 437.066406 549.667969 L 437.066406 494.28125 L 444.902344 494.28125 L 444.902344 549.273438 C 444.902344 559.027344 447.207031 566.519531 451.824219 571.742188 C 456.441406 576.96875 463.011719 579.582031 471.550781 579.582031 C 480.085938 579.582031 486.65625 576.96875 491.277344 571.742188 C 495.890625 566.519531 498.199219 559.027344 498.199219 549.273438 L 498.199219 494.28125 L 506.035156 494.28125 L 506.035156 549.667969 C 506.035156 561.425781 502.964844 570.632812 496.828125 577.296875 C 490.6875 583.957031 482.261719 587.289062 471.550781 587.289062 C 460.839844 587.289062 452.414062 583.957031 446.273438 577.296875 "/><path fill="currentColor" d="M 522.496094 494.28125 L 530.984375 494.28125 L 562.988281 574.746094 L 576.707031 540 L 594.992188 494.28125 L 603.351562 494.28125 L 566.777344 585.71875 L 559.199219 585.71875 Z M 522.496094 494.28125 "/><path fill="currentColor" d="M 620.988281 494.28125 L 674.804688 494.28125 L 674.804688 501.726562 L 628.957031 501.726562 L 628.957031 535.429688 L 671.410156 535.429688 L 671.410156 542.742188 L 628.957031 542.742188 L 628.957031 578.273438 L 676.242188 578.273438 L 676.242188 585.71875 L 620.988281 585.71875 Z M 620.988281 494.28125 "/><path fill="currentColor" d="M 751.089844 555.414062 L 730.320312 505.125 L 709.683594 555.414062 Z M 726.53125 494.28125 L 734.109375 494.28125 L 771.992188 585.71875 L 763.632812 585.71875 L 754.09375 562.730469 L 706.546875 562.730469 L 697.140625 585.71875 L 688.652344 585.71875 Z M 726.53125 494.28125 "/><path fill="currentColor" d="M 793.480469 577.296875 C 787.339844 570.632812 784.269531 561.425781 784.269531 549.667969 L 784.269531 494.28125 L 792.109375 494.28125 L 792.109375 549.273438 C 792.109375 559.027344 794.414062 566.519531 799.035156 571.742188 C 803.644531 576.96875 810.222656 579.582031 818.757812 579.582031 C 827.289062 579.582031 833.867188 576.96875 838.480469 571.742188 C 843.097656 566.519531 845.40625 559.027344 845.40625 549.273438 L 845.40625 494.28125 L 853.242188 494.28125 L 853.242188 549.667969 C 853.242188 561.425781 850.171875 570.632812 844.035156 577.296875 C 837.894531 583.957031 829.46875 587.289062 818.757812 587.289062 C 808.046875 587.289062 799.621094 583.957031 793.480469 577.296875 "/></svg>
 </a>
 <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 32px; font-size: 15px; font-weight: 400">
-<a href="#read" style="text-decoration: none">This month</a>
-<a href="#how" style="text-decoration: none">How it works</a>
-<a href="#chapters" style="text-decoration: none">Chapters</a>
-<a href="#league" style="text-decoration: none">League</a>
+<a class="m-hide" href="#read" style="text-decoration: none">This month</a>
+<a class="m-hide" href="#how" style="text-decoration: none">How it works</a>
+<a class="m-hide" href="#chapters" style="text-decoration: none">Chapters</a>
+<a class="m-hide" href="#league" style="text-decoration: none">League</a>
 <a href="#join" style="text-decoration: none; font-weight: 500; border-bottom: 1.5px solid #44A8DE; padding-bottom: 2px">Join</a>
 </nav>
 </header>
 
-<section id="top" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px 128px">
+<section id="top" class="m-hero" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px 128px">
 <p style="margin: 0 0 28px; font-size: 14px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: #5A6190">The book club is back</p>
 <h1 style="margin: 0; font-weight: 300; color: #28326F">
 <span style="display: block; font-size: clamp(36px, 5vw, 72px); line-height: 1; letter-spacing: -1.5px">Read together,</span>
@@ -50,19 +76,19 @@ a{color:#28326F}a:hover{color:#1A2150}
 </section>
 
 <section id="read" style="border-top: 1px solid #E4E6EF">
-<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 64px; align-items: flex-start">
+<div class="m-sec m-read" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 64px; align-items: flex-start">
 <div style="flex: 0 1 260px; min-width: 0">
-<img src="baba-segi-cover.jpg" alt="Cover of The Secret Lives of Baba Segi's Wives by Lola Shoneyin" style="display: block; width: 220px; height: 310px; object-fit: cover; border-radius: 4px; box-shadow: 0 18px 40px rgba(40,50,111,0.18)">
+<img class="m-cover" src="baba-segi-cover.jpg" alt="Cover of The Secret Lives of Baba Segi's Wives by Lola Shoneyin" style="display: block; width: 220px; height: 310px; object-fit: cover; border-radius: 4px; box-shadow: 0 18px 40px rgba(40,50,111,0.18)">
 </div>
 <div style="flex: 1 1 480px; min-width: 0">
 <p style="margin: 0 0 16px; font-size: 14px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: #5A6190">Reading now</p>
-<h2 style="margin: 0; font-weight: 300; font-size: 48px; line-height: 1.1">The Secret Lives of Baba Segi's Wives</h2>
+<h2 class="m-h2" style="margin: 0; font-weight: 300; font-size: 48px; line-height: 1.1">The Secret Lives of Baba Segi's Wives</h2>
 <p style="margin: 12px 0 0; font-size: 18px; font-weight: 300; color: #4A4F68">by Lola Shoneyin</p>
 <p style="margin: 28px 0 0; max-width: 520px; font-size: 17px; font-weight: 300; line-height: 1.7; color: #4A4F68">Four wives, one husband and a household full of secrets. Read it, watch the film adaptation, then come and talk about both. Reading something else? Bring it. Any book is welcome at any meeting.</p>
-<dl style="margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 600px">
-<div><dt style="font-size: 13px; color: #5A6190">First meet</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sat 26 Dec</dd></div>
+<dl class="m-dates" style="margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 600px">
 <div><dt style="font-size: 13px; color: #5A6190">Silent reading</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sun 13 Dec<br><span style="font-size: 15px; font-weight: 300; color: #4A4F68">8:45 PM WAT</span></dd></div>
 <div><dt style="font-size: 13px; color: #5A6190">Read-aloud</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sun 20 Dec</dd></div>
+<div><dt style="font-size: 13px; color: #5A6190">First meet</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sat 26 Dec</dd></div>
 </dl>
 <a href="https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 10px; margin-top: 32px; background: #28326F; color: #FFFFFF; text-decoration: none; font-weight: 500; font-size: 16px; padding: 14px 26px; border-radius: 999px">Join the sessions on Clubhouse →</a>
 <p style="margin: 12px 0 0; font-size: 14px; font-weight: 300; color: #5A6190">All sessions run in the Experience Nouveau room on Clubhouse.</p>
@@ -71,8 +97,8 @@ a{color:#28326F}a:hover{color:#1A2150}
 </section>
 
 <section id="how" style="border-top: 1px solid #E4E6EF">
-<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
-<h2 style="margin: 0; font-weight: 300; font-size: 40px; line-height: 1.15">Three ways we read</h2>
+<div class="m-sec" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
+<h2 class="m-h2" style="margin: 0; font-weight: 300; font-size: 40px; line-height: 1.15">Three ways we read</h2>
 <div style="margin-top: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 56px">
 <div><p style="margin: 0; font-size: 14px; font-weight: 500; color: #44A8DE">01</p><h3 style="margin: 16px 0 0; font-size: 20px; font-weight: 500">Book of the month</h3><p style="margin: 10px 0 0; font-size: 16px; font-weight: 300; line-height: 1.65; color: #4A4F68">One shared title anchors the month. You can still bring whatever you are reading.</p></div>
 <div><p style="margin: 0; font-size: 14px; font-weight: 500; color: #44A8DE">02</p><h3 style="margin: 16px 0 0; font-size: 20px; font-weight: 500">Silent reading</h3><p style="margin: 10px 0 0; font-size: 16px; font-weight: 300; line-height: 1.65; color: #4A4F68">Show up, settle in and read alongside others, with a short chat at the end.</p></div>
@@ -82,12 +108,12 @@ a{color:#28326F}a:hover{color:#1A2150}
 </section>
 
 <section id="chapters" style="border-top: 1px solid #E4E6EF">
-<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px">
+<div class="m-sec" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px">
 <div style="flex: 1 1 360px; min-width: 0">
-<h2 style="margin: 0; font-weight: 300; font-size: 40px; line-height: 1.15">50+ readers, many time zones.</h2>
+<h2 class="m-h2" style="margin: 0; font-weight: 300; font-size: 40px; line-height: 1.15">50+ readers, many time zones.</h2>
 <p style="margin: 20px 0 0; max-width: 380px; font-size: 16px; font-weight: 300; line-height: 1.65; color: #4A4F68">Meet locally where there's a chapter, or join the shared online sessions.</p>
 </div>
-<ul style="flex: 1 1 480px; min-width: 0; margin: 0; padding: 0; list-style: none; font-size: 22px; font-weight: 300">
+<ul class="m-chapters" style="flex: 1 1 480px; min-width: 0; margin: 0; padding: 0; list-style: none; font-size: 22px; font-weight: 300">
 <li style="display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid #E4E6EF"><span>Nigeria</span><span style="font-size: 15px; color: #5A6190">Lagos · Abuja · Kaduna · Ilorin</span></li>
 <li style="display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid #E4E6EF"><span>United Kingdom</span><span style="font-size: 15px; color: #5A6190">London · Birmingham</span></li>
 <li style="display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid #E4E6EF"><span>Canada</span><span style="font-size: 15px; color: #5A6190">Toronto · Ottawa</span></li>
@@ -98,10 +124,10 @@ a{color:#28326F}a:hover{color:#1A2150}
 </section>
 
 <section id="league" style="border-top: 1px solid #E4E6EF">
-<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px">
+<div class="m-sec" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px">
 <div style="flex: 1 1 360px; min-width: 0">
 <p style="margin: 0 0 16px; font-size: 14px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: #5A6190">The League</p>
-<h2 style="margin: 0; font-weight: 300; font-size: 40px; line-height: 1.15">Reading, with a little rivalry.</h2>
+<h2 class="m-h2" style="margin: 0; font-weight: 300; font-size: 40px; line-height: 1.15">Reading, with a little rivalry.</h2>
 <p style="margin: 20px 0 0; max-width: 400px; font-size: 16px; font-weight: 300; line-height: 1.65; color: #4A4F68">Partner clubs read the same books, then face off. The winner picks a title for the year ahead.</p>
 </div>
 <ol style="flex: 1 1 480px; min-width: 0; margin: 0; padding: 0; list-style: none">
@@ -113,18 +139,18 @@ a{color:#28326F}a:hover{color:#1A2150}
 </section>
 
 <section id="app" style="border-top: 1px solid #E4E6EF">
-<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 32px; align-items: baseline; justify-content: space-between">
-<h2 style="margin: 0; max-width: 620px; font-weight: 300; font-size: 32px; line-height: 1.25">Coming soon: a Nouveau reader that reminds you when it's time to read.</h2>
+<div class="m-sec" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 32px; align-items: baseline; justify-content: space-between">
+<h2 class="m-h2s" style="margin: 0; max-width: 620px; font-weight: 300; font-size: 32px; line-height: 1.25">Coming soon: a Nouveau reader that reminds you when it's time to read.</h2>
 <a href="#join" style="text-decoration: none; font-size: 16px">Get notified →</a>
 </div>
 </section>
 
 <section id="join" style="background: #28326F; color: #FFFFFF; position: relative; overflow: hidden">
-<div aria-hidden="true" style="position: absolute; right: 60px; top: -80px; width: 90px; height: 620px; background: #44A8DE; transform: rotate(28deg)"></div>
-<div aria-hidden="true" style="position: absolute; right: -50px; top: -80px; width: 90px; height: 620px; background: #44A8DE; opacity: 0.55; transform: rotate(28deg)"></div>
-<div style="position: relative; max-width: 1200px; margin: 0 auto; padding: 104px 32px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-end">
+<div class="m-stripe" aria-hidden="true" style="position: absolute; right: 60px; top: -80px; width: 90px; height: 620px; background: #44A8DE; transform: rotate(28deg)"></div>
+<div class="m-stripe" aria-hidden="true" style="position: absolute; right: -50px; top: -80px; width: 90px; height: 620px; background: #44A8DE; opacity: 0.55; transform: rotate(28deg)"></div>
+<div class="m-sec m-join" style="position: relative; max-width: 1200px; margin: 0 auto; padding: 104px 32px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-end">
 <div style="flex: 1 1 440px; min-width: 0">
-<h2 style="margin: 0; font-weight: 300; font-size: 52px; line-height: 1.08">We're back, and there's room for you.</h2>
+<h2 class="m-h2j" style="margin: 0; font-weight: 300; font-size: 52px; line-height: 1.08">We're back, and there's room for you.</h2>
 <p style="margin: 20px 0 0; max-width: 440px; font-size: 17px; font-weight: 300; line-height: 1.65; color: #D4D8EC">New to Nouveau? You're welcome here. Request to join and we'll send you everything you need for the next session. Pioneers, the members who were here before, come back with free lifetime membership.</p>
 </div>
 <iframe name="signup-target" title="Sign-up submission" tabindex="-1" aria-hidden="true" style="display: none"></iframe>
