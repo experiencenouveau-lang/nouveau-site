@@ -13,6 +13,7 @@
  */
 const SHEET_ID = "14sl3RM8_wh5zhgX-a59aBCrfM9jKRlCBiFYwqqymN9w";
 const SITE = "https://nouveaubookclub.netlify.app";
+const LOGO = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@465408ab518d0ec56bd70a865b69eb63ac5cc949/email-logo-tile.png"; // navy logo on a white tile: stays visible when mail apps darken emails
 const TZ = "Africa/Lagos";
 const DAYS_TO_CONFIRM = 3;
 const MAX_EMAILS_PER_HOUR = 30;       // sign-ups beyond this still get saved; their emails go out in the daily run
@@ -197,33 +198,50 @@ function first_(name) { const n = String(name || "").trim().split(/\s+/)[0] || "
 
 function sessions_(s) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:8px 0 0">
-${s.sessions.map(([d, what, when]) => `<tr><td style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:500 15px Arial,sans-serif;color:${NAVY};width:110px">${esc_(d)}</td><td style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:300 15px Arial,sans-serif;color:${NAVY}">${esc_(what)}<br><span style="color:${MUTED};font-size:13px">${esc_(when)}</span></td></tr>`).join("")}
+${s.sessions.map(([d, what, when]) => `<tr><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:500 15px Arial,sans-serif;color:${NAVY};width:110px">${esc_(d)}</td><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:300 15px Arial,sans-serif;color:${NAVY}">${esc_(what)}<br><span class="nv-m" style="color:${MUTED};font-size:13px">${esc_(when)}</span></td></tr>`).join("")}
 </table>`;
 }
 function sessionsText_(s) { return s.sessions.map(([d, what, when]) => `${d}: ${what}, ${when}`).join("\n"); }
 
 function shell_(inner) {
-  return `<div style="background:#F4F5FA;padding:24px 12px">
-<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:560px;background:#FFFFFF;border-radius:12px;border-collapse:separate">
-<tr><td style="padding:32px 36px 8px"><img src="${SITE}/email-logo.png" width="148" height="40" alt="Nouveau" style="display:block;border:0;height:40px;width:148px"></td></tr>
-<tr><td style="padding:8px 36px 36px;font:300 16px/1.6 Arial,sans-serif;color:${BODY}">${inner}</td></tr>
-<tr><td style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}">Read together, wherever you are.<br><a href="${SITE}" style="color:${MUTED}">nouveaubookclub.netlify.app</a> &middot; <a href="https://instagram.com/experiencenouveau" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">You're receiving this because you signed up at nouveaubookclub.netlify.app. Reply STOP to stop these emails. <a href="${SITE}/privacy.html" style="color:${MUTED}">Privacy notice</a></span></td></tr>
-</table></div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+@media (prefers-color-scheme: dark){
+  .nv-bg{background:#0E1230 !important}
+  .nv-card{background:#171C44 !important}
+  .nv-t,.nv-t p,.nv-t td{color:#DADDF0 !important}
+  .nv-h,.nv-t .nv-h{color:#FFFFFF !important}
+  .nv-m,.nv-t .nv-m{color:#A9B0D6 !important}
+  .nv-panel{background:#232A5C !important;color:#FFFFFF !important}
+  .nv-line{border-color:#2E3566 !important}
+  .nv-badge{background:#11163A !important;border-color:#2E3566 !important}
+  .nv-btn{background:#44A8DE !important;color:#0E1230 !important}
+  .nv-lnk{color:#9FD3F0 !important}
+}
+</style></head><body style="margin:0;padding:0">
+<div class="nv-bg" style="background:#F4F5FA;padding:24px 12px">
+<table class="nv-card" role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:560px;background:#FFFFFF;border-radius:12px;border-collapse:separate">
+<tr><td style="padding:28px 36px 8px 27px"><img src="${LOGO}" width="166" height="58" alt="Nouveau" style="display:block;border:0;height:58px;width:166px"></td></tr>
+<tr><td class="nv-t" style="padding:8px 36px 36px;font:300 16px/1.6 Arial,sans-serif;color:${BODY}">${inner}</td></tr>
+<tr><td class="nv-m nv-line" style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}">Read together, wherever you are.<br><a href="${SITE}" class="nv-m" style="color:${MUTED}">nouveaubookclub.netlify.app</a> &middot; <a href="https://instagram.com/experiencenouveau" class="nv-m" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">You're receiving this because you signed up at nouveaubookclub.netlify.app. Reply STOP to stop these emails. <a href="${SITE}/privacy.html" class="nv-m" style="color:${MUTED}">Privacy notice</a></span></td></tr>
+</table></div></body></html>`;
 }
 const FOOT_TEXT = `\n\nNouveau\n${SITE}\n\nYou're receiving this because you signed up at nouveaubookclub.netlify.app. Reply STOP to stop these emails. Privacy notice: ${SITE}/privacy.html`;
 
 function button_(href, label) {
-  return `<a href="${href}" style="display:inline-block;background:${NAVY};color:#FFFFFF;text-decoration:none;font:500 16px Arial,sans-serif;padding:14px 28px;border-radius:999px">${label}</a>`;
+  return `<a class="nv-btn" href="${href}" style="display:inline-block;background:${NAVY};color:#FFFFFF;text-decoration:none;font:500 16px Arial,sans-serif;padding:14px 28px;border-radius:999px">${label}</a>`;
 }
 
 function badge_(role, n) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;background:#FFFFFF;border:1px solid #E4E6EF;border-radius:16px"><tr><td align="center" style="padding:36px 24px 32px;text-align:center">
-<img src="${SITE}/email-logo.png" width="148" height="40" alt="Nouveau" style="display:inline-block;border:0;height:40px;width:148px;margin:0 0 22px">
-<p style="margin:0 0 10px;font:500 11px Arial,sans-serif;letter-spacing:5px;color:${MUTED}">${role.toUpperCase()}</p>
-<p style="margin:0;font:italic 300 46px/1.1 Georgia,serif;color:${NAVY}">${n}</p>
+  return `<table role="presentation" cellpadding="0" cellspacing="0" class="nv-badge" style="width:100%;border-collapse:separate;background:#FFFFFF;border:1px solid #E4E6EF;border-radius:16px"><tr><td align="center" style="padding:36px 24px 32px;text-align:center">
+<img src="${LOGO}" width="166" height="58" alt="Nouveau" style="display:inline-block;border:0;height:58px;width:166px;margin:0 0 14px">
+<p class="nv-m" style="margin:0 0 10px;font:500 11px Arial,sans-serif;letter-spacing:5px;color:${MUTED}">${role.toUpperCase()}</p>
+<p class="nv-h" style="margin:0;font:italic 300 46px/1.1 Georgia,serif;color:${NAVY}">${n}</p>
 <div style="width:140px;height:3px;margin:10px auto 14px;background:${SKY};border-radius:3px"></div>
-<p style="margin:0;font:300 20px Arial,sans-serif;color:${NAVY}">is a Nouveau ${role}.</p>
-<p style="margin:22px 0 0;font:italic 300 14px Georgia,serif;color:${MUTED}">Read together, wherever you are.</p>
+<p class="nv-h" style="margin:0;font:300 20px Arial,sans-serif;color:${NAVY}">is a Nouveau ${role}.</p>
+<p class="nv-m" style="margin:22px 0 0;font:italic 300 14px Georgia,serif;color:${MUTED}">Read together, wherever you are.</p>
 </td></tr></table>`;
 }
 
@@ -235,10 +253,10 @@ function sendWelcome_(name, email, signedUp, s, isTest) {
   const n = esc_(first_(name));
   const due = Utilities.formatDate(dueDate_(signedUp), TZ, "EEEE, d MMMM");
   const html = shell_(`
-<h1 style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome aboard, <i>${n}</i>.</h1>
+<h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome aboard, <i>${n}</i>.</h1>
 <p style="margin:0 0 16px">Thank you for requesting to join Nouveau. You've been added to our waitlist.</p>
-<p style="margin:0 0 24px;padding:16px 20px;background:#F4F5FA;border-radius:10px;color:${NAVY}">You'll receive your membership confirmation in 3 days, by <b>8:00 AM (WAT) on ${due}</b>.</p>
-<p style="margin:0 0 4px;font-weight:500;color:${NAVY}">While you wait</p>
+<p class="nv-panel" style="margin:0 0 24px;padding:16px 20px;background:#F4F5FA;border-radius:10px;color:${NAVY}">You'll receive your membership confirmation in 3 days, by <b>8:00 AM (WAT) on ${due}</b>.</p>
+<p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">While you wait</p>
 <p style="margin:0 0 8px">This month we're reading ${read_(s)}. Start reading, and catch the film if you can.</p>
 ${sessions_(s)}
 <p style="margin:24px 0 0">${button_(s["Clubhouse link"], "Our sessions on Clubhouse")}</p>`);
@@ -252,13 +270,13 @@ function sendDay2_(name, email, signedUp, s, isTest) {
   const n = esc_(first_(name));
   const due = Utilities.formatDate(dueDate_(signedUp), TZ, "EEEE");
   const html = shell_(`
-<h1 style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">How Nouveau works, <i>${n}</i>.</h1>
+<h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">How Nouveau works, <i>${n}</i>.</h1>
 <p style="margin:0 0 20px">Your confirmation arrives on ${due} morning. Here's what to expect once you're in.</p>
-<p style="margin:0 0 4px;font-weight:500;color:${NAVY}">Silent reading</p>
+<p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">Silent reading</p>
 <p style="margin:0 0 16px">We open a room, say hello, then read quietly together. Phones down, pages open, a short chat at the end.</p>
-<p style="margin:0 0 4px;font-weight:500;color:${NAVY}">Read-aloud days</p>
+<p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">Read-aloud days</p>
 <p style="margin:0 0 16px">Members take turns reading a passage they loved. You can listen the whole time if you prefer.</p>
-<p style="margin:0 0 4px;font-weight:500;color:${NAVY}">The meet</p>
+<p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">The meet</p>
 <p style="margin:0 0 24px">Once a month we talk about the book. Any book is welcome, even if you're reading something else.</p>
 <p style="margin:0 0 8px">This month: ${read_(s)}.</p>
 ${sessions_(s)}
@@ -274,11 +292,11 @@ function sendConfirmation_(name, email, s, isTest) {
   const badgeUrl = `${SITE}/badge.html?name=${encodeURIComponent(first)}`;
   const chat = s["WhatsApp group link"];
   const html = shell_(`
-<h1 style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Congratulations, <i>${n}</i>. Welcome to Nouveau.</h1>
+<h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Congratulations, <i>${n}</i>. Welcome to Nouveau.</h1>
 <p style="margin:0 0 24px">Your membership is confirmed. Here's your member badge.</p>
 ${badge_("member", n)}
-<p style="margin:12px 0 28px;font-size:14px"><a href="${badgeUrl}" style="color:${NAVY}">Download your badge to share</a> and tag @experiencenouveau.</p>
-<p style="margin:0 0 20px"><span style="display:block;margin:0 0 8px;font-weight:500;color:${NAVY}">Our WhatsApp group chat</span>${button_(chat, "Join here")}</p>
+<p style="margin:12px 0 28px;font-size:14px"><a class="nv-lnk" href="${badgeUrl}" style="color:${NAVY}">Download your badge to share</a> and tag @experiencenouveau.</p>
+<p style="margin:0 0 20px"><span class="nv-h" style="display:block;margin:0 0 8px;font-weight:500;color:${NAVY}">Our WhatsApp group chat</span>${button_(chat, "Join here")}</p>
 <p style="margin:0 0 8px">This month we're reading ${read_(s)}.</p>
 ${sessions_(s)}
 <p style="margin:20px 0 0;font-size:14px">Sessions run on <a href="${s["Clubhouse link"]}" style="color:${NAVY}">Clubhouse</a>. See you there.</p>`);
@@ -292,11 +310,11 @@ function sendPioneer_(name, email, s, isTest) {
   const first = first_(name), n = esc_(first);
   const badgeUrl = `${SITE}/badge.html?name=${encodeURIComponent(first)}&type=pioneer`;
   const html = shell_(`
-<h1 style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome back, <i>${n}</i>.</h1>
+<h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome back, <i>${n}</i>.</h1>
 <p style="margin:0 0 16px">Thank you for being with us these past 5 years, even amidst our silence. We appreciate your patience.</p>
 <p style="margin:0 0 24px">Let's unravel this next phase together.</p>
 ${badge_("pioneer", n)}
-<p style="margin:12px 0 28px;font-size:14px"><a href="${badgeUrl}" style="color:${NAVY}">Download your pioneer badge to share</a> and tag @experiencenouveau.</p>
+<p style="margin:12px 0 28px;font-size:14px"><a class="nv-lnk" href="${badgeUrl}" style="color:${NAVY}">Download your pioneer badge to share</a> and tag @experiencenouveau.</p>
 <p style="margin:0 0 8px">As a pioneer, your membership is free for life. This month we're reading ${read_(s)}.</p>
 ${sessions_(s)}
 <p style="margin:24px 0 0">${button_(s["Clubhouse link"], "Our sessions on Clubhouse")}</p>`);
