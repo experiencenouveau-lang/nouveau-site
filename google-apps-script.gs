@@ -14,7 +14,7 @@
 const SHEET_ID = "14sl3RM8_wh5zhgX-a59aBCrfM9jKRlCBiFYwqqymN9w";
 const SITE = "https://nouveaubookclub.netlify.app";
 const CLUBHOUSE = "https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP";
-const GROUP_CHAT_URL = ""; // <-- paste the group chat invite link here. Confirmations wait until it is set.
+const GROUP_CHAT_URL = "https://chat.whatsapp.com/EkSzyygTilN44peoa7NR4L"; // WhatsApp group invite. Confirmations wait if this is empty.
 const TZ = "Africa/Lagos";
 const DAYS_TO_CONFIRM = 3;
 const NAVY = "#28326F", SKY = "#44A8DE", MUTED = "#5A6190", BODY = "#4A4F68";
@@ -110,6 +110,7 @@ function sendPioneerBackfill() {
     try {
       sendPioneer_(String(name), String(email));
       sh.getRange(i + 2, 7, 1, 2).setValues([[new Date(), "Pioneer: not needed"]]);
+      console.log("Pioneer email sent: " + name);
     } catch (err) { console.error("Pioneer email failed for row " + (i + 2) + ": " + err); }
   });
 }
@@ -179,7 +180,7 @@ function sendConfirmation_(name, email, isTest) {
 <p style="margin:0 0 24px">Your membership is confirmed. Here's your member badge.</p>
 ${badge_("member", n)}
 <p style="margin:12px 0 28px;font-size:14px"><a href="${badgeUrl}" style="color:${NAVY}">Download your badge to share</a> and tag @experiencenouveau.</p>
-<p style="margin:0 0 20px">${button_(chat, "Join the group chat")}</p>
+<p style="margin:0 0 20px"><span style="display:block;margin:0 0 8px;font-weight:500;color:${NAVY}">Our WhatsApp group chat</span>${button_(chat, "Join here")}</p>
 <p style="margin:0 0 8px">Our December read is <i>The Secret Lives of Baba Segi's Wives</i> by Lola Shoneyin.</p>
 ${sessions_()}
 <p style="margin:20px 0 0;font-size:14px">Sessions run on <a href="${CLUBHOUSE}" style="color:${NAVY}">Clubhouse</a>. See you there.</p>`);
@@ -187,7 +188,7 @@ ${sessions_()}
     to: email, name: "Nouveau",
     subject: `${isTest ? "[TEST] " : ""}Congratulations, ${first}. Welcome to Nouveau.`,
     htmlBody: html,
-    body: `Congratulations, ${first}. Welcome to Nouveau.\n\nYour membership is confirmed.\n\nJoin the group chat: ${GROUP_CHAT_URL || "(link coming)"}\nYour member badge: ${badgeUrl}\n\nDecember read: The Secret Lives of Baba Segi's Wives by Lola Shoneyin.\nSun 13 Dec: Silent reading, 8:45 PM WAT\nSun 20 Dec: Read-aloud day\nSat 26 Dec: First meet\nClubhouse: ${CLUBHOUSE}\n\nNouveau\n${SITE}`
+    body: `Congratulations, ${first}. Welcome to Nouveau.\n\nYour membership is confirmed.\n\nJoin our WhatsApp group chat here: ${GROUP_CHAT_URL || "(link coming)"}\nYour member badge: ${badgeUrl}\n\nDecember read: The Secret Lives of Baba Segi's Wives by Lola Shoneyin.\nSun 13 Dec: Silent reading, 8:45 PM WAT\nSun 20 Dec: Read-aloud day\nSat 26 Dec: First meet\nClubhouse: ${CLUBHOUSE}\n\nNouveau\n${SITE}`
   });
 }
 
@@ -209,4 +210,24 @@ ${sessions_()}
     htmlBody: html,
     body: `Welcome back, ${first}.\n\nThank you for being with us these past 5 years, even amidst our silence. We appreciate your patience. Let's unravel this next phase together.\n\nYour pioneer badge: ${badgeUrl}\n\nAs a pioneer, your membership is free for life.\nDecember read: The Secret Lives of Baba Segi's Wives by Lola Shoneyin.\nSun 13 Dec: Silent reading, 8:45 PM WAT\nSun 20 Dec: Read-aloud day\nSat 26 Dec: First meet\nClubhouse: ${CLUBHOUSE}\n\nNouveau\n${SITE}`
   });
+}
+
+/** One-off (4 Dec 2026): remove the test entry, then email everyone who signed up before the automation. */
+function runBackfill() {
+  const sh = sheet_();
+  for (let r = sh.getLastRow(); r >= 2; r--) {
+    if (String(sh.getRange(r, 3).getValue()).trim().toLowerCase() === "you@example.com") sh.deleteRow(r);
+  }
+  sendPioneerBackfill();
+  const n = sh.getLastRow() - 1;
+  sh.getRange(2, 1, n, 8).getValues().forEach((r, i) => {
+    const [ts, name, email, , pioneer, , welcomed] = r;
+    if (pioneer === "Yes" || welcomed || !email || typeof ts.getTime !== "function") return;
+    try {
+      sendWelcome_(String(name), String(email), ts);
+      sh.getRange(i + 2, 7).setValue(new Date());
+      console.log("Welcome sent: " + name);
+    } catch (err) { console.error("Welcome failed for row " + (i + 2) + ": " + err); }
+  });
+  console.log("Remaining email quota today: " + MailApp.getRemainingDailyQuota());
 }
