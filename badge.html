@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nouveau member badge</title>
+<title>Nouveau badge</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#28326F">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -24,8 +24,8 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
 <body>
 <main>
 <h1 id="title">Your Nouveau badge</h1>
-<canvas id="badge" width="1080" height="1350" role="img" aria-label="Nouveau member badge"></canvas>
-<a id="download" class="btn" href="#" download="nouveau-member-badge.png">Download badge</a>
+<canvas id="badge" width="1080" height="1350" role="img" aria-label="Nouveau badge"></canvas>
+<a id="download" class="btn" href="#" download="nouveau-badge.png">Download badge</a>
 <p>On iPhone, press and hold the badge, then tap “Save to Photos”. Share it and tag <a href="https://instagram.com/experiencenouveau">@experiencenouveau</a>.</p>
 <p><a href="/">nouveaubookclub.netlify.app</a></p>
 </main>
@@ -34,9 +34,11 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   const params = new URLSearchParams(location.search);
   const raw = (params.get("name") || "Reader").trim().slice(0, 40);
   const name = raw.charAt(0).toUpperCase() + raw.slice(1);
-  const since = params.get("since") || "December 2026";
-  document.getElementById("title").textContent = name + ", you're a Nouveau member";
-  document.title = name + " is a Nouveau member";
+  const pioneer = (params.get("type") || "").toLowerCase() === "pioneer";
+  const role = pioneer ? "pioneer" : "member";
+  const since = params.get("since") || (pioneer ? "2021" : "December 2026");
+  document.getElementById("title").textContent = name + ", you're a Nouveau " + role;
+  document.title = name + " is a Nouveau " + role;
 
   const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   try { await Promise.all([
@@ -61,7 +63,7 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   // text
   x.fillStyle = "#BFD9EE"; x.font = '500 26px Outfit, sans-serif';
   if ("letterSpacing" in x) x.letterSpacing = "6px";
-  x.fillText("MEMBER", 96, 520);
+  x.fillText(role.toUpperCase(), 96, 520);
   if ("letterSpacing" in x) x.letterSpacing = "0px";
 
   // fit name to width
@@ -70,7 +72,7 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
   x.fillText(name, 92, 520 + size + 40);
 
   x.font = '300 64px Outfit, sans-serif';
-  x.fillText("is a Nouveau member.", 96, 520 + size + 150);
+  x.fillText("is a Nouveau " + role + ".", 96, 520 + size + 150);
 
   // underline swash
   x.strokeStyle = SKY; x.lineWidth = 6; x.lineCap = "round";
@@ -78,11 +80,11 @@ a:focus-visible{outline:2px solid #44A8DE;outline-offset:3px}
 
   x.fillStyle = "#BFC6E4"; x.font = '400 28px Outfit, sans-serif';
   x.fillText("Read together, wherever you are.", 96, H - 150);
-  x.fillText("Member since " + since + "  ·  @experiencenouveau", 96, H - 100);
+  x.fillText((pioneer ? "Pioneer" : "Member") + " since " + since + "  ·  @experiencenouveau", 96, H - 100);
 
   const url = c.toDataURL("image/png");
   const a = document.getElementById("download");
-  a.href = url; a.download = "nouveau-member-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
+  a.href = url; a.download = "nouveau-" + role + "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
 })();
 </script>
 </body>
