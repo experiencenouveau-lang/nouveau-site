@@ -6,7 +6,7 @@
 <title>Nouveau | Read together, wherever you are</title>
 <meta name="description" content="Nouveau is a book-first community of readers across Nigeria, the UK, Canada, Germany and the US. One book a month, quiet reading together, and good conversation.">
 <meta property="og:title" content="Nouveau is back">
-<meta property="og:description" content="December read: The Secret Lives of Baba Segi's Wives by Lola Shoneyin. Reclaim your seat.">
+<meta property="og:description" content="December read: The Secret Lives of Baba Segi's Wives by Lola Shoneyin. New readers welcome.">
 <meta property="og:image" content="baba-segi-cover.jpg">
 <meta name="theme-color" content="#28326F">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -44,7 +44,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 </h1>
 <p style="margin: 32px 0 0; max-width: 520px; font-size: 19px; font-weight: 300; line-height: 1.65; color: #4A4F68">A book-first community of readers across Nigeria, the UK, Canada, Germany and the US. One book a month, quiet reading together, and good conversation.</p>
 <div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
-<a href="#join" style="background: #28326F; color: #FFFFFF; text-decoration: none; font-weight: 500; font-size: 16px; padding: 16px 30px; border-radius: 999px">Reclaim your seat</a>
+<a href="#join" style="background: #28326F; color: #FFFFFF; text-decoration: none; font-weight: 500; font-size: 16px; padding: 16px 30px; border-radius: 999px">Join Nouveau</a>
 <a href="#read" style="text-decoration: none; font-size: 16px; font-weight: 400">See this month's book →</a>
 </div>
 </section>
@@ -124,8 +124,8 @@ a{color:#28326F}a:hover{color:#1A2150}
 <div aria-hidden="true" style="position: absolute; right: -50px; top: -80px; width: 90px; height: 620px; background: #44A8DE; opacity: 0.55; transform: rotate(28deg)"></div>
 <div style="position: relative; max-width: 1200px; margin: 0 auto; padding: 104px 32px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-end">
 <div style="flex: 1 1 440px; min-width: 0">
-<h2 style="margin: 0; font-weight: 300; font-size: 52px; line-height: 1.08">We're back, and stronger.</h2>
-<p style="margin: 20px 0 0; max-width: 440px; font-size: 17px; font-weight: 300; line-height: 1.65; color: #D4D8EC">Our pioneers, the members who were here before, come back with free lifetime membership. New readers can join the waitlist.</p>
+<h2 style="margin: 0; font-weight: 300; font-size: 52px; line-height: 1.08">We're back, and there's room for you.</h2>
+<p style="margin: 20px 0 0; max-width: 440px; font-size: 17px; font-weight: 300; line-height: 1.65; color: #D4D8EC">New to Nouveau? You're welcome here. Request to join and we'll send you everything you need for the next session. Pioneers, the members who were here before, come back with free lifetime membership.</p>
 </div>
 <iframe name="signup-target" title="Sign-up submission" tabindex="-1" aria-hidden="true" style="display: none"></iframe>
 <form id="signup" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="signup-target" style="flex: 1 1 360px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
@@ -137,8 +137,12 @@ a{color:#28326F}a:hover{color:#1A2150}
 <input id="city" name="city" type="text" autocomplete="address-level2" placeholder="e.g. Abuja, London, Toronto" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F">
 <input type="hidden" name="source" value="">
 <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px">
-<label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input id="pioneer" name="pioneer" type="checkbox" value="Yes" style="width: 18px; height: 18px"> I was a Nouveau member before (pioneer)</label>
-<button type="submit" style="margin-top: 6px; font: inherit; font-weight: 500; font-size: 16px; padding: 15px; border-radius: 999px; border: none; background: #FFFFFF; color: #28326F; cursor: pointer">Reclaim my seat</button>
+<fieldset style="margin: 6px 0 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 10px">
+<legend style="padding: 0; margin-bottom: 10px; font-size: 14px">Which one are you?</legend>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input name="pioneer" type="radio" value="No" required style="width: 18px; height: 18px; margin: 0"> I'm new to Nouveau</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input name="pioneer" type="radio" value="Yes" style="width: 18px; height: 18px; margin: 0"> I'm a pioneer (I was a member before)</label>
+</fieldset>
+<button type="submit" style="margin-top: 6px; font: inherit; font-weight: 500; font-size: 16px; padding: 15px; border-radius: 999px; border: none; background: #FFFFFF; color: #28326F; cursor: pointer">Request to join</button>
 <p id="form-status" role="status" aria-live="polite" style="margin: 4px 0 0; min-height: 22px; font-size: 15px; font-weight: 300; color: #FFFFFF"></p>
 </form>
 </div>
@@ -166,7 +170,7 @@ form.addEventListener("submit", (e) => {
   timer = setTimeout(() => {
     if (!sending) return;
     sending = false;
-    btn.disabled = false; btn.textContent = "Reclaim my seat";
+    btn.disabled = false; btn.textContent = "Request to join";
     statusEl.textContent = "This is taking longer than usual. Check your connection and try again, or message us on WhatsApp.";
   }, 20000);
 });
@@ -174,8 +178,8 @@ frame.addEventListener("load", () => {
   if (!sending) return;
   sending = false; clearTimeout(timer);
   form.reset();
-  btn.textContent = "Seat reclaimed";
-  statusEl.textContent = "You're in. Watch your inbox and WhatsApp for session details.";
+  btn.textContent = "Request sent";
+  statusEl.textContent = "Request received. We'll be in touch by email and WhatsApp with the next session details.";
 });
 </script>
 </body>
