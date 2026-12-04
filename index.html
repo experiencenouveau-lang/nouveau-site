@@ -187,25 +187,31 @@ const frame = document.querySelector('iframe[name="signup-target"]');
 const statusEl = document.getElementById("form-status");
 const btn = form.querySelector("button");
 let sending = false, timer;
+const isPioneer = () => !!form.querySelector('input[name="pioneer"][value="Yes"]:checked');
+const label = () => isPioneer() ? "Reclaim your seat" : "Request to join";
+form.querySelectorAll('input[name="pioneer"]').forEach(r => r.addEventListener("change", () => { if (!sending) btn.textContent = label(); }));
 form.addEventListener("submit", (e) => {
   if (form.website.value) { e.preventDefault(); return; } // spam trap
   form.source.value = location.href;
   sending = true;
-  btn.disabled = true; btn.textContent = "Saving your seat...";
+  btn.disabled = true; btn.textContent = isPioneer() ? "Saving your seat..." : "Sending your request...";
   statusEl.textContent = "";
   timer = setTimeout(() => {
     if (!sending) return;
     sending = false;
-    btn.disabled = false; btn.textContent = "Request to join";
+    btn.disabled = false; btn.textContent = label();
     statusEl.textContent = "This is taking longer than usual. Check your connection and try again, or message us on WhatsApp.";
   }, 20000);
 });
 frame.addEventListener("load", () => {
   if (!sending) return;
   sending = false; clearTimeout(timer);
+  const pioneer = isPioneer();
   form.reset();
-  btn.textContent = "Request sent";
-  statusEl.textContent = "Request received. We'll be in touch by email and WhatsApp with the next session details.";
+  btn.textContent = pioneer ? "Seat reclaimed" : "Request sent";
+  statusEl.textContent = pioneer
+    ? "Welcome back. Check your email for a note from us and your pioneer badge."
+    : "Request received. Check your email: we've sent you the details for the next session.";
 });
 </script>
 </body>
