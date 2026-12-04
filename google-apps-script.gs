@@ -13,7 +13,8 @@
  */
 const SHEET_ID = "14sl3RM8_wh5zhgX-a59aBCrfM9jKRlCBiFYwqqymN9w";
 const SITE = "https://nouveaubookclub.netlify.app";
-const LOGO = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@460ccdd2df4263e91c88ddb5152b76ef65928bf8/email-logo-outline.png"; // navy logo with a thin white outline: legible in light and dark mode
+const HEADER = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c2137b089a45b7e1ee37e8e05d0a5ee125321193/email-header.png";       // white logo on a navy band, baked into the image so dark modes cannot recolour it
+const BADGE_BAND = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c2137b089a45b7e1ee37e8e05d0a5ee125321193/email-badge-band.png"; // same treatment for the top of the membership badge
 const TZ = "Africa/Lagos";
 const DAYS_TO_CONFIRM = 3;
 const MAX_EMAILS_PER_HOUR = 30;       // sign-ups beyond this still get saved; their emails go out in the daily run
@@ -223,7 +224,8 @@ function shell_(inner) {
 </style></head><body style="margin:0;padding:0">
 <div class="nv-bg" style="background:#F4F5FA;padding:24px 12px">
 <table class="nv-card" role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:560px;background:#FFFFFF;border-radius:12px;border-collapse:separate">
-<tr><td style="padding:32px 36px 8px"><img src="${LOGO}" width="148" height="41" alt="Nouveau" style="display:block;border:0;height:41px;width:148px"></td></tr>
+<tr><td style="padding:0;line-height:0"><img src="${HEADER}" width="560" alt="Nouveau" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:12px 12px 0 0"></td></tr>
+<tr><td style="height:24px;line-height:24px">&nbsp;</td></tr>
 <tr><td class="nv-t" style="padding:8px 36px 36px;font:300 16px/1.6 Arial,sans-serif;color:${BODY}">${inner}</td></tr>
 <tr><td class="nv-m nv-line" style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}">Read together, wherever you are.<br><a href="${SITE}" class="nv-m" style="color:${MUTED}">nouveaubookclub.netlify.app</a> &middot; <a href="https://instagram.com/experiencenouveau" class="nv-m" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">You're receiving this because you signed up at nouveaubookclub.netlify.app. Reply STOP to stop these emails. <a href="${SITE}/privacy.html" class="nv-m" style="color:${MUTED}">Privacy notice</a></span></td></tr>
 </table></div></body></html>`;
@@ -235,8 +237,8 @@ function button_(href, label) {
 }
 
 function badge_(role, n) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" class="nv-badge" style="width:100%;border-collapse:separate;background:#FFFFFF;border:1px solid #E4E6EF;border-radius:16px"><tr><td align="center" style="padding:36px 24px 32px;text-align:center">
-<img src="${LOGO}" width="148" height="41" alt="Nouveau" style="display:inline-block;border:0;height:41px;width:148px;margin:0 0 22px">
+  return `<table role="presentation" cellpadding="0" cellspacing="0" class="nv-badge" style="width:100%;border-collapse:separate;background:#FFFFFF;border:1px solid #E4E6EF;border-radius:16px"><tr><td style="padding:0;line-height:0"><img src="${BADGE_BAND}" width="488" alt="Nouveau" style="display:block;border:0;width:100%;height:auto;border-radius:15px 15px 0 0"></td></tr>
+<tr><td align="center" style="padding:28px 24px 32px;text-align:center">
 <p class="nv-m" style="margin:0 0 10px;font:500 11px Arial,sans-serif;letter-spacing:5px;color:${MUTED}">${role.toUpperCase()}</p>
 <p class="nv-h" style="margin:0;font:italic 300 46px/1.1 Georgia,serif;color:${NAVY}">${n}</p>
 <div style="width:140px;height:3px;margin:10px auto 14px;background:${SKY};border-radius:3px"></div>
