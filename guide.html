@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300;1,9..144,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:72px}
+*{box-sizing:border-box}html{scroll-padding-top:72px}@media (prefers-reduced-motion:no-preference){html:focus-within{scroll-behavior:smooth}}
 body{margin:0;background:#FFFFFF;color:#4A4F68;font:300 17px/1.65 Outfit,system-ui,sans-serif}
 a{color:#28326F}a:hover{color:#1A2150}
 :focus-visible{outline:2px solid #E07A2E;outline-offset:3px}
@@ -56,7 +56,7 @@ h3{margin:28px 0 10px;font-weight:500;font-size:18px;color:#28326F}
 .card.is-done .check::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .small{font-size:14px;color:#5A6190}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:#28326F;text-decoration:underline;cursor:pointer}
-.chips{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 32px;margin:24px -32px 0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid #EEF0F8;scrollbar-width:none}
+.chips{position:sticky;will-change:transform;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 32px;margin:24px -32px 0;background:#FFFFFF;border-bottom:1px solid #EEF0F8;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips a{flex:none;font-size:14px;font-weight:400;padding:8px 14px;border:1px solid #E4E6EF;border-radius:999px;text-decoration:none;color:#28326F;white-space:nowrap}
 .chips a.on{border-color:#E07A2E;color:#A4521A;background:#FBF3EC}
@@ -496,7 +496,7 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
       if (!en.isIntersecting) return;
       chips.querySelectorAll("a").forEach((a) => a.classList.remove("on"));
       const c = chipFor(en.target.id);
-      if (c) { c.classList.add("on"); c.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
+      if (c) { c.classList.add("on"); chips.scrollTo({ left: c.offsetLeft - (chips.clientWidth - c.offsetWidth) / 2, behavior: "smooth" }); }
     });
   }, { rootMargin: "-40% 0px -55% 0px" });
   sections.forEach((s) => io.observe(s));
