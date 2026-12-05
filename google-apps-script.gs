@@ -186,6 +186,7 @@ function doGet(e) {
     if (p.action === "content") return json_(content_());
     if (p.action === "profile") return json_(profile_(String(p.key || "")));
     if (p.action === "sendlink") { sendLink_(String(p.email || "")); return json_({ ok: true }); }
+    if (p.action === "verify") return json_(verifyCode_(String(p.email || ""), String(p.code || "")));
     if (p.action === "leaderboard") return json_(leaderboard_(String(p.book || settings_()["Book title"])));
     if (p.action === "club") return json_(clubInfo_(String(p.code || "")));
     if (p.action === "review") return json_(review_(String(p.t || "")));
@@ -254,6 +255,32 @@ function profile_(key) {
   };
 }
 
+function otp_() {
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid());
+  return String(((b[0] & 255) * 65536 + (b[1] & 255) * 256 + (b[2] & 255)) % 1000000).padStart(6, "0");
+}
+
+/** Sign-in code from the link email, typed in the app (e.g. the home-screen app, which can't receive the link).
+ *  Returns the member's key and profile. 5 wrong tries cancel the code. */
+function verifyCode_(email, code) {
+  email = email.trim().toLowerCase(); code = code.replace(/\D/g, "");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || code.length !== 6) return { ok: false };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const cache = CacheService.getScriptCache(), raw = cache.get("otp-" + email);
+    if (!raw) return { ok: false, reason: "expired" };
+    const o = JSON.parse(raw);
+    if (o.c !== code) {
+      o.n++;
+      if (o.n >= 5) { cache.remove("otp-" + email); return { ok: false, reason: "expired" }; }
+      cache.put("otp-" + email, JSON.stringify(o), 1800);
+      return { ok: false, reason: "wrong" };
+    }
+    cache.remove("otp-" + email);
+    return Object.assign(profile_(o.k), { key: o.k });
+  } finally { lock.releaseLock(); }
+}
+
 /** Emails the member their personal app link. Silent when the email is unknown (no account checking). */
 function sendLink_(email) {
   email = email.trim().toLowerCase();
@@ -261,7 +288,7 @@ function sendLink_(email) {
   const s = settings_();
   if (!s["App link"]) return;
   const cache = CacheService.getScriptCache();
-  if (cache.get("link-" + email)) return;                      // one link email per address per hour
+  if (cache.get("link-" + email)) return;                      // one link email per address per 5 minutes
   const hourKey = "links-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
   const sent = Number(cache.get(hourKey) || 0);
   if (sent >= MAX_LINK_EMAILS_PER_HOUR || MailApp.getRemainingDailyQuota() < 10) return;
@@ -271,21 +298,27 @@ function sendLink_(email) {
   const i = emails.indexOf(email);
   if (i === -1) return;
   const row = i + 2, name = sh.getRange(row, 2).getValue();
-  sendAppLink_(name, email, appLink_(s, keyForRow_(sh, row)));
-  cache.put("link-" + email, "1", 3600);
+  const key = keyForRow_(sh, row), code = otp_();
+  cache.put("otp-" + email, JSON.stringify({ c: code, k: key, n: 0 }), 1800);   // sign-in code, 30 minutes, 5 tries
+  sendAppLink_(name, email, appLink_(s, key), false, code);
+  cache.put("link-" + email, "1", 300);
   cache.put(hourKey, String(sent + 1), 3700);
 }
 
-function sendAppLink_(name, email, link, isTest) {
+function sendAppLink_(name, email, link, isTest, code) {
   const first = first_(name), n = esc_(first);
+  code = code || "000000";
   const html = shell_(`
 <h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Your Nouveau app, <i>${n}</i>.</h1>
-<p style="margin:0 0 24px">Open this link on the phone or computer you read on. It links the app to your membership.</p>
+<p style="margin:0 0 8px">Your sign-in code:</p>
+<p class="nv-h" style="margin:0 0 12px;font:500 34px/1.2 Arial,sans-serif;letter-spacing:8px;color:${NAVY}">${code}</p>
+<p style="margin:0 0 24px">Type it in the Nouveau app where you asked for it. It works for 30 minutes. If you use Nouveau from your home screen, enter the code there: the home-screen app and the browser keep separate data.</p>
+<p style="margin:0 0 12px">Or open the app in this browser:</p>
 <p style="margin:0 0 24px">${button_(link, "Open the Nouveau app")}</p>
 <p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">This link is personal. Please don't share it. If you didn't ask for it, you can ignore this email.</p>`);
   MailApp.sendEmail({
-    to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Your Nouveau app link`, htmlBody: html,
-    body: `Your Nouveau app, ${first}.\n\nOpen this link on the phone or computer you read on. It links the app to your membership:\n${link}\n\nThis link is personal. Please don't share it.${FOOT_TEXT}`
+    to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Your Nouveau sign-in code: ${code}`, htmlBody: html,
+    body: `Your Nouveau app, ${first}.\n\nYour sign-in code: ${code}\nType it in the Nouveau app where you asked for it. It works for 30 minutes. If you use Nouveau from your home screen, enter the code there.\n\nOr open the app in this browser:\n${link}\n\nThis link is personal. Please don't share it.${FOOT_TEXT}`
   });
 }
 
