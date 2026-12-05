@@ -16,7 +16,7 @@
  *  The app link is added to the confirmation and pioneer emails only once "App link" is filled in the Settings tab.
  */
 const SHEET_ID = "14sl3RM8_wh5zhgX-a59aBCrfM9jKRlCBiFYwqqymN9w";
-const SITE = "https://nouveaubookclub.netlify.app";
+const SITE = "https://experiencenouveau.com";
 const HEADER = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-header.png";       // white logo on a navy band, baked into the image so dark modes cannot recolour it
 const BADGE_BAND = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-badge-band.png";
 const ICON = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-icon.png";        // V5 icon tile: navy, white books, orange newest book // same treatment for the top of the membership badge
@@ -556,10 +556,10 @@ function shell_(inner) {
 <tr><td style="padding:0;line-height:0"><img src="${HEADER}" width="560" alt="Nouveau" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:12px 12px 0 0"></td></tr>
 <tr><td style="height:24px;line-height:24px">&nbsp;</td></tr>
 <tr><td class="nv-t" style="padding:8px 36px 36px;font:300 16px/1.6 Arial,sans-serif;color:${BODY}">${inner}</td></tr>
-<tr><td class="nv-m nv-line" style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}"><img src="${ICON}" width="32" height="32" alt="" style="display:block;border:0;width:32px;height:32px;border-radius:7px;margin:0 0 14px">Read together, wherever you are.<br><a href="${SITE}" class="nv-m" style="color:${MUTED}">nouveaubookclub.netlify.app</a> &middot; <a href="https://instagram.com/experiencenouveau" class="nv-m" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">You're receiving this because you signed up at nouveaubookclub.netlify.app. Reply STOP to stop these emails. <a href="${SITE}/privacy.html" class="nv-m" style="color:${MUTED}">Privacy notice</a></span></td></tr>
+<tr><td class="nv-m nv-line" style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}"><img src="${ICON}" width="32" height="32" alt="" style="display:block;border:0;width:32px;height:32px;border-radius:7px;margin:0 0 14px">Read together, wherever you are.<br><a href="${SITE}" class="nv-m" style="color:${MUTED}">experiencenouveau.com</a> &middot; <a href="https://instagram.com/experiencenouveau" class="nv-m" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">You're receiving this because you signed up at experiencenouveau.com. Reply STOP to stop these emails. <a href="${SITE}/privacy.html" class="nv-m" style="color:${MUTED}">Privacy notice</a></span></td></tr>
 </table></div></body></html>`;
 }
-const FOOT_TEXT = `\n\nNouveau\n${SITE}\n\nYou're receiving this because you signed up at nouveaubookclub.netlify.app. Reply STOP to stop these emails. Privacy notice: ${SITE}/privacy.html`;
+const FOOT_TEXT = `\n\nNouveau\n${SITE}\n\nYou're receiving this because you signed up at experiencenouveau.com. Reply STOP to stop these emails. Privacy notice: ${SITE}/privacy.html`;
 
 function button_(href, label) {
   return `<a class="nv-btn" href="${href}" style="display:inline-block;background:${NAVY};color:#FFFFFF;text-decoration:none;font:500 16px Arial,sans-serif;padding:14px 28px;border-radius:999px">${label}</a>`;

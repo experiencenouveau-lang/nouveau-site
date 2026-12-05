@@ -1,0 +1,7 @@
+# Nouveau moved to https://experiencenouveau.com (Cloudflare Pages) on 5 Dec 2026.
+# Netlify only redirects old links. Cloudflare Pages ignores this file.
+[[redirects]]
+  from = "/*"
+  to = "https://experiencenouveau.com/:splat"
+  status = 301
+  force = true
