@@ -179,7 +179,7 @@ function appLink_(s, key) { return s["App link"] ? `${s["App link"]}#member=${ke
 
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 
-/** App API (GET). action=profile&key=… | action=content | action=sendlink&email=… */
+/** App API (GET). action=profile&key=… | content | sendlink&email=… | leaderboard&book=… | club&code=… | review&t=… */
 function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
@@ -187,6 +187,8 @@ function doGet(e) {
     if (p.action === "profile") return json_(profile_(String(p.key || "")));
     if (p.action === "sendlink") { sendLink_(String(p.email || "")); return json_({ ok: true }); }
     if (p.action === "leaderboard") return json_(leaderboard_(String(p.book || settings_()["Book title"])));
+    if (p.action === "club") return json_(clubInfo_(String(p.code || "")));
+    if (p.action === "review") return json_(review_(String(p.t || "")));
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -297,7 +299,10 @@ function appText_(s, key) { const link = appLink_(s, key); return link ? `\nNouv
 const SCORE_HEAD = ["Time", "App key", "Name", "City", "Book", "Set", "Score", "Total"];
 const PICK_HEAD = ["Time", "App key", "Name", "Title", "Won with", "Next book", "Next author"];
 const EVENT_HEAD = ["Date", "Time", "Title", "Chapter", "Venue", "Details", "Link", "Status"];
-const LEAGUE_HEAD = ["Time", "Club", "Country", "City", "Members", "Current title", "Points", "Contact name", "Contact email", "Social", "Format", "Status"];
+const LEAGUE_HEAD = ["Time", "Club", "Country", "City", "Members", "Current title", "Points", "Contact name", "Contact email", "Social", "Format", "Status",
+  "Club code", "Review token", "Invite sent", "Decided"];
+const LG = { club: 2, country: 3, city: 4, members: 5, title: 6, points: 7, contact: 8, email: 9, social: 10, format: 11, status: 12, code: 13, token: 14, invited: 15, decided: 16 };
+const CLUB_MEMBER_HEAD = ["Joined", "Club code", "Club", "Device", "Name"];
 
 function tab_(name, head) {
   const b = book_();
@@ -318,7 +323,8 @@ function setupClubTabs() {
   tab_("Picks", PICK_HEAD);
   const ev = tab_("Events", EVENT_HEAD);
   ev.getRange("H2:H500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Draft", "Published"]).build());
-  const lg = tab_("League clubs", LEAGUE_HEAD);
+  const lg = leagueTab_();
+  tab_("Club members", CLUB_MEMBER_HEAD);
   lg.getRange("L2:L500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Pending", "Approved", "Declined"]).build());
   console.log("Club tabs ready.");
 }
@@ -333,6 +339,14 @@ function memberByKey_(key) {
 }
 
 function appPost_(d) {
+  if (d.type === "decide" || d.type === "clubjoin" || d.type === "clubleave") {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try {
+      if (d.type === "decide") return decide_(String(d.t || ""), String(d.d || ""));
+      if (d.type === "clubjoin") return clubJoin_(d);
+      return clubLeave_(d);
+    } finally { lock.releaseLock(); }
+  }
   const m = memberByKey_(String(d.key || ""));
   if (!m) return { ok: false, reason: "unknown member" };
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -444,33 +458,217 @@ function events_() {
     .map(r => ({ date: r[0], time: r[1], title: r[2], chapter: r[3] || "All", venue: r[4], details: r[5], link: r[6] }));
 }
 
-function leagueClubs_() {
-  const t = book_().getSheetByName("League clubs");
-  if (!t) return [];
-  return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, LEAGUE_HEAD.length).getDisplayValues()
-    .filter(r => /^approved$/i.test(r[11]) && r[1])
-    .map(r => ({ club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, social: r[9], format: r[10] }));
+/* ---------- League: sign-up, one-tap approval, club invite links ----------
+ * 1. A rep signs up on league.html. The row is saved as Pending with a private review token; the rep gets
+ *    "we've received it", the owner gets an email with a "Review" button (league-review.html#t=<token>).
+ * 2. The review page shows the club and posts the owner's decision ({type:"decide"}). Approving marks the row
+ *    Approved, creates the club's code and emails the rep the members' link "<App link>#club=<code>".
+ *    Declining emails the rep a short, polite note. Nothing else to do by hand.
+ * 3. Setting Status to Approved by hand in the sheet also works: the daily run creates the code and sends the invite.
+ * 4. Until "App link" is set (app launch), approvals still work but invites wait; the daily run sends them once it is set.
+ * 5. Members open the link; the app asks for the club (action=club) and registers the device (type "clubjoin")
+ *    in the "Club members" tab, one club per device. "Joined" counts appear in the League table.
+ */
+function leagueTab_() {
+  const t = tab_("League clubs", LEAGUE_HEAD);
+  if (String(t.getRange(1, LG.code).getValue()) !== "Club code")
+    t.getRange(1, 1, 1, LEAGUE_HEAD.length).setValues([LEAGUE_HEAD]).setFontWeight("bold");
+  return t;
+}
+function leagueRows_() { const t = leagueTab_(); return { t, rows: t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, LEAGUE_HEAD.length).getDisplayValues() }; }
+function token_() { return Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "").slice(0, 8); }
+function clubCode_(taken) {
+  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  for (;;) {
+    const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Date.now());
+    let c = ""; for (let i = 0; i < 8; i++) c += A[(b[i] + 256) % A.length];
+    if (taken.indexOf(c) === -1) return c;
+  }
+}
+function clubLink_(s, code) { return s["App link"] ? `${s["App link"]}#club=${code}` : ""; }
+function joinedCounts_() {
+  const t = book_().getSheetByName("Club members"), n = {};
+  if (t && t.getLastRow() > 1) t.getRange(2, 2, t.getLastRow() - 1, 1).getValues().forEach(r => { const c = String(r[0]); n[c] = (n[c] || 0) + 1; });
+  return n;
 }
 
-/** League club sign-up from the website (form post). Saved as Pending; the owner approves. */
+function leagueClubs_() {
+  const t = book_().getSheetByName("League clubs");
+  if (!t || t.getLastRow() < 2) return [];
+  const joined = joinedCounts_();
+  return t.getRange(2, 1, t.getLastRow() - 1, LEAGUE_HEAD.length).getDisplayValues()
+    .filter(r => /^approved$/i.test(r[LG.status - 1]) && r[LG.club - 1])
+    .map(r => ({ club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, social: r[9], format: r[10],
+      joined: joined[r[LG.code - 1]] || 0 }));
+}
+
+/** League club sign-up from the website (form post). Saved as Pending; the owner reviews it with one tap. */
 function leagueSignup_(p) {
   const email = String(p.contact_email || "").trim().toLowerCase();
   if (!p.club || !p.country || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
-  const t = tab_("League clubs", LEAGUE_HEAD);
-  const dup = rows_(t, LEAGUE_HEAD.length).some(r => String(r[1]).toLowerCase() === String(p.club).trim().toLowerCase());
-  if (dup) return;
+  const { t, rows } = leagueRows_();
+  if (rows.some(r => String(r[1]).toLowerCase() === String(p.club).trim().toLowerCase())) return;
+  const token = token_();
   t.appendRow([new Date(), cell_(p.club, 80), cell_(p.country, 60), cell_(p.city, 60), cell_(p.members, 20), cell_(p.title, 80), 0,
-    cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(p.format, 30), "Pending"]);
+    cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(p.format, 30), "Pending", "", token, "", ""]);
+  const club = String(p.club).trim(), where = (p.city ? p.city + ", " : "") + p.country;
+  if (!underHourlyCap_()) return;
+  try { sendLeagueReceived_(String(p.contact_name || ""), email, club); } catch (err) { console.error("League received email failed: " + err); }
   try {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `League sign-up: ${p.club}`,
-      `${p.club} (${p.city ? p.city + ", " : ""}${p.country}) signed up for the League. Members: ${p.members || "not given"}. Contact: ${p.contact_name || ""} <${email}>.\n\nApprove it in the "League clubs" tab (Status: Approved).`);
-  } catch (err) { console.error("League email failed: " + err); }
+    const url = `${SITE}/league-review.html#t=${token}`;
+    MailApp.sendEmail({
+      to: Session.getEffectiveUser().getEmail(), subject: `League sign-up: ${club}`, name: "Nouveau",
+      body: `${club} (${where}) signed up for the League. Members: ${p.members || "not given"}. Contact: ${p.contact_name || ""} <${email}>.\n\nReview and approve: ${url}`,
+      htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 24px/1.3 Arial,sans-serif;color:${NAVY}">New League sign-up</p>
+<p style="margin:0 0 6px"><b>${esc_(club)}</b>, ${esc_(where)}</p>
+<p style="margin:0 0 6px">Members: ${esc_(p.members || "not given")} &middot; Meets: ${esc_(p.format || "not given")}</p>
+${p.title ? `<p style="margin:0 0 6px">Current title: ${esc_(p.title)}</p>` : ""}
+<p style="margin:0 0 24px">Contact: ${esc_(p.contact_name || "")} &lt;${esc_(email)}&gt;${p.social ? " &middot; " + esc_(p.social) : ""}</p>
+<p style="margin:0 0 28px">${button_(url, "Review and approve")}</p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Approving sends the club its members' link automatically.</p>`)
+    });
+  } catch (err) { console.error("League owner email failed: " + err); }
+}
+
+/** For the review page: the club behind a review token. */
+function review_(token) {
+  if (!/^[a-f0-9]{40}$/.test(token)) return { ok: false };
+  const { rows } = leagueRows_();
+  const r = rows.find(x => x[LG.token - 1] === token);
+  if (!r) return { ok: false };
+  return { ok: true, club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], contact: r[7], email: r[8], social: r[9], format: r[10],
+    signedUp: r[0], status: r[LG.status - 1] || "Pending", invited: !!r[LG.invited - 1], appLinkSet: !!settings_()["App link"] };
+}
+
+/** The owner's decision from the review page. Safe to repeat: a decided club is not decided again. */
+function decide_(token, choice) {
+  if (!/^[a-f0-9]{40}$/.test(token) || (choice !== "approve" && choice !== "decline")) return { ok: false };
+  const { t, rows } = leagueRows_();
+  const i = rows.findIndex(x => x[LG.token - 1] === token);
+  if (i < 0) return { ok: false };
+  const row = i + 2, r = rows[i], status = r[LG.status - 1];
+  if (/^(approved|declined)$/i.test(status)) return Object.assign(review_(token), { already: true });
+  if (choice === "decline") {
+    t.getRange(row, LG.status).setValue("Declined");
+    t.getRange(row, LG.decided).setValue(new Date());
+    try { sendLeagueDeclined_(r[LG.contact - 1], r[LG.email - 1], r[LG.club - 1]); t.getRange(row, LG.invited).setValue("Declined note sent"); }
+    catch (err) { console.error("Decline email failed: " + err); }
+    return review_(token);
+  }
+  t.getRange(row, LG.status).setValue("Approved");
+  t.getRange(row, LG.decided).setValue(new Date());
+  approveRow_(t, row, rows.map(x => x[LG.code - 1]), settings_());
+  return review_(token);
+}
+
+/** Gives an approved row its code and sends the invite (once "App link" is set). */
+function approveRow_(t, row, taken, s) {
+  let code = String(t.getRange(row, LG.code).getValue());
+  if (!code) { code = clubCode_(taken); t.getRange(row, LG.code).setValue(code); taken.push(code); }
+  if (t.getRange(row, LG.invited).getValue() || !s["App link"]) return;
+  const v = t.getRange(row, 1, 1, LEAGUE_HEAD.length).getDisplayValues()[0];
+  sendLeagueInvite_(v[LG.contact - 1], v[LG.email - 1], v[LG.club - 1], clubLink_(s, code));
+  t.getRange(row, LG.invited).setValue(new Date());
+}
+
+/** Daily: clubs approved by hand in the sheet, and invites held until the app launched. */
+function sendLeagueInvites_() {
+  const { t, rows } = leagueRows_(), s = settings_(), taken = rows.map(x => x[LG.code - 1]);
+  rows.forEach((r, i) => {
+    if (!/^approved$/i.test(r[LG.status - 1])) return;
+    if (r[LG.code - 1] && (r[LG.invited - 1] || !s["App link"])) return;
+    if (MailApp.getRemainingDailyQuota() < 3) return;
+    try { approveRow_(t, i + 2, taken, s); } catch (err) { console.error("League invite failed for row " + (i + 2) + ": " + err); }
+  });
+}
+
+/** Public club card for the app's invite link. Never returns contact details. */
+function clubInfo_(code) {
+  code = code.toUpperCase();
+  if (!/^[A-Z2-9]{8}$/.test(code)) return { ok: false };
+  const { rows } = leagueRows_();
+  const r = rows.find(x => x[LG.code - 1] === code && /^approved$/i.test(x[LG.status - 1]));
+  if (!r) return { ok: false };
+  return { ok: true, club: { code, name: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, joined: joinedCounts_()[code] || 0 } };
+}
+
+/** A device joins a club (one club per device; joining another moves it). */
+function clubJoin_(d) {
+  const info = clubInfo_(String(d.code || ""));
+  const device = String(d.device || "");
+  if (!info.ok || !/^[a-f0-9]{32}$/.test(device)) return { ok: false };
+  const t = tab_("Club members", CLUB_MEMBER_HEAD);
+  const rows = rows_(t, CLUB_MEMBER_HEAD.length);
+  const i = rows.findIndex(r => r[3] === device);
+  const rec = [new Date(), info.club.code, cell_(info.club.name, 80), device, cell_(d.name, 40)];
+  if (i < 0) t.appendRow(rec);
+  else if (rows[i][1] !== info.club.code || rows[i][4] !== rec[4]) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
+  return clubInfo_(info.club.code);
+}
+function clubLeave_(d) {
+  const device = String(d.device || "");
+  if (!/^[a-f0-9]{32}$/.test(device)) return { ok: false };
+  const t = book_().getSheetByName("Club members");
+  if (!t) return { ok: true };
+  const rows = rows_(t, CLUB_MEMBER_HEAD.length);
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i][3] === device) t.deleteRow(i + 2);
+  return { ok: true };
+}
+
+/* League emails to the club's contact */
+function sendLeagueReceived_(name, email, club) {
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `We've received ${club}'s League sign-up`,
+    body: `Hi ${first_(name)},\n\nThank you for signing up ${club} for the Nouveau League. We review every club and will email you shortly. Once approved, you'll get a link for your members to use the Nouveau app.${FOOT_TEXT}`,
+    htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">Sign-up received</p>
+<p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
+<p style="margin:0 0 14px">Thank you for signing up <b>${esc_(club)}</b> for the Nouveau League. We review every club and will email you shortly.</p>
+<p style="margin:0">Once approved, you'll get a link your members can use to join the Nouveau app as ${esc_(club)}.</p>`) });
+}
+function sendLeagueInvite_(name, email, club, link) {
+  const share = `${club} is in the Nouveau League. Open this link on your phone to read with us in the Nouveau app: ${link}`;
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${club} is in the Nouveau League`,
+    body: `Hi ${first_(name)},\n\n${club} is approved and now appears in the League table in the Nouveau app.\n\nYour members' link:\n${link}\n\nShare it in your club's group chat. Each member opens it on their phone, adds their name, and they're in as ${club}. On iPhone, tap Share, then "Add to Home Screen" to keep the app on your phone.\n\nMessage you can paste:\n${share}\n\nIn the app: the League table, reading tools and reminders, with quarterly trivia between clubs coming soon.${FOOT_TEXT}`,
+    htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">${esc_(club)} is in the League</p>
+<p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
+<p style="margin:0 0 14px"><b>${esc_(club)}</b> is approved and now appears in the League table in the Nouveau app.</p>
+<p style="margin:0 0 24px">Here is your members' link. Share it in your club's group chat: each member opens it on their phone, adds their name, and they're in as ${esc_(club)}.</p>
+<p style="margin:0 0 12px">${button_(link, "Open the Nouveau app")}</p>
+<p class="nv-m" style="margin:0 0 24px;font-size:14px;color:${MUTED};word-break:break-all">${esc_(link)}</p>
+<p style="margin:0 0 8px"><b>Message you can paste</b></p>
+<p class="nv-panel" style="margin:0 0 24px;padding:16px 18px;border-radius:10px;background:#EEF0F8;color:${NAVY}">${esc_(share)}</p>
+<p style="margin:0 0 8px"><b>In the app</b></p>
+<p style="margin:0 0 14px">The League table, reading tools and reminders, with quarterly trivia between clubs coming soon. On iPhone, tap Share, then "Add to Home Screen" to keep it on your phone.</p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Keep this link within your club. If it is shared too widely, reply to this email and we'll issue a new one.</p>`) });
+}
+function sendLeagueDeclined_(name, email, club) {
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `Your Nouveau League sign-up`,
+    body: `Hi ${first_(name)},\n\nThank you for signing up ${club} for the Nouveau League. We can't add the club this round, but you're welcome to apply again later, and your members can still join Nouveau at ${SITE}.${FOOT_TEXT}`,
+    htmlBody: shell_(`<p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
+<p style="margin:0 0 14px">Thank you for signing up <b>${esc_(club)}</b> for the Nouveau League. We can't add the club this round, but you're welcome to apply again later.</p>
+<p style="margin:0">Your members can still read with Nouveau: <a class="nv-lnk" href="${SITE}" style="color:${NAVY}">experiencenouveau.com</a>.</p>`) });
+}
+
+/** Run from the editor: new code for a club whose link leaked (old link stops working; members who already joined stay). Pass the club name. */
+function resetClubLink(clubName) {
+  const { t, rows } = leagueRows_();
+  const i = rows.findIndex(r => String(r[1]).toLowerCase() === String(clubName || "").toLowerCase());
+  if (i < 0) { console.log("No club named " + clubName); return; }
+  const old = rows[i][LG.code - 1], code = clubCode_(rows.map(x => x[LG.code - 1]));
+  t.getRange(i + 2, LG.code).setValue(code);
+  t.getRange(i + 2, LG.invited).setValue("");
+  const m = book_().getSheetByName("Club members");
+  if (m && m.getLastRow() > 1 && old) {
+    const r = m.getRange(2, 2, m.getLastRow() - 1, 1); r.setValues(r.getValues().map(x => [x[0] === old ? code : x[0]]));
+  }
+  sendLeagueInvites_();
+  console.log(`${rows[i][1]}: new code ${code}; invite re-sent if App link is set.`);
 }
 
 /* ---------- daily run (7-8 AM Lagos) ---------- */
 
 /** Sends any missed first emails, day-2 emails and due confirmations. */
 function sendConfirmations() {
+  try { sendLeagueInvites_(); } catch (err) { console.error("League invites failed: " + err); }
   const sh = sheet_(), s = settings_();
   const n = sh.getLastRow() - 1;
   if (n < 1) return;

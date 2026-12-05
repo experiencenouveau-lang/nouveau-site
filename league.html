@@ -76,7 +76,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 <div class="m-sec m-join" style="position: relative; max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
 <div style="flex: 1 1 380px; min-width: 0">
 <h2 class="m-h2j" style="margin: 0; font-weight: 300; font-size: 48px; line-height: 1.08">Sign up your club.</h2>
-<p style="margin: 20px 0 0; max-width: 420px; font-size: 17px; font-weight: 300; line-height: 1.65; color: #D4D8EC">Tell us about your book club. We review every sign-up and reply by email. Approved clubs appear in the League table in the Nouveau app.</p>
+<p style="margin: 20px 0 0; max-width: 420px; font-size: 17px; font-weight: 300; line-height: 1.65; color: #D4D8EC">Tell us about your book club. We review every sign-up and reply by email. Approved clubs appear in the League table, and your members get their own link to the Nouveau app.</p>
 </div>
 <iframe name="league-target" title="League sign-up submission" tabindex="-1" aria-hidden="true" style="display: none"></iframe>
 <form id="league" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="league-target" style="flex: 1 1 380px; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
@@ -135,7 +135,7 @@ frame.addEventListener("load", () => {
   sending = false; clearTimeout(timer);
   form.reset();
   btn.textContent = "Sign-up received";
-  statusEl.textContent = "Thank you. We'll review your club and reply by email.";
+  statusEl.textContent = "Thank you. Check your inbox: we have sent a confirmation, and your members' link follows once the club is approved.";
 });
 </script>
 </body>
