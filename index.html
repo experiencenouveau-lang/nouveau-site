@@ -59,6 +59,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 <a class="m-hide" href="#how" style="text-decoration: none">How it works</a>
 <a class="m-hide" href="#chapters" style="text-decoration: none">Chapters</a>
 <a class="m-hide" href="#league" style="text-decoration: none">League</a>
+<a class="m-hide" href="/app/" style="text-decoration: none">App</a>
 <a href="#join" style="text-decoration: none; font-weight: 500; border-bottom: 1.5px solid #E07A2E; padding-bottom: 2px">Join</a>
 </nav>
 </header>
@@ -143,8 +144,11 @@ a{color:#28326F}a:hover{color:#1A2150}
 
 <section id="app" style="border-top: 1px solid #E4E6EF">
 <div class="m-sec" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 32px; align-items: baseline; justify-content: space-between">
-<h2 class="m-h2s" style="margin: 0; max-width: 620px; font-weight: 300; font-size: 32px; line-height: 1.25">Coming soon: a Nouveau reader that reminds you when it's time to read.</h2>
-<a href="#join" style="text-decoration: none; font-size: 16px">Get notified →</a>
+<div style="max-width: 620px">
+<h2 class="m-h2s" style="margin: 0; font-weight: 300; font-size: 32px; line-height: 1.25">The Nouveau app: this month's book, your reading plan and every session in your time zone.</h2>
+<p style="margin: 16px 0 0; font-size: 16px; font-weight: 300; line-height: 1.65; color: #4A4F68">Track your reading, take the quizzes as you go and climb the monthly leaderboard. Members: open the app from the personal link in your email to bring in your membership.</p>
+</div>
+<a href="/app/" style="text-decoration: none; font-size: 16px; font-weight: 500; border-bottom: 1.5px solid #E07A2E; padding-bottom: 2px">Open the app →</a>
 </div>
 </section>
 
@@ -219,6 +223,10 @@ frame.addEventListener("load", () => {
   statusEl.textContent = pioneer
     ? "Welcome back. Check your email for a note from us and your pioneer badge."
     : "Request received. Check your email: we've sent you the details for the next session.";
+  const a = document.createElement("a");
+  a.href = "/app/"; a.textContent = "Open the Nouveau app →";
+  a.style.cssText = "display: inline-block; margin-top: 8px; color: #FFFFFF; font-weight: 500";
+  statusEl.append(document.createElement("br"), a);
 });
 </script>
 </body>

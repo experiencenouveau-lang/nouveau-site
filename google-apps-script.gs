@@ -719,6 +719,14 @@ function resetClubLink(clubName) {
   console.log(`${rows[i][1]}: new code ${code}; invite re-sent if App link is set.`);
 }
 
+/** Run once from the editor at launch: sets "App link" (turns on link emails, the app button in new
+ *  sign-up emails and League invites) and sends any held League invites now. Emails no existing member. */
+function launchApp() {
+  setSetting_("App link", SITE + "/app/");
+  sendLeagueInvites_();
+  console.log("App link set to " + settings_()["App link"] + ". Held League invites sent (if any).");
+}
+
 /* ---------- daily run (7-8 AM Lagos) ---------- */
 
 /** Sends any missed first emails, day-2 emails and due confirmations. */
