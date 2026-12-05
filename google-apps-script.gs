@@ -719,19 +719,22 @@ function sendLeagueReceived_(name, email, club) {
 <p style="margin:0">Once approved, you'll get a link your members can use to join the Nouveau app as ${esc_(club)}.</p>`) });
 }
 function sendLeagueInvite_(name, email, club, link) {
-  const share = `${club} is in the Nouveau League. Open this link on your phone to read with us in the Nouveau app: ${link}`;
+  const code = (String(link).match(/#club=([A-Z2-9]{8})/) || [])[1] || "";
+  const share = `${club} is in the Nouveau League. Read with us in the Nouveau app: ${link} . Using the app from your Home Screen? Go to Library > League and enter club code ${code}.`;
   MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${club} is in the Nouveau League`,
-    body: `Hi ${first_(name)},\n\n${club} is approved and now appears in the League table in the Nouveau app.\n\nYour members' link:\n${link}\n\nShare it in your club's group chat. Each member opens it on their phone, adds their name, and they're in as ${club}. On iPhone, tap Share, then "Add to Home Screen" to keep the app on your phone.\n\nMessage you can paste:\n${share}\n\nIn the app: the League table, reading tools and reminders, with quarterly trivia between clubs coming soon.${FOOT_TEXT}`,
+    body: `Hi ${first_(name)},\n\n${club} is approved and now appears in the League table in the Nouveau app.\n\nYour members' link:\n${link}\nClub code: ${code} (members using the Home Screen app enter it in Library > League)\n\nShare it in your club's group chat. Each member opens it, adds their name, and they're in as ${club}. Best on iPhone: add Nouveau to the Home Screen first (Share, then "Add to Home Screen"), open it from there and enter the club code in Library > League. Step-by-step guide: ${SITE}/guide.html\n\nMessage you can paste:\n${share}\n\nIn the app: the League table, reading tools and reminders, with quarterly trivia between clubs coming soon.${FOOT_TEXT}`,
     htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">${esc_(club)} is in the League</p>
 <p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
 <p style="margin:0 0 14px"><b>${esc_(club)}</b> is approved and now appears in the League table in the Nouveau app.</p>
 <p style="margin:0 0 24px">Here is your members' link. Share it in your club's group chat: each member opens it on their phone, adds their name, and they're in as ${esc_(club)}.</p>
 <p style="margin:0 0 12px">${button_(link, "Open the Nouveau app")}</p>
-<p class="nv-m" style="margin:0 0 24px;font-size:14px;color:${MUTED};word-break:break-all">${esc_(link)}</p>
+<p class="nv-m" style="margin:0 0 12px;font-size:14px;color:${MUTED};word-break:break-all">${esc_(link)}</p>
+<p style="margin:0 0 24px">Club code: <b style="letter-spacing:2px">${esc_(code)}</b>. Members who use Nouveau from their Home Screen enter it in Library &gt; League, because a link always opens in the browser.</p>
 <p style="margin:0 0 8px"><b>Message you can paste</b></p>
 <p class="nv-panel" style="margin:0 0 24px;padding:16px 18px;border-radius:10px;background:#EEF0F8;color:${NAVY}">${esc_(share)}</p>
 <p style="margin:0 0 8px"><b>In the app</b></p>
-<p style="margin:0 0 14px">The League table, reading tools and reminders, with quarterly trivia between clubs coming soon. On iPhone, tap Share, then "Add to Home Screen" to keep it on your phone.</p>
+<p style="margin:0 0 14px">The League table, reading tools and reminders, with quarterly trivia between clubs coming soon.</p>
+<p style="margin:0 0 14px">Best on iPhone: add Nouveau to the Home Screen first (Share, then "Add to Home Screen"), open it from there and enter the club code in Library &gt; League. <a class="nv-lnk" href="${SITE}/guide.html" style="color:${NAVY}">Step-by-step guide</a>.</p>
 <p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Keep this link within your club. If it is shared too widely, reply to this email and we'll issue a new one.</p>`) });
 }
 function sendLeagueDeclined_(name, email, club) {

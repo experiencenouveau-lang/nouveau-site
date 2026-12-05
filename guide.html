@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use the Nouveau app | Step-by-step guides</title>
+<meta name="description" content="Step-by-step guides for the Nouveau app: add it to your phone, link your membership, read, take the quizzes, set reminders and more.">
+<meta property="og:title" content="Nouveau, step by step">
+<meta property="og:description" content="Short guides for everything you can do in the Nouveau app.">
+<meta property="og:image" content="https://experiencenouveau.com/baba-segi-cover.jpg">
+<meta property="og:url" content="https://experiencenouveau.com/guide.html">
+<meta name="theme-color" content="#28326F">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300;1,9..144,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:#FFFFFF;color:#4A4F68;font:300 17px/1.65 Outfit,system-ui,sans-serif}
+a{color:#28326F}a:hover{color:#1A2150}
+:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}
+header.top{max-width:1100px;margin:0 auto;padding:24px 32px;display:flex;justify-content:space-between;align-items:center}
+header.top nav{display:flex;gap:24px;font-size:15px;font-weight:400}
+header.top nav a{text-decoration:none}
+main{max-width:1100px;margin:0 auto;padding:0 32px}
+.eyebrow{margin:0 0 12px;font-size:13px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:#5A6190}
+h1{margin:0;font-weight:300;font-size:56px;line-height:1.08;color:#28326F;letter-spacing:-.5px}
+h1 em{font-family:Fraunces,serif;font-weight:300}
+.u{position:relative;white-space:nowrap}.u::after{content:"";position:absolute;left:2%;right:2%;bottom:-2px;height:3px;border-radius:2px;background:#E07A2E}
+h2{margin:0 0 12px;font-weight:300;font-size:36px;line-height:1.15;color:#28326F}
+h3{margin:28px 0 10px;font-weight:500;font-size:18px;color:#28326F}
+.hero{padding:32px 0 24px}
+.lede{max-width:640px;font-size:19px;margin:20px 0 0}
+.ring-wrap{display:flex;justify-content:center;margin:40px 0 32px}
+.ring{position:relative;width:200px;height:200px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}.ring .track{stroke:#EEF0F8}
+.ring .bar{stroke:#E07A2E;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset .5s ease}
+.ring-text{position:absolute;inset:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.ring-text b{font-size:30px;font-weight:500;color:#28326F}.ring-text span{font-size:13px;color:#5A6190}
+.ring-text small{margin-top:6px;font-size:12px;font-weight:500;color:#28326F;max-width:130px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;min-width:0}
+.card{min-width:0}
+.card{position:relative;display:block;padding:18px 48px 16px 18px;border:1px solid #E4E6EF;border-radius:16px;text-decoration:none;background:#fff;transition:border-color .15s,box-shadow .15s}
+.card-link{display:block;text-decoration:none}.card-link::after{content:"";position:absolute;inset:0;border-radius:16px}
+.card .check{z-index:2}
+.card:hover{border-color:#C9CDE0;box-shadow:0 2px 10px rgba(40,50,111,.06)}
+.card.is-done{background:#FBF6F1;border-color:#F1D9C4}
+.card .num{font-size:12px;font-weight:500;color:#5A6190;letter-spacing:1px}
+.card .t{display:block;margin:4px 0 10px;font-size:17px;font-weight:500;color:#28326F;line-height:1.3}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:12px;font-weight:400;line-height:1;padding:6px 10px;border-radius:999px;border:1px solid #E4E6EF;color:#5A6190;white-space:nowrap}
+.pill.time{font-variant-numeric:tabular-nums}.pill.easy{background:#EAF5EE;border-color:#EAF5EE;color:#1F6B3F}
+.pill.first{background:#28326F;border-color:#28326F;color:#fff}
+.card .check{position:absolute;top:16px;right:16px;width:22px;height:22px;border:1.5px solid #C9CDE0;border-radius:6px;background:#fff;cursor:pointer;display:grid;place-items:center;padding:0}
+.card.is-done .check{background:#E07A2E;border-color:#E07A2E}
+.card.is-done .check::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.small{font-size:14px;color:#5A6190}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:#28326F;text-decoration:underline;cursor:pointer}
+.chips{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 32px;margin:24px -32px 0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid #EEF0F8;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips a{flex:none;font-size:14px;font-weight:400;padding:8px 14px;border:1px solid #E4E6EF;border-radius:999px;text-decoration:none;color:#28326F;white-space:nowrap}
+.chips a.on{border-color:#E07A2E;color:#A4521A;background:#FBF3EC}
+.chips a.done::after{content:" ✓";color:#E07A2E}
+.doc{max-width:760px;padding:56px 0 8px;border-bottom:1px solid #EEF0F8}
+.doc:last-of-type{border-bottom:0}
+.kicker{margin:0 0 6px;font-size:12px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:#E07A2E}
+.steps{counter-reset:s;list-style:none;margin:16px 0;padding:0}
+.steps>li{counter-increment:s;position:relative;padding:0 0 14px 44px;min-height:30px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:-1px;width:28px;height:28px;border-radius:50%;background:#EEF0F8;color:#28326F;font-size:14px;font-weight:500;display:grid;place-items:center}
+.steps ul{margin:8px 0 0;padding-left:18px}.steps ul li{margin-bottom:6px}
+ul.plain{padding-left:20px}ul.plain li{margin-bottom:6px}
+b{font-weight:500;color:#28326F}
+.callout{margin:20px 0;padding:16px 20px;border-radius:14px;font-size:16px}
+.callout p{margin:0}.callout p+p,.callout p+ol{margin-top:8px}.callout ol{margin:8px 0 0;padding-left:20px}
+.callout.tip{background:#EEF0F8}
+.callout.warn{background:#FBF3EC;border:1px solid #F1D9C4}
+.callout-title{font-weight:500;color:#A4521A}
+.table{overflow-x:auto;margin:16px 0;border:1px solid #E4E6EF;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:12px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:#5A6190;background:#F7F8FC;padding:12px 16px}
+td{padding:12px 16px;border-top:1px solid #EEF0F8;vertical-align:top}
+td:first-child{color:#28326F;font-weight:400;min-width:150px}
+.tabs{display:flex;gap:6px;margin:20px 0 4px;padding:4px;background:#F4F5FA;border-radius:999px;width:max-content;max-width:100%;overflow-x:auto}
+.tabs button{font:inherit;font-size:14px;font-weight:400;border:0;background:none;color:#5A6190;padding:8px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:#fff;color:#28326F;font-weight:500;box-shadow:0 1px 3px rgba(40,50,111,.12)}
+.ico{display:inline-grid;place-items:center;width:24px;height:24px;vertical-align:-6px;color:#2F7BF6}.ico svg{width:20px;height:20px}
+.done-btn{margin:20px 0 32px;font:inherit;font-size:15px;font-weight:500;padding:12px 22px;border-radius:999px;border:1.5px solid #28326F;background:#fff;color:#28326F;cursor:pointer}
+.done-btn.is-done{background:#28326F;color:#fff}
+details{border-top:1px solid #EEF0F8;padding:14px 0}details:last-of-type{border-bottom:1px solid #EEF0F8}
+summary{cursor:pointer;font-weight:400;color:#28326F;list-style:none;position:relative;padding-right:28px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:-2px;font-size:22px;color:#E07A2E}
+details[open] summary::after{content:"–"}
+details p{margin:10px 0 0}
+.gloss{display:grid;grid-template-columns:200px 1fr;gap:12px 24px;margin:16px 0 40px}
+.gloss dt{font-weight:500;color:#28326F}.gloss dd{margin:0}
+footer{margin-top:48px;border-top:1px solid #EEF0F8}
+@media (max-width:640px){
+  body{font-size:16px}
+  header.top{padding:20px 24px}header.top nav .m-hide{display:none}
+  main{padding:0 24px}
+  h1{font-size:40px}h2{font-size:28px}
+  .lede{font-size:17px}
+  .ring{width:176px;height:176px}
+  .cards{grid-template-columns:minmax(0,1fr);gap:10px}
+  .card{padding:14px 36px 12px 14px}.card .t{font-size:15px}.card .check{top:12px;right:12px;width:20px;height:20px}
+  .pill{font-size:11px;padding:5px 8px}
+  .chips{padding:10px 24px;margin:24px -24px 0}
+  .doc{padding-top:44px}
+  .gloss{grid-template-columns:1fr;gap:2px}.gloss dd{margin-bottom:12px}
+  .tabs{width:100%}.tabs button{flex:1;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+<header class="top"><a href="./" aria-label="Nouveau home" style="display: flex; align-items: center; gap: 14px; text-decoration: none; color: #28326F">
+<svg aria-hidden="true" style="height: 24px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5606.679465776294 700"><g fill="#28326F"><path d="M76 700V0H156L191 132V700ZM561 700 142 153 156 0 575 547ZM561 700 526 577V0H641V700Z"/><path d="M1215 710Q1140 710 1075.0 682.0Q1010 654 961.0 604.5Q912 555 884.5 489.5Q857 424 857 349Q857 274 884.5 209.0Q912 144 960.5 94.5Q1009 45 1073.5 17.5Q1138 -10 1213 -10Q1288 -10 1352.5 17.5Q1417 45 1466.0 94.5Q1515 144 1542.5 209.5Q1570 275 1570 350Q1570 425 1542.5 490.5Q1515 556 1466.5 605.0Q1418 654 1353.5 682.0Q1289 710 1215 710ZM1213 600Q1284 600 1337.5 568.0Q1391 536 1421.5 479.5Q1452 423 1452 349Q1452 294 1434.5 248.5Q1417 203 1385.0 169.5Q1353 136 1309.5 118.0Q1266 100 1213 100Q1143 100 1089.5 131.5Q1036 163 1005.5 219.0Q975 275 975 349Q975 404 992.5 450.5Q1010 497 1041.5 530.0Q1073 563 1117.0 581.5Q1161 600 1213 600Z"/><path d="M2057 710Q1978 710 1915.0 674.0Q1852 638 1815.5 575.5Q1779 513 1779 434V0H1894V433Q1894 484 1915.5 521.5Q1937 559 1974.0 579.5Q2011 600 2057 600Q2104 600 2140.0 579.5Q2176 559 2197.0 521.5Q2218 484 2218 434V0H2333V435Q2333 514 2297.0 576.0Q2261 638 2199.0 674.0Q2137 710 2057 710Z"/><path d="M2808 700 2525 0H2650L2871 567H2827L3050 0H3173L2888 700Z"/><g transform="translate(3367 0) scale(11.686143572621035) translate(-0.0 5.899999999999999)"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g><path d="M4138.679465776294 700 4426.679465776294 0H4506.679465776294L4792.679465776294 700H4668.679465776294L4444.679465776294 133H4486.679465776294L4260.679465776294 700ZM4280.679465776294 565V465H4651.679465776294V565Z"/><path d="M5262.679465776294 710Q5183.679465776294 710 5120.679465776294 674.0Q5057.679465776294 638 5021.179465776294 575.5Q4984.679465776294 513 4984.679465776294 434V0H5099.679465776294V433Q5099.679465776294 484 5121.179465776294 521.5Q5142.679465776294 559 5179.679465776294 579.5Q5216.679465776294 600 5262.679465776294 600Q5309.679465776294 600 5345.679465776294 579.5Q5381.679465776294 559 5402.679465776294 521.5Q5423.679465776294 484 5423.679465776294 434V0H5538.679465776294V435Q5538.679465776294 514 5502.679465776294 576.0Q5466.679465776294 638 5404.679465776294 674.0Q5342.679465776294 710 5262.679465776294 710Z"/></g></svg>
+</a><nav><a class="m-hide" href="/">Home</a><a class="m-hide" href="/league.html">League</a><a href="/app/">Open the app</a></nav></header>
+<main>
+<section class="hero">
+  <p class="eyebrow">Help</p>
+  <h1>Nouveau, <em class="u">step by step</em>.</h1>
+  <p class="lede">Short guides for everything you can do in the Nouveau app: putting it on your phone, signing in, reading, quizzes and more. Follow the steps in order. Tick each guide when you're done.</p>
+  <div class="ring-wrap">
+    <div class="ring" role="img" aria-label="Your progress">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="bar" id="ring-bar"/></svg>
+      <div class="ring-text"><b id="done-count">0 of 11</b><span>guides done</span><small id="next-tip">Start with "Add Nouveau to your phone"</small></div>
+    </div>
+  </div>
+  <div class="cards" id="cards"></div>
+  <p class="small">Times are estimates for a first go. <button class="linkbtn" id="clear-progress">Clear my progress</button></p>
+</section>
+
+<nav class="chips" id="chips" aria-label="Guides"></nav>
+
+<section class="doc" id="before">
+  <h2>Before you begin</h2>
+  <p>The app lives at <a href="/app/">experiencenouveau.com/app</a>. It works in any browser, but it works best <b>added to your Home Screen</b>, like an app from the App Store.</p>
+  <div class="callout warn">
+    <p class="callout-title">One thing to know on iPhone</p>
+    <p>On iPhone, the app on your Home Screen keeps its own data, separate from Safari. Your sign-in, your books and your progress live wherever you added them. So:</p>
+    <ol>
+      <li><b>Add Nouveau to your Home Screen first.</b></li>
+      <li><b>Then always open it from your Home Screen</b> to sign in, add books and read.</li>
+    </ol>
+  </div>
+  <h3>Quick reference</h3>
+  <div class="table"><table>
+    <thead><tr><th>I want to…</th><th>Where to go in the app</th></tr></thead>
+    <tbody>
+      <tr><td>Put the app on my phone</td><td>Your browser's Share or menu button (see guide 1)</td></tr>
+      <tr><td>Sign in with my membership</td><td>Settings › Membership</td></tr>
+      <tr><td>Start this month's book</td><td>Home › Start this month's book</td></tr>
+      <tr><td>Read a book in the app</td><td>Library › My books › Add a book › Read it here</td></tr>
+      <tr><td>Log the page I'm on</td><td>Open the book › Update page</td></tr>
+      <tr><td>Take a quiz</td><td>Club › Quizzes</td></tr>
+      <tr><td>See the leaderboard</td><td>Club › Leaderboard</td></tr>
+      <tr><td>Get reading reminders</td><td>Settings › Reading reminders</td></tr>
+      <tr><td>Join a session</td><td>Club › Sessions › Join on Clubhouse</td></tr>
+      <tr><td>Rate or review a book</td><td>Open the book › Reviews</td></tr>
+      <tr><td>Change my name in the app</td><td>Settings › Name in the app</td></tr>
+      <tr><td>Join my club in the League</td><td>Library › League › club code</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The four tabs</h3>
+  <ul class="plain">
+    <li><b>Home</b>: what you're reading, your progress and this month's book.</li>
+    <li><b>Library</b>: Nouveau's books of the month, the League and your own books (My books).</li>
+    <li><b>Club</b>: sessions, events, quizzes, the leaderboard and next month's book.</li>
+    <li><b>Settings</b>: your membership (Reader's passport), your name, reading reminders and storage.</li>
+  </ul>
+</section>
+
+<!-- GUIDES -->
+<section class="doc guide" id="install" data-title="Add Nouveau to your phone" data-time="2 min" data-level="Easy" data-who="Everyone" data-first>
+  <p class="kicker">Guide 1 of 11</p>
+  <h2>Add Nouveau to your phone</h2>
+  <p>Put Nouveau on your Home Screen so it opens like an app, full screen and offline.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="iphone">iPhone or iPad</button>
+    <button role="tab" aria-selected="false" data-tab="android">Android</button>
+    <button role="tab" aria-selected="false" data-tab="computer">Computer</button>
+  </div>
+  <div class="tabpanel" data-panel="iphone">
+    <ol class="steps">
+      <li>Open <b>Safari</b> and go to <a href="/app/">experiencenouveau.com/app</a>.</li>
+      <li>Tap the <b>Share</b> button <span class="ico" aria-label="Share icon"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>. It's at the bottom of the screen on iPhone, top right on iPad.</li>
+      <li>Scroll down the list and tap <b>Add to Home Screen</b>.</li>
+      <li>Leave the name as <b>Nouveau</b> and tap <b>Add</b>.</li>
+      <li>Go to your Home Screen and tap the <b>Nouveau</b> icon.</li>
+    </ol>
+    <div class="callout tip"><p>From now on, open Nouveau from your Home Screen, not from Safari. Next: <a href="#link">link your membership</a> inside it.</p></div>
+  </div>
+  <div class="tabpanel" data-panel="android" hidden>
+    <ol class="steps">
+      <li>Open <b>Chrome</b> and go to <a href="/app/">experiencenouveau.com/app</a>.</li>
+      <li>Tap the <b>menu</b> button <b>⋮</b> at the top right.</li>
+      <li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li>
+      <li>Tap <b>Install</b> (or <b>Add</b>).</li>
+      <li>Open <b>Nouveau</b> from your Home screen or app drawer.</li>
+    </ol>
+  </div>
+  <div class="tabpanel" data-panel="computer" hidden>
+    <ol class="steps">
+      <li>Open <a href="/app/">experiencenouveau.com/app</a> in <b>Chrome</b> or <b>Edge</b>.</li>
+      <li>Click the <b>install</b> icon at the right end of the address bar.</li>
+      <li>Click <b>Install</b>. Nouveau opens in its own window.</li>
+    </ol>
+    <p class="small">On a Mac with Safari: <b>File › Add to Dock</b>. You can also just keep using it in the browser.</p>
+  </div>
+  <button class="done-btn" data-done="install">Mark as done</button>
+</section>
+
+<section class="doc guide" id="link" data-title="Link your membership" data-time="3 min" data-level="Easy" data-who="Members">
+  <p class="kicker">Guide 2 of 11</p>
+  <h2>Link your membership</h2>
+  <p>Signed up on the website? Linking brings your name, city, membership status and your Reader's passport into the app. It also puts your quiz scores on the leaderboard.</p>
+  <ol class="steps">
+    <li>Open Nouveau <b>from your Home Screen</b>.</li>
+    <li>First time? Tap <b>I've signed up on the website</b>. Already past that screen? Go to <b>Settings</b> and find <b>Membership</b>.</li>
+    <li>Type the <b>email you signed up with</b> and tap <b>Email my link</b>.</li>
+    <li>Open your email. Look for <b>"Your Nouveau sign-in code: 123456"</b>. Check Spam or Promotions if it isn't in your inbox.</li>
+    <li>Go back to the app, type the <b>6-digit code</b> and tap <b>Link</b>.</li>
+    <li>Done. Go to <b>Settings</b> to see your <b>Reader's passport</b>.</li>
+  </ol>
+  <div class="callout tip">
+    <p>The code works once, for 30 minutes. You can ask for a new one every 5 minutes. Not signed up yet? <a href="/#join">Join on the website</a> first.</p>
+  </div>
+  <button class="done-btn" data-done="link">Mark as done</button>
+</section>
+
+<section class="doc guide" id="start" data-title="Start this month's book" data-time="2 min" data-level="Easy" data-who="Everyone">
+  <p class="kicker">Guide 3 of 11</p>
+  <h2>Start this month's book</h2>
+  <p>Add the book of the month so the app can track your pace against the club's reading plan.</p>
+  <ol class="steps">
+    <li>On <b>Home</b>, tap <b>Start this month's book</b>. (Or: <b>Library › Nouveau</b> and tap the book.)</li>
+    <li>Tap <b>Start reading</b>.</li>
+    <li>Choose how you're reading it:
+      <ul>
+        <li><b>I'm reading it elsewhere</b>: paper, Kindle or Apple Books. Enter your <b>Current page</b> and the book's <b>Total pages</b>, then tap <b>Add book</b>. See <a href="#progress">guide 5</a>.</li>
+        <li><b>Read it here</b>: choose an EPUB file on your phone. See <a href="#read">guide 4</a>.</li>
+      </ul>
+    </li>
+    <li>The book now shows on <b>Home</b> with your progress and the <b>Reading plan</b> (On track, Catch up or Nearly there).</li>
+  </ol>
+  <button class="done-btn" data-done="start">Mark as done</button>
+</section>
+
+<section class="doc guide" id="read" data-title="Read a book in the app" data-time="5 min" data-level="Easy" data-who="If you read on your phone">
+  <p class="kicker">Guide 4 of 11</p>
+  <h2>Read a book in the app</h2>
+  <p>Nouveau reads EPUB files. The book stays on your device; nothing is uploaded.</p>
+  <h3>Add the book</h3>
+  <ol class="steps">
+    <li>Go to <b>Library › My books</b> and tap <b>Add a book</b>.</li>
+    <li>Tap <b>Read it here</b> and choose the <b>.epub</b> file (on iPhone, from the Files app).</li>
+    <li>The book opens. A short hint shows how to turn pages. Tap <b>Got it</b>.</li>
+  </ol>
+  <h3>Reading</h3>
+  <div class="table"><table>
+    <thead><tr><th>To…</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>Go to the next page</td><td>Tap the <b>right edge</b> of the screen, swipe left, or tap <b>›</b></td></tr>
+      <tr><td>Go back a page</td><td>Tap the <b>left edge</b>, swipe right, or tap <b>‹</b></td></tr>
+      <tr><td>Change text size or colours</td><td>Tap <b>Aa</b> (Text settings): size, light, sepia or dark</td></tr>
+      <tr><td>Turn the page-flip effect off</td><td><b>Aa › Page-turn effect</b></td></tr>
+      <tr><td>Jump to a chapter</td><td>Tap <b>Contents</b></td></tr>
+      <tr><td>Stop reading</td><td>Tap <b>Back</b>. Your place is saved.</td></tr>
+    </tbody>
+  </table></div>
+  <p>When you reach the last page, you'll see <b>You finished</b> with a link to the club's quizzes.</p>
+  <div class="callout warn"><p>Books bought in Apple Books or Kindle are copy-protected and can't be opened here. For those, use <b>I'm reading it elsewhere</b> and log your page (<a href="#progress">guide 5</a>).</p></div>
+  <button class="done-btn" data-done="read">Mark as done</button>
+</section>
+
+<section class="doc guide" id="progress" data-title="Log your page" data-time="1 min" data-level="Easy" data-who="If you read on paper, Kindle or Apple Books">
+  <p class="kicker">Guide 5 of 11</p>
+  <h2>Log your page</h2>
+  <p>Reading elsewhere? Update your page after each sitting. It keeps your reading plan honest and unlocks the quizzes.</p>
+  <ol class="steps">
+    <li>On <b>Home</b>, tap the book under what you're reading (or <b>Library › My books</b>).</li>
+    <li>Tap <b>Update page</b>.</li>
+    <li>Type the page you're on and tap <b>Save</b>.</li>
+  </ol>
+  <ul class="plain">
+    <li><b>Wrong title or page count?</b> Tap <b>Edit details</b> and change the title, author, current page or total pages.</li>
+    <li><b>Finished?</b> Tap <b>Mark as finished</b>. It counts towards <b>Books read</b> on your passport.</li>
+  </ul>
+  <button class="done-btn" data-done="progress">Mark as done</button>
+</section>
+
+<section class="doc guide" id="quiz" data-title="Take the quizzes" data-time="5 min a level" data-level="Easy" data-who="Members">
+  <p class="kicker">Guide 6 of 11</p>
+  <h2>Take the quizzes and win the month</h2>
+  <p>Each book of the month has <b>three quiz levels</b> of <b>10 questions</b>. Each level unlocks as you read: for example at 20%, 55% and 90% of the book.</p>
+  <h3>Take a quiz</h3>
+  <ol class="steps">
+    <li>Go to <b>Club</b> and scroll to <b>Quizzes</b>.</li>
+    <li>A level that says <b>Ready</b> is open. A level that says <b>Unlocks at 55%</b> opens when your progress gets there. Keep your page up to date (<a href="#progress">guide 5</a>).</li>
+    <li>Tap the level and read the question.</li>
+    <li>Tap your answer. You'll see <b>Correct</b> or <b>Not quite</b>, with a short explanation.</li>
+    <li>Tap <b>Next question</b>. After question 10, tap <b>See my score</b>.</li>
+  </ol>
+  <div class="callout warn"><p><b>Only your first attempt counts.</b> You can retake any level as practice, but the leaderboard keeps your first score.</p></div>
+  <h3>The leaderboard and the crown</h3>
+  <ol class="steps">
+    <li>Go to <b>Club › Leaderboard</b> to see the <b>top 3</b> for the month. Your score is the total of your first attempts. On a tie, whoever got there first ranks higher.</li>
+    <li>The leaderboard closes at the end of the month's last session.</li>
+    <li>The number 1 becomes <b>King or Queen of the month</b> and sees <b>Choose next book</b> in the Club tab.</li>
+    <li>They pick <b>King</b> or <b>Queen</b>, type the next book's title and author, and tap <b>Confirm my pick</b>. Their choice is final: the whole club reads it next month.</li>
+  </ol>
+  <p class="small">Only linked members (<a href="#link">guide 2</a>) appear on the leaderboard.</p>
+  <button class="done-btn" data-done="quiz">Mark as done</button>
+</section>
+
+<section class="doc guide" id="reminders" data-title="Set your reading times" data-time="3 min" data-level="Easy" data-who="Everyone">
+  <p class="kicker">Guide 7 of 11</p>
+  <h2>Set your reading times</h2>
+  <p>Pick when you like to read and get a reminder on your phone.</p>
+  <ol class="steps">
+    <li>Go to <b>Settings › Reading reminders</b>.</li>
+    <li>Tap the <b>days</b> you want to read.</li>
+    <li>Set the <b>time</b> and how long you'll read for.</li>
+    <li>Tap <b>Save reading times</b>.</li>
+    <li>Tap <b>Add to my calendar</b>. On iPhone, open the file and tap <b>Add All</b>. You'll get a repeating calendar event with an alert. (Using Google Calendar? Tap <b>Google Calendar</b> instead.)</li>
+    <li>Optional: tick <b>Also nudge me in the app when it's open</b>. Nouveau shows a reminder at your reading time while the app is open.</li>
+  </ol>
+  <p class="small">To stop, go back to <b>Settings › Reading reminders</b>, tap <b>Turn off</b> and delete the event from your calendar.</p>
+  <button class="done-btn" data-done="reminders">Mark as done</button>
+</section>
+
+<section class="doc guide" id="sessions" data-title="Join sessions and events" data-time="1 min" data-level="Easy" data-who="Everyone">
+  <p class="kicker">Guide 8 of 11</p>
+  <h2>Join sessions and events</h2>
+  <ol class="steps">
+    <li>Go to <b>Club › Sessions</b>. Times show in <b>your local time</b>, with Lagos time (WAT) beside them.</li>
+    <li>Tap <b>Add to calendar</b> to save a session.</li>
+    <li>When it's time, tap <b>Join on Clubhouse</b>. Sessions run in the <b>Experience Nouveau</b> room.</li>
+    <li>Physical meets and other events for your chapter show under <b>Events</b>. Tap <b>All chapters</b> to see other cities.</li>
+  </ol>
+  <button class="done-btn" data-done="sessions">Mark as done</button>
+</section>
+
+<section class="doc guide" id="review" data-title="Rate and review a book" data-time="1 min" data-level="Easy" data-who="Everyone">
+  <p class="kicker">Guide 9 of 11</p>
+  <h2>Rate and review a book</h2>
+  <ol class="steps">
+    <li>Open any book: <b>Library</b>, then tap the book.</li>
+    <li>Scroll to <b>Reviews</b>.</li>
+    <li>Tap <b>1 to 5 stars</b>.</li>
+    <li>Optional: write a line or two (up to 280 characters).</li>
+    <li>Tap <b>Post</b>. Other readers see it with your first name and your chapter or club.</li>
+  </ol>
+  <p class="small">Changed your mind? Tap <b>Edit</b> or <b>Remove</b> under <b>Your review</b>.</p>
+  <button class="done-btn" data-done="review">Mark as done</button>
+</section>
+
+<section class="doc guide" id="passport" data-title="Your passport and your name" data-time="1 min" data-level="Easy" data-who="Members">
+  <p class="kicker">Guide 10 of 11</p>
+  <h2>Your passport and your name</h2>
+  <p>Once linked, <b>Settings</b> shows your <b>Reader's passport</b>: your status (Member, Pioneer or Waitlist), chapter, date of issue and the books you've read this year and all time.</p>
+  <h3>Change the name the app uses</h3>
+  <ol class="steps">
+    <li>Go to <b>Settings › Name in the app</b>.</li>
+    <li>Type the name you want and tap <b>Save</b>. It replaces your sign-up name in the app.</li>
+    <li>To go back to your sign-up name, tap <b>Use sign-up name</b>.</li>
+  </ol>
+  <p class="small">Lending your phone or switching devices? <b>Unlink this device</b> under your passport removes your membership from this device.</p>
+  <button class="done-btn" data-done="passport">Mark as done</button>
+</section>
+
+<section class="doc guide" id="league" data-title="The Nouveau League" data-time="5 min" data-level="Easy" data-who="Club reps and their members">
+  <p class="kicker">Guide 11 of 11</p>
+  <h2>The Nouveau League</h2>
+  <p>Partner book clubs read the same books and face off in quarterly trivia.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="rep">I'm a club rep</button>
+    <button role="tab" aria-selected="false" data-tab="member">I'm in a League club</button>
+  </div>
+  <div class="tabpanel" data-panel="rep">
+    <ol class="steps">
+      <li>Go to <a href="/league.html">experiencenouveau.com/league.html</a> and fill in your club's details.</li>
+      <li>You'll get an email confirming we received it.</li>
+      <li>Once your club is approved, you'll get a second email with your <b>members' link</b>, your <b>club code</b> and a message to paste in your group chat.</li>
+      <li>Share the message with your members. Your club appears in the app under <b>Library › League</b>.</li>
+    </ol>
+  </div>
+  <div class="tabpanel" data-panel="member" hidden>
+    <ol class="steps">
+      <li>Add Nouveau to your Home Screen first (<a href="#install">guide 1</a>) and open it from there.</li>
+      <li>Go to <b>Library › League</b>.</li>
+      <li>Under <b>Is your club in the League?</b>, type the <b>8-character club code</b> from your rep and tap <b>Join club</b>.</li>
+      <li>Type your first name and tap <b>Join</b>. Your club now shows on Home and in the League table.</li>
+    </ol>
+    <p class="small">Reading in the browser instead? Just open the link your rep shared. To invite others, go to <b>Club</b> and tap <b>Invite club members</b>.</p>
+  </div>
+  <button class="done-btn" data-done="league">Mark as done</button>
+</section>
+
+<section class="doc" id="help">
+  <h2>If something goes wrong</h2>
+  <details><summary>I added Nouveau to my Home Screen and my membership or books are gone</summary>
+    <p>On iPhone, the Home Screen app keeps its own data, separate from Safari. Open Nouveau from your Home Screen and link again (<a href="#link">guide 2</a>). Add your books there too. From now on, use only the Home Screen app.</p></details>
+  <details><summary>The sign-in code email hasn't arrived</summary>
+    <p>Wait a minute and check Spam or Promotions. Make sure you typed the email you signed up with. You can ask for a new code after 5 minutes. You can also sign up again on the <a href="/#join">website</a> with the same email: we'll send your code instead of a new sign-up.</p></details>
+  <details><summary>It says "That code doesn't match" or "That code has expired"</summary>
+    <p>Use the code from the newest email; each new email replaces the old code. Codes last 30 minutes and stop after 5 wrong tries. Tap <b>Use a different email</b> and request a new one.</p></details>
+  <details><summary>A quiz is still locked</summary>
+    <p>Levels open as your progress grows. Update your page (<a href="#progress">guide 5</a>), or keep reading in the app, then check <b>Club › Quizzes</b> again.</p></details>
+  <details><summary>My score isn't on the leaderboard</summary>
+    <p>Only linked members appear (<a href="#link">guide 2</a>), and only your first attempt counts. Retakes are practice. Make sure you're online when you finish the quiz.</p></details>
+  <details><summary>My book won't open</summary>
+    <p>Nouveau opens DRM-free <b>.epub</b> files. Books bought in Apple Books or Kindle are copy-protected. For those, use <b>I'm reading it elsewhere</b> and log your page.</p></details>
+  <details><summary>I didn't get a reading reminder</summary>
+    <p>The reliable reminder is the calendar event (<a href="#reminders">guide 7</a>, step 5). The in-app nudge only shows while Nouveau is open.</p></details>
+  <details><summary>I changed phones or cleared my data</summary>
+    <p>Your books and reading progress are stored on your device. On a new phone, add Nouveau to your Home Screen, link your membership again and re-add your books. Your quiz scores are kept by Nouveau.</p></details>
+  <p>Still stuck? Email <a href="mailto:experiencenouveau@gmail.com">experiencenouveau@gmail.com</a> or use the orange <b>Feedback</b> button in the app.</p>
+</section>
+
+<section class="doc" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <dt>Home Screen app</dt><dd>Nouveau added to your phone's Home Screen. It opens full screen, works offline and keeps its own data.</dd>
+    <dt>Sign-in code</dt><dd>The 6-digit code we email you to link your membership in the app.</dd>
+    <dt>Reader's passport</dt><dd>Your membership card in the app, under Settings.</dd>
+    <dt>Pioneer</dt><dd>A member from Nouveau's first run. Pioneers have free lifetime membership.</dd>
+    <dt>Chapter</dt><dd>Your city group, such as Abuja or London, chosen when you signed up.</dd>
+    <dt>EPUB</dt><dd>A common e-book file format (.epub). DRM-free means it isn't copy-protected.</dd>
+    <dt>Reading plan</dt><dd>The club's pace for the month, so you can see if you're on track for the next session.</dd>
+    <dt>King or Queen of the month</dt><dd>The number 1 on the quiz leaderboard. They choose the next book.</dd>
+    <dt>The League</dt><dd>Partner book clubs reading the same books, with quarterly trivia between clubs.</dd>
+    <dt>Club code</dt><dd>An 8-character code that lets members of a League club join their club in the app.</dd>
+  </dl>
+</section>
+</main>
+
+<footer style="max-width: 1200px; margin: 0 auto; padding: 40px 32px; display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: center; font-size: 14px; color: #5A6190">
+<svg role="img" aria-label="Nouveau" style="height: 48px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0.00 -5.90 52.00 59.90"><g fill="#28326F"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g></svg>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center"><a href="mailto:experiencenouveau@gmail.com" style="text-decoration: none; color: #5A6190">experiencenouveau@gmail.com</a><a href="privacy.html" style="text-decoration: none; color: #5A6190">Privacy</a><div style="display: flex; gap: 4px; align-items: center"><a href="https://instagram.com/experiencenouveau" aria-label="Nouveau on Instagram" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; color: #28326F"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"></circle></svg></a><a href="https://wa.me/2349048112669" aria-label="Chat with Nouveau on WhatsApp" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; color: #28326F"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path><path d="M9 8.6c0 3.3 2.9 6.4 6.3 6.6l1.1-1.4-1.9-1-1 .9c-1.2-.5-2.2-1.5-2.7-2.7l.9-1-1-1.9z" fill="currentColor" stroke="none"></path></svg></a></div>
+</div>
+</footer>
+<script>
+(function(){
+  const KEY = "nv_guide_done";
+  const guides = [...document.querySelectorAll("section.guide")];
+  let done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+  const cards = document.getElementById("cards"), chips = document.getElementById("chips");
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  chips.insertAdjacentHTML("beforeend", '<a href="#before">Before you begin</a>');
+  guides.forEach((g, i) => {
+    const d = g.dataset;
+    cards.insertAdjacentHTML("beforeend",
+      `<div class="card" data-id="${g.id}"><a class="card-link" href="#${g.id}"><span class="num">${String(i + 1).padStart(2, "0")}</span>` +
+      `<span class="t">${esc(d.title)}</span><span class="meta"><span class="pill time">${esc(d.time)}</span>` +
+      `${d.level === "Easy" ? '<span class="pill easy">Easy</span>' : ""}${"first" in d ? '<span class="pill first">Start here</span>' : `<span class="pill">${esc(d.who)}</span>`}</span>` +
+      `</a><button class="check" type="button" aria-label="Mark ${esc(d.title)} as done"></button></div>`);
+    chips.insertAdjacentHTML("beforeend", `<a href="#${g.id}" data-id="${g.id}">${esc(d.title)}</a>`);
+  });
+  chips.insertAdjacentHTML("beforeend", '<a href="#help">If something goes wrong</a><a href="#glossary">Glossary</a>');
+  const C = 2 * Math.PI * 52;
+  function render() {
+    const n = guides.filter((g) => done[g.id]).length;
+    document.getElementById("done-count").textContent = `${n} of ${guides.length}`;
+    document.getElementById("ring-bar").style.strokeDashoffset = String(C * (1 - n / guides.length));
+    const next = guides.find((g) => !done[g.id]);
+    document.getElementById("next-tip").textContent = next ? `Next: ${next.dataset.title}` : "All done. Happy reading!";
+    document.querySelectorAll("[data-id]").forEach((el) => el.classList.toggle(el.classList.contains("card") ? "is-done" : "done", !!done[el.dataset.id]));
+    document.querySelectorAll(".card .check").forEach((b) => b.setAttribute("aria-pressed", String(!!done[b.closest(".card").dataset.id])));
+    document.querySelectorAll(".done-btn").forEach((b) => { const on = !!done[b.dataset.done]; b.classList.toggle("is-done", on); b.textContent = on ? "Done ✓" : "Mark as done"; });
+  }
+  function toggle(id) { done[id] = !done[id]; if (!done[id]) delete done[id]; save(); render(); }
+  cards.addEventListener("click", (e) => { const b = e.target.closest(".check"); if (!b) return; e.preventDefault(); toggle(b.closest(".card").dataset.id); });
+  document.querySelectorAll(".done-btn").forEach((b) => b.addEventListener("click", () => toggle(b.dataset.done)));
+  document.getElementById("clear-progress").addEventListener("click", () => { done = {}; save(); render(); });
+  document.querySelectorAll(".tabs").forEach((tabs) => {
+    const sec = tabs.closest("section");
+    tabs.addEventListener("click", (e) => {
+      const t = e.target.closest("button[data-tab]"); if (!t) return;
+      tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b === t)));
+      sec.querySelectorAll(".tabpanel").forEach((p) => (p.hidden = p.dataset.panel !== t.dataset.tab));
+    });
+  });
+  // Show Android steps first on Android phones.
+  if (/Android/i.test(navigator.userAgent)) document.querySelector('#install [data-tab="android"]').click();
+  else if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) && matchMedia("(pointer:fine)").matches)
+    document.querySelector('#install [data-tab="computer"]').click();
+  // Highlight the chip for the section in view.
+  const sections = [...document.querySelectorAll("section.doc[id]")];
+  const chipFor = (id) => chips.querySelector(`a[href="#${id}"]`);
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      chips.querySelectorAll("a").forEach((a) => a.classList.remove("on"));
+      const c = chipFor(en.target.id);
+      if (c) { c.classList.add("on"); c.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
+    });
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  sections.forEach((s) => io.observe(s));
+  render();
+  // Cards are added after load, so re-run a jump to #section once the layout is final.
+  if (location.hash.length > 1) {
+    const t = document.getElementById(location.hash.slice(1));
+    const jump = () => t && t.scrollIntoView({ block: "start", behavior: "instant" });
+    requestAnimationFrame(jump);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(jump));
+    window.addEventListener("load", jump, { once: true });
+  }
+})();
+</script>
+</body>
+</html>
