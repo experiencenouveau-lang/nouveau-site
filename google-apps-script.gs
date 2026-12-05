@@ -112,18 +112,24 @@ function doPost(e) {
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  let row;
+  let row, existing = false;
   try {
     const sh = sheet_();
     const n = sh.getLastRow() - 1;
     if (n > 0) {
       const emails = sh.getRange(2, 3, n, 1).getValues().map(r => String(r[0]).trim().toLowerCase());
-      if (emails.indexOf(rec.email) !== -1) return ok;        // already signed up: no duplicate row or email
+      existing = emails.indexOf(rec.email) !== -1;             // already signed up: no duplicate row
     }
-    sh.appendRow([rec.date, rec.name, rec.email, rec.city, rec.pioneer, rec.source, "", "", "", newKey_()]);
-    row = sh.getLastRow();
+    if (!existing) {
+      sh.appendRow([rec.date, rec.name, rec.email, rec.city, rec.pioneer, rec.source, "", "", "", newKey_()]);
+      row = sh.getLastRow();
+    }
   } finally {
     lock.releaseLock();
+  }
+  if (existing) {                                              // resend their app access (code + link) instead
+    try { sendLink_(rec.email); } catch (err) { console.error("Resend failed: " + err); }
+    return ok;
   }
 
   if (!underHourlyCap_()) return ok;                          // daily run will send it
@@ -750,6 +756,16 @@ function resetClubLink(clubName) {
   }
   sendLeagueInvites_();
   console.log(`${rows[i][1]}: new code ${code}; invite re-sent if App link is set.`);
+}
+
+/** Run from the editor: lifts the "one email per address" limit for every sign-up, so anyone can request
+ *  their sign-in code again straight away. Sends nothing. */
+function clearLinkLimits() {
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return;
+  const emails = sh.getRange(2, 3, n, 1).getValues().map(r => String(r[0]).trim().toLowerCase()).filter(String);
+  CacheService.getScriptCache().removeAll(emails.map(e => "link-" + e));
+  console.log("Cleared the resend limit for " + emails.length + " sign-ups.");
 }
 
 /** Run once from the editor at launch: sets "App link" (turns on link emails, the app button in new
