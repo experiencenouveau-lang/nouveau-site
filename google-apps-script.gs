@@ -179,7 +179,7 @@ function appLink_(s, key) { return s["App link"] ? `${s["App link"]}#member=${ke
 
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 
-/** App API (GET). action=profile&key=… | content | sendlink&email=… | leaderboard&book=… | club&code=… | review&t=… */
+/** App API (GET). action=profile&key=… | content | sendlink&email=… | leaderboard&book=… | club&code=… | review&t=… | reviews&book=… */
 function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
@@ -189,6 +189,7 @@ function doGet(e) {
     if (p.action === "leaderboard") return json_(leaderboard_(String(p.book || settings_()["Book title"])));
     if (p.action === "club") return json_(clubInfo_(String(p.code || "")));
     if (p.action === "review") return json_(review_(String(p.t || "")));
+    if (p.action === "reviews") return json_(reviews_(String(p.book || ""), p.test === "1", String(p.device || "")));
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -207,7 +208,8 @@ function content_() {
     events: events_(),
     league: leagueClubs_(),
     nextBook: s["Next book title"] ? { title: s["Next book title"], author: s["Next book author"] || "", chosenBy: s["Next book chosen by"] || "" } : null,
-    leaderboardCloses: closeDate_(s)
+    leaderboardCloses: closeDate_(s),
+    linkOpen: !!s["App link"]                                  // members can get their personal link by email (on from the announcement)
   };
 }
 
@@ -325,6 +327,8 @@ function setupClubTabs() {
   ev.getRange("H2:H500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Draft", "Published"]).build());
   const lg = leagueTab_();
   tab_("Club members", CLUB_MEMBER_HEAD);
+  const rv = tab_("Reviews", REVIEW_HEAD);
+  rv.getRange("K2:K2000").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Shown", "Hidden", "Test"]).build());
   lg.getRange("L2:L500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Pending", "Approved", "Declined"]).build());
   console.log("Club tabs ready.");
 }
@@ -339,6 +343,10 @@ function memberByKey_(key) {
 }
 
 function appPost_(d) {
+  if (d.type === "review") {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { return saveReview_(d); } finally { lock.releaseLock(); }
+  }
   if (d.type === "decide" || d.type === "clubjoin" || d.type === "clubleave") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try {
@@ -456,6 +464,53 @@ function events_() {
   return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, EVENT_HEAD.length).getDisplayValues()
     .filter(r => /^published$/i.test(r[7]) && r[0] && r[2])
     .map(r => ({ date: r[0], time: r[1], title: r[2], chapter: r[3] || "All", venue: r[4], details: r[5], link: r[6] }));
+}
+
+/* ---------- Book ratings and short reviews (app) ----------
+ * One review per reader (device) per book; posting again updates it, rating 0 removes it.
+ * Shown to everyone straight away. To hide one, set its Status to "Hidden" in the "Reviews" tab.
+ * Reviews from the testing copy are saved with Status "Test" and only the testing copy shows them.
+ */
+const REVIEW_HEAD = ["Time", "Book", "Title", "Author", "Rating", "Review", "Name", "From", "Device", "Member", "Status"];
+const MAX_REVIEWS_PER_HOUR = 60;
+
+function bookKey_(title, author) {
+  const norm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const t = norm(title), a = norm(author);
+  return t ? (t + "|" + a).slice(0, 160) : "";
+}
+
+function reviews_(key, test, device) {
+  if (!/^[a-z0-9 |]{1,160}$/.test(key)) return { ok: false };
+  const t = book_().getSheetByName("Reviews");
+  const rows = t ? rows_(t, REVIEW_HEAD.length) : [];
+  const mine = /^[a-f0-9]{32}$/.test(device) ? device : "";
+  const list = rows.filter(r => r[1] === key && (/^shown$/i.test(r[10]) || (test && /^test$/i.test(r[10]))));
+  const avg = list.length ? list.reduce((s, r) => s + Number(r[4] || 0), 0) / list.length : 0;
+  const recent = list.filter(r => String(r[5]).trim()).sort((a, b) => new Date(b[0]) - new Date(a[0])).slice(0, 20)
+    .map(r => ({ name: r[6], from: r[7], rating: Number(r[4]), text: String(r[5]), date: typeof r[0].getTime === "function" ? Utilities.formatDate(r[0], TZ, "yyyy-MM-dd") : "", mine: !!mine && r[8] === mine }));
+  const own = mine ? rows.find(r => r[1] === key && r[8] === mine) : null;
+  return { ok: true, count: list.length, avg: Math.round(avg * 10) / 10, reviews: recent,
+    own: own ? { rating: Number(own[4]), text: String(own[5]), hidden: /^hidden$/i.test(own[10]) } : null };
+}
+
+function saveReview_(d) {
+  const key = bookKey_(d.title, d.author), device = String(d.device || ""), rating = Math.round(Number(d.rating));
+  if (!key || !/^[a-f0-9]{32}$/.test(device) || !(rating >= 0 && rating <= 5)) return { ok: false };
+  const cache = CacheService.getScriptCache(), ck = "rv-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
+  const n = Number(cache.get(ck) || 0);
+  if (n >= MAX_REVIEWS_PER_HOUR) return { ok: false, reason: "busy" };
+  cache.put(ck, String(n + 1), 3700);
+  const t = tab_("Reviews", REVIEW_HEAD);
+  const rows = rows_(t, REVIEW_HEAD.length);
+  const i = rows.findIndex(r => r[1] === key && r[8] === device);
+  if (rating === 0) { if (i >= 0) t.deleteRow(i + 2); return reviews_(key, !!d.test, device); }
+  const member = memberByKey_(String(d.key || "")) ? "Yes" : "";
+  const status = i >= 0 && /^hidden$/i.test(rows[i][10]) ? "Hidden" : d.test ? "Test" : "Shown";
+  const rec = [new Date(), key, cell_(d.title, 120), cell_(d.author, 80), rating, cell_(String(d.text || "").replace(/\s+/g, " "), 280),
+    cell_(d.name, 40), cell_(d.from, 60), device, member, status];
+  if (i >= 0) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]); else t.appendRow(rec);
+  return reviews_(key, !!d.test, device);
 }
 
 /* ---------- League: sign-up, one-tap approval, club invite links ----------
