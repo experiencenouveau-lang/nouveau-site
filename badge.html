@@ -15,7 +15,7 @@ body{margin:0;background:#F4F5FA;color:#28326F;font-family:Outfit,system-ui,sans
 main{max-width:560px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
 h1{margin:0;font-weight:300;font-size:28px}
 canvas{width:100%;height:auto;border-radius:12px;box-shadow:0 20px 50px rgba(40,50,111,.18)}
-.btn{display:inline-block;background:#28326F;color:#FFFFFF;text-decoration:none;font-weight:500;font-size:16px;padding:15px 28px;border-radius:999px}
+.btn{display:inline-block;border:none;font-family:inherit;cursor:pointer;background:#28326F;color:#FFFFFF;text-decoration:none;font-weight:500;font-size:16px;padding:15px 28px;border-radius:999px}
 p{margin:0;font-size:15px;font-weight:300;color:#4A4F68;line-height:1.6}
 a{color:#28326F}
 .size{font-size:14px;padding:10px 16px;border-radius:999px;border:1px solid #D6DAE8;text-decoration:none;color:#28326F;background:#FFFFFF}
@@ -30,8 +30,8 @@ a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}
 <div role="group" aria-label="Badge size" style="display:flex;gap:8px">
 <a class="size" id="sz-post" href="#">Post (4:5)</a><a class="size" id="sz-story" href="#">Story (9:16)</a>
 </div>
-<a id="download" class="btn" href="#" download="nouveau-badge.png">Download badge</a>
-<p>On iPhone, press and hold the badge, then tap “Save to Photos”. Share it and tag <a href="https://instagram.com/experiencenouveau">@experiencenouveau</a>.</p>
+<button id="download" class="btn" type="button">Save badge</button>
+<p id="save-help">Share it and tag <a href="https://instagram.com/experiencenouveau">@experiencenouveau</a>. If saving doesn't start, press and hold the badge, then tap “Save to Photos”.</p>
 <p><a href="/">experiencenouveau.com</a></p>
 </main>
 <script>
@@ -52,7 +52,8 @@ a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}
   const [wordmark] = await Promise.all([load("brand/v5/nouveau-wordmark-navy.svg")]);
 
   function draw(story) {
-  const c = document.getElementById("badge"); c.height = story ? 1920 : 1350; const x = c.getContext("2d");
+  document.getElementById("badge-img")?.remove();
+  const c = document.getElementById("badge"); c.style.display = ""; c.height = story ? 1920 : 1350; const x = c.getContext("2d");
   const W = 1080, H = story ? 1920 : 1350, NAVY = "#28326F", ACCENT = "#E07A2E", MUTED = "#5A6190";
   const center = (t, y) => x.fillText(t, (W - x.measureText(t).width) / 2, y);
   const spaced = (t, y, px) => { if ("letterSpacing" in x) { x.letterSpacing = px + "px"; center(t, y); x.letterSpacing = "0px"; } else center(t.split("").join(" "), y); };
@@ -93,12 +94,39 @@ a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}
   x.font = '400 24px Outfit, sans-serif';
   spaced(((pioneer ? "Pioneer" : "Member") + " since " + since + "  ·  @experiencenouveau").toUpperCase(), H - 140, 3);
 
-  const url = c.toDataURL("image/png");
-  const a = document.getElementById("download");
-  a.href = url; a.download = "nouveau-" + (story ? "story-" : "") + role + "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
+  fileName = "nouveau-" + (story ? "story-" : "") + role + "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
   document.getElementById("sz-post").setAttribute("aria-current", String(!story));
   document.getElementById("sz-story").setAttribute("aria-current", String(story));
   }
+  let fileName = "nouveau-badge.png";
+  /* Saving: phones (iPhone Safari, in-app browsers) get the share sheet with "Save Image";
+     computers get a normal download; if neither works, the image opens on its own to press and hold. */
+  const btn = document.getElementById("download");
+  const blob = () => new Promise(r => document.getElementById("badge").toBlob(r, "image/png"));
+  const testFile = new File([new Blob(["x"], { type: "image/png" })], "t.png", { type: "image/png" });
+  const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [testFile] }));
+  const touch = matchMedia("(pointer: coarse)").matches;
+  if (canShareFiles && touch) btn.textContent = "Save or share badge";
+  btn.addEventListener("click", async () => {
+    const b = await blob();
+    if (!b) return;
+    const file = new File([b], fileName, { type: "image/png" });
+    if (canShareFiles && touch) {
+      try { await navigator.share({ files: [file], title: document.title }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const url = URL.createObjectURL(b);
+    const a = document.createElement("a");
+    a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
+    if (touch) {                       // mobile browsers that ignore downloads: show the image itself
+      const img = document.createElement("img");
+      img.src = url; img.alt = "Your Nouveau badge"; img.style.cssText = "width:100%;max-width:420px;border-radius:12px;box-shadow:0 10px 40px rgba(40,50,111,.12)";
+      document.getElementById("badge-img")?.remove();
+      const c = document.getElementById("badge"); c.style.display = "none"; img.id = "badge-img"; c.after(img);
+      document.getElementById("save-help").textContent = "Press and hold the badge, then tap “Save to Photos” or “Add to Photos”.";
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
   draw(params.get("size") === "story");
   document.getElementById("sz-post").addEventListener("click", e => { e.preventDefault(); draw(false); });
   document.getElementById("sz-story").addEventListener("click", e => { e.preventDefault(); draw(true); });
