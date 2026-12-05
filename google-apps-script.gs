@@ -627,7 +627,7 @@ function sendLeagueReceived_(name, email, club) {
 function sendLeagueInvite_(name, email, club, link) {
   const share = `${club} is in the Nouveau League. Open this link on your phone to read with us in the Nouveau app: ${link}`;
   MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${club} is in the Nouveau League`,
-    body: `Hi ${first_(name)},\n\n${club} is approved and now appears in the League table in the Nouveau app.\n\nYour members' link:\n${link}\n\nShare it in your club's group chat. Each member opens it on their phone, adds their name, and they're in as ${club}. On iPhone, tap Share, then "Add to Home Screen" to keep the app on your phone.\n\nMessage you can paste:\n${share}\n\nIn the app: the League book and table, reading tools, reminders and quarterly trivia for your club.${FOOT_TEXT}`,
+    body: `Hi ${first_(name)},\n\n${club} is approved and now appears in the League table in the Nouveau app.\n\nYour members' link:\n${link}\n\nShare it in your club's group chat. Each member opens it on their phone, adds their name, and they're in as ${club}. On iPhone, tap Share, then "Add to Home Screen" to keep the app on your phone.\n\nMessage you can paste:\n${share}\n\nIn the app: the League table, reading tools and reminders, with quarterly trivia between clubs coming soon.${FOOT_TEXT}`,
     htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">${esc_(club)} is in the League</p>
 <p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
 <p style="margin:0 0 14px"><b>${esc_(club)}</b> is approved and now appears in the League table in the Nouveau app.</p>
@@ -637,7 +637,7 @@ function sendLeagueInvite_(name, email, club, link) {
 <p style="margin:0 0 8px"><b>Message you can paste</b></p>
 <p class="nv-panel" style="margin:0 0 24px;padding:16px 18px;border-radius:10px;background:#EEF0F8;color:${NAVY}">${esc_(share)}</p>
 <p style="margin:0 0 8px"><b>In the app</b></p>
-<p style="margin:0 0 14px">The League book and table, reading tools, reminders and quarterly trivia for your club. On iPhone, tap Share, then "Add to Home Screen" to keep it on your phone.</p>
+<p style="margin:0 0 14px">The League table, reading tools and reminders, with quarterly trivia between clubs coming soon. On iPhone, tap Share, then "Add to Home Screen" to keep it on your phone.</p>
 <p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Keep this link within your club. If it is shared too widely, reply to this email and we'll issue a new one.</p>`) });
 }
 function sendLeagueDeclined_(name, email, club) {
