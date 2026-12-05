@@ -208,7 +208,8 @@ function content_() {
     events: events_(),
     league: leagueClubs_(),
     nextBook: s["Next book title"] ? { title: s["Next book title"], author: s["Next book author"] || "", chosenBy: s["Next book chosen by"] || "" } : null,
-    leaderboardCloses: closeDate_(s)
+    leaderboardCloses: closeDate_(s),
+    linkOpen: !!s["App link"]                                  // members can get their personal link by email (on from the announcement)
   };
 }
 
