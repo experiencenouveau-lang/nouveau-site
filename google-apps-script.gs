@@ -153,7 +153,7 @@ function sendFirstEmail_(row, name, email, pioneer, signedUp) {
     sendPioneer_(name, email, s, false, keyForRow_(sh, row));
     sh.getRange(row, 7, 1, 3).setValues([[new Date(), "Pioneer: not needed", "Pioneer: not needed"]]);
   } else {
-    sendWelcome_(name, email, signedUp, s);
+    sendWelcome_(name, email, signedUp, s, false, keyForRow_(sh, row));
     sh.getRange(row, 7).setValue(new Date());
   }
 }
@@ -779,6 +779,66 @@ function launchApp() {
   console.log("App link set to " + settings_()["App link"] + ". Held League invites sent (if any).");
 }
 
+
+/* ---------- one-off: introduce the app to members who signed up before launch (5 Dec 2026) ---------- */
+
+const APP_LAUNCH = new Date("2026-12-05T08:55:00+01:00");
+const INTRO_COL = 11;   // column K "App intro sent"
+
+/** Sends the app introduction to every member who signed up before the launch and has not had it. Run once from the editor. */
+function announceApp() {
+  const sh = sheet_(), s = settings_();
+  if (!s["App link"]) throw new Error("App link is not set in Settings.");
+  sh.getRange(1, INTRO_COL).setValue("App intro sent");
+  const n = sh.getLastRow() - 1, rows = sh.getRange(2, 1, n, INTRO_COL).getValues();
+  const me = Session.getEffectiveUser().getEmail().toLowerCase();
+  let sent = 0;
+  rows.forEach((r, i) => {
+    const [ts, name, email, , pioneer] = r, done = r[INTRO_COL - 1], row = i + 2;
+    if (!email || done || !ts || typeof ts.getTime !== "function" || ts >= APP_LAUNCH) return;
+    if (String(email).trim().toLowerCase() === me || MailApp.getRemainingDailyQuota() < 5) return;
+    try {
+      sendAppIntro_(String(name), String(email).trim(), pioneer === "Yes", s, keyForRow_(sh, row), false);
+      sh.getRange(row, INTRO_COL).setValue(new Date()); sent++;
+    } catch (err) { console.error("App intro failed for row " + row + ": " + err); }
+  });
+  console.log("App introduction sent to " + sent + " members.");
+}
+
+/** Sends the pioneer and waitlist versions to this account only. */
+function testAppIntro() {
+  const me = Session.getEffectiveUser().getEmail(), s = settings_();
+  sendAppIntro_("Abdulalim", me, true, s, "0".repeat(32), true);
+  sendAppIntro_("Abdulalim", me, false, s, "0".repeat(32), true);
+}
+
+function sendAppIntro_(name, email, pioneer, s, key, isTest) {
+  const first = first_(name), n = esc_(first), link = appLink_(s, key), next = s.sessions[0] || [];
+  const status = pioneer
+    ? "Your pioneer status and free lifetime membership are already on your Reader's passport inside the app."
+    : "Your membership confirmation still arrives as planned. You can start reading in the app today.";
+  const step = (num, text) => `<tr><td class="nv-h" style="vertical-align:top;padding:6px 12px 6px 0;font:500 15px Arial,sans-serif;color:${ACCENT};width:20px">${num}</td><td style="padding:6px 0">${text}</td></tr>`;
+  const html = shell_(`
+<h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">The Nouveau app is here, <i>${n}</i>.</h1>
+<p style="margin:0 0 16px">Everything for the month now lives in one place: ${read_(s)}, your reading plan, every session in your time zone, quizzes as you read, and the monthly leaderboard.</p>
+<p class="nv-panel" style="margin:0 0 24px;padding:16px 20px;background:#F4F5FA;border-radius:10px;color:${NAVY}">When December's sessions end, the top reader on the leaderboard becomes our King or Queen of the month and chooses January's book.</p>
+<p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">Set up in two minutes</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 20px">
+${step(1, `On iPhone, open <a class="nv-lnk" href="${s["App link"]}" style="color:${NAVY}">experiencenouveau.com/app</a> in Safari, tap Share, then <b>Add to Home Screen</b>. Open Nouveau from your Home Screen.`)}
+${step(2, `Tap <b>I've signed up on the website</b> and enter this email address.`)}
+${step(3, `Type the 6-digit code we email you. You're in.`)}
+</table>
+<p style="margin:0 0 8px">Using a computer or Android? This button signs you in straight away:</p>
+<p style="margin:0 0 20px">${button_(link, "Open the Nouveau app")}</p>
+<p style="margin:0 0 16px">${status}</p>
+<p style="margin:0 0 16px">Our first session: ${esc_(next[1] || "")}, ${esc_(next[0] || "")}, ${esc_(next[2] || "")}, on <a class="nv-lnk" href="${s["Clubhouse link"]}" style="color:${NAVY}">Clubhouse</a>.</p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Stuck? <a class="nv-lnk" href="${SITE}/guide.html" style="color:${MUTED}">The step-by-step guide</a> covers every screen. The button above is personal, so please don't forward this email.</p>`);
+  MailApp.sendEmail({
+    to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}The Nouveau app is here, ${first}`, htmlBody: html,
+    body: `The Nouveau app is here, ${first}.\n\nEverything for the month now lives in one place: ${s["Book title"]}, your reading plan, every session in your time zone, quizzes as you read, and the monthly leaderboard. When December's sessions end, the top reader becomes our King or Queen of the month and chooses January's book.\n\nSet up in two minutes:\n1. On iPhone, open ${s["App link"]} in Safari, tap Share, then Add to Home Screen. Open Nouveau from your Home Screen.\n2. Tap "I've signed up on the website" and enter this email address.\n3. Type the 6-digit code we email you.\n\nOn a computer or Android, this personal link signs you in straight away: ${link}\n\n${status}\n\nFirst session: ${next[1] || ""}, ${next[0] || ""}, ${next[2] || ""}, on Clubhouse.\nStep-by-step guide: ${SITE}/guide.html${FOOT_TEXT}`
+  });
+}
+
 /* ---------- daily run (7-8 AM Lagos) ---------- */
 
 /** Sends any missed first emails, day-2 emails and due confirmations. */
@@ -805,7 +865,7 @@ function sendConfirmations() {
         return;
       }
       if (!confirmed && !day2 && dayOf(ts, 1) <= today) {
-        sendDay2_(String(name), String(email), ts, s);
+        sendDay2_(String(name), String(email), ts, s, false, keyForRow_(sh, row));
         sh.getRange(row, 9).setValue(new Date());
       }
     } catch (err) {
@@ -826,8 +886,8 @@ function installTrigger() {
 
 function sendTestEmails() {
   const me = Session.getEffectiveUser().getEmail(), s = settings_();
-  sendWelcome_("Abdulalim", me, new Date(), s, true);
-  sendDay2_("Abdulalim", me, new Date(), s, true);
+  sendWelcome_("Abdulalim", me, new Date(), s, true, "0".repeat(32));
+  sendDay2_("Abdulalim", me, new Date(), s, true, "0".repeat(32));
   sendConfirmation_("Abdulalim", me, s, true, "0".repeat(32));
   sendPioneer_("Abdulalim", me, s, true, "0".repeat(32));
   if (s["App link"]) sendAppLink_("Abdulalim", me, appLink_(s, "0".repeat(32)), true);
@@ -893,7 +953,7 @@ function read_(s) { return `<i>${esc_(s["Book title"])}</i> by ${esc_(s["Book au
 
 /* ---------- the four emails ---------- */
 
-function sendWelcome_(name, email, signedUp, s, isTest) {
+function sendWelcome_(name, email, signedUp, s, isTest, key) {
   const n = esc_(first_(name));
   const due = Utilities.formatDate(dueDate_(signedUp), TZ, "EEEE, d MMMM");
   const html = shell_(`
@@ -903,14 +963,15 @@ function sendWelcome_(name, email, signedUp, s, isTest) {
 <p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">While you wait</p>
 <p style="margin:0 0 8px">This month we're reading ${read_(s)}. Start reading, and catch the film if you can.</p>
 ${sessions_(s)}
-<p style="margin:24px 0 0">${button_(s["Clubhouse link"], "Our sessions on Clubhouse")}</p>`);
+<p style="margin:24px 0 0">${button_(s["Clubhouse link"], "Our sessions on Clubhouse")}</p>
+${appBlock_(s, key)}`);
   MailApp.sendEmail({
     to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Welcome aboard, ${first_(name)}`, htmlBody: html,
-    body: `Welcome aboard, ${first_(name)}.\n\nThank you for requesting to join Nouveau. You've been added to our waitlist. You'll receive your membership confirmation in 3 days, by 8:00 AM (WAT) on ${due}.\n\nThis month we're reading ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\n\nSessions on Clubhouse: ${s["Clubhouse link"]}${FOOT_TEXT}`
+    body: `Welcome aboard, ${first_(name)}.\n\nThank you for requesting to join Nouveau. You've been added to our waitlist. You'll receive your membership confirmation in 3 days, by 8:00 AM (WAT) on ${due}.\n\nThis month we're reading ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\n\nSessions on Clubhouse: ${s["Clubhouse link"]}${appText_(s, key)}${FOOT_TEXT}`
   });
 }
 
-function sendDay2_(name, email, signedUp, s, isTest) {
+function sendDay2_(name, email, signedUp, s, isTest, key) {
   const n = esc_(first_(name));
   const due = Utilities.formatDate(dueDate_(signedUp), TZ, "EEEE");
   const html = shell_(`
@@ -921,13 +982,16 @@ function sendDay2_(name, email, signedUp, s, isTest) {
 <p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">Read-aloud days</p>
 <p style="margin:0 0 16px">Members take turns reading a passage they loved. You can listen the whole time if you prefer.</p>
 <p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">The meet</p>
-<p style="margin:0 0 24px">Once a month we talk about the book. Any book is welcome, even if you're reading something else.</p>
+<p style="margin:0 0 16px">Once a month we talk about the book. Any book is welcome, even if you're reading something else.</p>
+<p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">The Nouveau app</p>
+<p style="margin:0 0 24px">Your reading plan, every session in your time zone, quizzes as you read and the monthly leaderboard. The top reader when the month's sessions end becomes King or Queen and chooses next month's book. <a class="nv-lnk" href="${SITE}/guide.html" style="color:${NAVY}">How to set it up</a>.</p>
 <p style="margin:0 0 8px">This month: ${read_(s)}.</p>
 ${sessions_(s)}
-<p style="margin:24px 0 0;font-size:14px">Sessions run on <a href="${s["Clubhouse link"]}" style="color:${NAVY}">Clubhouse</a>. It's free; download the app before your first session.</p>`);
+<p style="margin:24px 0 0;font-size:14px">Sessions run on <a href="${s["Clubhouse link"]}" style="color:${NAVY}">Clubhouse</a>. It's free; download the app before your first session.</p>
+${appBlock_(s, key)}`);
   MailApp.sendEmail({
     to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}How Nouveau works, ${first_(name)}`, htmlBody: html,
-    body: `How Nouveau works, ${first_(name)}.\n\nYour confirmation arrives on ${due} morning.\n\nSilent reading: we read quietly together, with a short chat at the end.\nRead-aloud days: members take turns reading a passage they loved.\nThe meet: once a month we talk about the book. Any book is welcome.\n\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\n\nClubhouse: ${s["Clubhouse link"]}${FOOT_TEXT}`
+    body: `How Nouveau works, ${first_(name)}.\n\nYour confirmation arrives on ${due} morning.\n\nSilent reading: we read quietly together, with a short chat at the end.\nRead-aloud days: members take turns reading a passage they loved.\nThe meet: once a month we talk about the book. Any book is welcome.\nThe Nouveau app: reading plan, sessions in your time zone, quizzes and the monthly leaderboard. Set-up guide: ${SITE}/guide.html\n\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\n\nClubhouse: ${s["Clubhouse link"]}${appText_(s, key)}${FOOT_TEXT}`
   });
 }
 
