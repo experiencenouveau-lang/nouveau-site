@@ -124,7 +124,7 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
   <div class="ring-wrap">
     <div class="ring" role="img" aria-label="Your progress">
       <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="bar" id="ring-bar"/></svg>
-      <div class="ring-text"><b id="done-count">0 of 11</b><span>guides done</span><small id="next-tip">Start with "Add Nouveau to your phone"</small></div>
+      <div class="ring-text"><b id="done-count">0 of 13</b><span>guides done</span><small id="next-tip">Start with "Add Nouveau to your phone"</small></div>
     </div>
   </div>
   <div class="cards" id="cards"></div>
@@ -159,6 +159,9 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
       <tr><td>Join a session</td><td>Club › Sessions › Join on Clubhouse</td></tr>
       <tr><td>Rate or review a book</td><td>Open the book › Reviews</td></tr>
       <tr><td>Change my name in the app</td><td>Settings › Name in the app</td></tr>
+      <tr><td>Use Nouveau on my laptop or iPad too</td><td>Settings › Your devices › Link another device</td></tr>
+      <tr><td>Listen to an audiobook</td><td>Library › My books › Add a book › Listen here</td></tr>
+      <tr><td>Add my passport photo</td><td>Settings › tap the silhouette</td></tr>
       <tr><td>Join my club in the League</td><td>Library › League › club code</td></tr>
     </tbody>
   </table></div>
@@ -173,7 +176,7 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 
 <!-- GUIDES -->
 <section class="doc guide" id="install" data-title="Add Nouveau to your phone" data-time="2 min" data-level="Easy" data-who="Everyone" data-first>
-  <p class="kicker">Guide 1 of 11</p>
+  <p class="kicker">Guide 1 of 13</p>
   <h2>Add Nouveau to your phone</h2>
   <p>Put Nouveau on your Home Screen so it opens like an app, full screen and offline.</p>
   <div class="tabs" role="tablist">
@@ -212,7 +215,7 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 </section>
 
 <section class="doc guide" id="link" data-title="Link your membership" data-time="3 min" data-level="Easy" data-who="Members">
-  <p class="kicker">Guide 2 of 11</p>
+  <p class="kicker">Guide 2 of 13</p>
   <h2>Link your membership</h2>
   <p>Signed up on the website? Linking brings your name, city, membership status and your Reader's passport into the app. It also puts your quiz scores on the leaderboard.</p>
   <ol class="steps">
@@ -229,8 +232,31 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
   <button class="done-btn" data-done="link">Mark as done</button>
 </section>
 
+<section class="doc guide" id="devices" data-title="Use Nouveau on more than one device" data-time="2 min" data-level="Easy" data-who="Members">
+  <p class="kicker">Guide 3 of 13</p>
+  <h2>Use Nouveau on more than one device</h2>
+  <p>Once you're linked, your library, reading positions, reviews, reminders, name and passport photo follow you to every device you link: your phone, your iPad, your laptop. Book and audio files stay on each device.</p>
+  <h3>Link a new device with a QR code</h3>
+  <ol class="steps">
+    <li>On the device where you're already signed in, go to <b>Settings › Your devices</b> and tap <b>Link another device</b>. A QR code and an 8-letter code appear. They work once, for 10 minutes.</li>
+    <li>On the new device, open Nouveau (from its Home Screen if you've added it) and tap <b>Link with another device</b>. It's on the first screen, and under <b>Settings › Membership</b>.</li>
+    <li>Tap <b>Scan QR code</b> and point the camera at the code. Or type the 8 letters and tap <b>Link</b>.</li>
+    <li>Done. Your library appears on the new device within a few seconds.</li>
+  </ol>
+  <div class="callout tip"><p>Moving from Safari to the Home Screen app on the same iPhone? Show the code in Safari (<b>Settings › Your devices › Link another device</b>) and type it in the Home Screen app.</p></div>
+  <h3>Books and audiobooks on a new device</h3>
+  <ol class="steps">
+    <li>Open the book. You'll see <b>Add the book file on this device</b>.</li>
+    <li>Tap <b>Add the file</b> and choose the same file, from Files, iCloud Drive or Google Drive.</li>
+    <li>You pick up on the same page, or the same minute of an audiobook.</li>
+  </ol>
+  <p class="small">Tip: keep your EPUBs and audiobooks in iCloud Drive or Google Drive, so every device can reach them. Nouveau never uploads or stores your files.</p>
+  <p class="small">Your devices stay in step automatically. To check, go to <b>Settings › Your devices</b>: it shows when you last synced, and <b>Sync now</b>.</p>
+  <button class="done-btn" data-done="devices">Mark as done</button>
+</section>
+
 <section class="doc guide" id="start" data-title="Start this month's book" data-time="2 min" data-level="Easy" data-who="Everyone">
-  <p class="kicker">Guide 3 of 11</p>
+  <p class="kicker">Guide 4 of 13</p>
   <h2>Start this month's book</h2>
   <p>Add the book of the month so the app can track your pace against the club's reading plan.</p>
   <ol class="steps">
@@ -238,8 +264,8 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
     <li>Tap <b>Start reading</b>.</li>
     <li>Choose how you're reading it:
       <ul>
-        <li><b>I'm reading it elsewhere</b>: paper, Kindle or Apple Books. Enter your <b>Current page</b> and the book's <b>Total pages</b>, then tap <b>Add book</b>. See <a href="#progress">guide 5</a>.</li>
-        <li><b>Read it here</b>: choose an EPUB file on your phone. See <a href="#read">guide 4</a>.</li>
+        <li><b>I'm reading it elsewhere</b>: paper, Kindle or Apple Books. Enter your <b>Current page</b> and the book's <b>Total pages</b>, then tap <b>Add book</b>. See <a href="#progress">guide 7</a>.</li>
+        <li><b>Read it here</b>: choose an EPUB file on your phone. See <a href="#read">guide 5</a>.</li>
       </ul>
     </li>
     <li>The book now shows on <b>Home</b> with your progress and the <b>Reading plan</b> (On track, Catch up or Nearly there).</li>
@@ -248,7 +274,7 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 </section>
 
 <section class="doc guide" id="read" data-title="Read a book in the app" data-time="5 min" data-level="Easy" data-who="If you read on your phone">
-  <p class="kicker">Guide 4 of 11</p>
+  <p class="kicker">Guide 5 of 13</p>
   <h2>Read a book in the app</h2>
   <p>Nouveau reads EPUB files. The book stays on your device; nothing is uploaded.</p>
   <h3>Add the book</h3>
@@ -270,12 +296,40 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
     </tbody>
   </table></div>
   <p>When you reach the last page, you'll see <b>You finished</b> with a link to the club's quizzes.</p>
-  <div class="callout warn"><p>Books bought in Apple Books or Kindle are copy-protected and can't be opened here. For those, use <b>I'm reading it elsewhere</b> and log your page (<a href="#progress">guide 5</a>).</p></div>
+  <div class="callout warn"><p>Books bought in Apple Books or Kindle are copy-protected and can't be opened here. For those, use <b>I'm reading it elsewhere</b> and log your page (<a href="#progress">guide 7</a>).</p></div>
   <button class="done-btn" data-done="read">Mark as done</button>
 </section>
 
+<section class="doc guide" id="listen" data-title="Listen to an audiobook" data-time="3 min" data-level="Easy" data-who="If you listen">
+  <p class="kicker">Guide 6 of 13</p>
+  <h2>Listen to an audiobook</h2>
+  <p>Nouveau plays audiobooks you own as files: one <b>M4B</b> or <b>MP3</b> file, or several MP3s for one book. The files stay on your device.</p>
+  <h3>Add the audiobook</h3>
+  <ol class="steps">
+    <li>Go to <b>Library › My books</b> and tap <b>Add a book</b>. (For this month's book: open it in <b>Library › Nouveau</b> and tap <b>Start reading</b>.)</li>
+    <li>Tap <b>Listen here</b>.</li>
+    <li>Choose the audio file. If the book comes as several files, select them all at once; they play in order.</li>
+    <li>The player opens. M4B files bring their title, author, cover and chapters with them. If the title is wrong, go back to the book and tap <b>Edit details</b>.</li>
+  </ol>
+  <h3>Listening</h3>
+  <div class="table"><table>
+    <thead><tr><th>To…</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>Play or pause</td><td>The big round button, the bar at the bottom of the app, or your phone's lock screen</td></tr>
+      <tr><td>Go back or forward</td><td><b>15</b> goes back 15 seconds, <b>30</b> goes forward 30. Or drag the slider.</td></tr>
+      <tr><td>Change the speed</td><td>Tap <b>1×</b> (0.8× to 2×)</td></tr>
+      <tr><td>Fall asleep listening</td><td>Tap <b>Sleep timer</b>: 15 to 60 minutes, or the end of the chapter</td></tr>
+      <tr><td>Jump to a chapter</td><td>Tap <b>Chapters</b></td></tr>
+      <tr><td>Keep listening while you browse</td><td>Leave the player: a bar stays at the bottom with play and pause</td></tr>
+    </tbody>
+  </table></div>
+  <p>Your place is saved as you go and syncs to your other devices. Listening time counts towards your reading minutes, and progress unlocks the club's quizzes just like reading.</p>
+  <div class="callout warn"><p>Audible and Apple Books audiobooks are copy-protected and can't be opened here. Use DRM-free files, for example from Libro.fm or Downpour, or audiobooks you've made yourself.</p></div>
+  <button class="done-btn" data-done="listen">Mark as done</button>
+</section>
+
 <section class="doc guide" id="progress" data-title="Log your page" data-time="1 min" data-level="Easy" data-who="If you read on paper, Kindle or Apple Books">
-  <p class="kicker">Guide 5 of 11</p>
+  <p class="kicker">Guide 7 of 13</p>
   <h2>Log your page</h2>
   <p>Reading elsewhere? Update your page after each sitting. It keeps your reading plan honest and unlocks the quizzes.</p>
   <ol class="steps">
@@ -291,13 +345,13 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 </section>
 
 <section class="doc guide" id="quiz" data-title="Take the quizzes" data-time="5 min a level" data-level="Easy" data-who="Members">
-  <p class="kicker">Guide 6 of 11</p>
+  <p class="kicker">Guide 8 of 13</p>
   <h2>Take the quizzes and win the month</h2>
   <p>Each book of the month has <b>three quiz levels</b> of <b>10 questions</b>. Each level unlocks as you read: for example at 20%, 55% and 90% of the book.</p>
   <h3>Take a quiz</h3>
   <ol class="steps">
     <li>Go to <b>Club</b> and scroll to <b>Quizzes</b>.</li>
-    <li>A level that says <b>Ready</b> is open. A level that says <b>Unlocks at 55%</b> opens when your progress gets there. Keep your page up to date (<a href="#progress">guide 5</a>).</li>
+    <li>A level that says <b>Ready</b> is open. A level that says <b>Unlocks at 55%</b> opens when your progress gets there. Keep your page up to date (<a href="#progress">guide 7</a>).</li>
     <li>Tap the level and read the question.</li>
     <li>Tap your answer. You'll see <b>Correct</b> or <b>Not quite</b>, with a short explanation.</li>
     <li>Tap <b>Next question</b>. After question 10, tap <b>See my score</b>.</li>
@@ -315,7 +369,7 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 </section>
 
 <section class="doc guide" id="reminders" data-title="Set your reading times" data-time="3 min" data-level="Easy" data-who="Everyone">
-  <p class="kicker">Guide 7 of 11</p>
+  <p class="kicker">Guide 9 of 13</p>
   <h2>Set your reading times</h2>
   <p>Pick when you like to read and get a reminder on your phone.</p>
   <ol class="steps">
@@ -331,7 +385,7 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 </section>
 
 <section class="doc guide" id="sessions" data-title="Join sessions and events" data-time="1 min" data-level="Easy" data-who="Everyone">
-  <p class="kicker">Guide 8 of 11</p>
+  <p class="kicker">Guide 10 of 13</p>
   <h2>Join sessions and events</h2>
   <ol class="steps">
     <li>Go to <b>Club › Sessions</b>. Times show in <b>your local time</b>, with Lagos time (WAT) beside them.</li>
@@ -342,9 +396,11 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
   <button class="done-btn" data-done="sessions">Mark as done</button>
 </section>
 
-<section class="doc guide" id="review" data-title="Rate and review a book" data-time="1 min" data-level="Easy" data-who="Everyone">
-  <p class="kicker">Guide 9 of 11</p>
-  <h2>Rate and review a book</h2>
+<section class="doc guide" id="review" data-title="About a book, ratings and reviews" data-time="1 min" data-level="Easy" data-who="Everyone">
+  <p class="kicker">Guide 11 of 13</p>
+  <h2>About a book, ratings and reviews</h2>
+  <p>Open any book to see <b>About this book</b>: a short synopsis, when it was first published, how many pages and roughly how long it takes to read, what it's about, and what Nouveau readers rate it, with a line from a member's review. This month's book also shows it on <b>Library › Nouveau</b>.</p>
+  <h3>Rate and review</h3>
   <ol class="steps">
     <li>Open any book: <b>Library</b>, then tap the book.</li>
     <li>Scroll to <b>Reviews</b>.</li>
@@ -357,9 +413,16 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 </section>
 
 <section class="doc guide" id="passport" data-title="Your passport and your name" data-time="1 min" data-level="Easy" data-who="Members">
-  <p class="kicker">Guide 10 of 11</p>
+  <p class="kicker">Guide 12 of 13</p>
   <h2>Your passport and your name</h2>
   <p>Once linked, <b>Settings</b> shows your <b>Reader's passport</b>: your status (Member, Pioneer or Waitlist), chapter, date of issue and the books you've read this year and all time.</p>
+  <h3>Add your photo</h3>
+  <ol class="steps">
+    <li>Tap the <b>silhouette</b> on your passport (it has a small <b>+</b>).</li>
+    <li>Choose a photo. It's cropped to passport shape for you.</li>
+    <li>To change or remove it, tap the photo and choose <b>Change photo</b> or <b>Remove photo</b>.</li>
+  </ol>
+  <p class="small">Your photo shows only on your own passport, on your linked devices.</p>
   <h3>Change the name the app uses</h3>
   <ol class="steps">
     <li>Go to <b>Settings › Name in the app</b>.</li>
@@ -371,7 +434,7 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 </section>
 
 <section class="doc guide" id="league" data-title="The Nouveau League" data-time="5 min" data-level="Easy" data-who="Club reps and their members">
-  <p class="kicker">Guide 11 of 11</p>
+  <p class="kicker">Guide 13 of 13</p>
   <h2>The Nouveau League</h2>
   <p>Partner book clubs read the same books and face off in quarterly trivia.</p>
   <div class="tabs" role="tablist">
@@ -401,21 +464,25 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
 <section class="doc" id="help">
   <h2>If something goes wrong</h2>
   <details><summary>I added Nouveau to my Home Screen and my membership or books are gone</summary>
-    <p>On iPhone, the Home Screen app keeps its own data, separate from Safari. Open Nouveau from your Home Screen and link again (<a href="#link">guide 2</a>). Add your books there too. From now on, use only the Home Screen app.</p></details>
+    <p>On iPhone, the Home Screen app keeps its own data, separate from Safari. In Safari, go to <b>Settings › Your devices › Link another device</b>, then in the Home Screen app tap <b>Link with another device</b> and type the code (<a href="#devices">guide 3</a>). Your library comes across; add the book files once in the Home Screen app.</p></details>
   <details><summary>The sign-in code email hasn't arrived</summary>
     <p>Wait a minute and check Spam or Promotions. Make sure you typed the email you signed up with. You can ask for a new code after 5 minutes. You can also sign up again on the <a href="/#join">website</a> with the same email: we'll send your code instead of a new sign-up.</p></details>
   <details><summary>It says "That code doesn't match" or "That code has expired"</summary>
     <p>Use the code from the newest email; each new email replaces the old code. Codes last 30 minutes and stop after 5 wrong tries. Tap <b>Use a different email</b> and request a new one.</p></details>
   <details><summary>A quiz is still locked</summary>
-    <p>Levels open as your progress grows. Update your page (<a href="#progress">guide 5</a>), or keep reading in the app, then check <b>Club › Quizzes</b> again.</p></details>
+    <p>Levels open as your progress grows. Update your page (<a href="#progress">guide 7</a>), or keep reading in the app, then check <b>Club › Quizzes</b> again.</p></details>
   <details><summary>My score isn't on the leaderboard</summary>
     <p>Only linked members appear (<a href="#link">guide 2</a>), and only your first attempt counts. Retakes are practice. Make sure you're online when you finish the quiz.</p></details>
   <details><summary>My book won't open</summary>
     <p>Nouveau opens DRM-free <b>.epub</b> files. Books bought in Apple Books or Kindle are copy-protected. For those, use <b>I'm reading it elsewhere</b> and log your page.</p></details>
   <details><summary>I didn't get a reading reminder</summary>
-    <p>The reliable reminder is the calendar event (<a href="#reminders">guide 7</a>, step 5). The in-app nudge only shows while Nouveau is open.</p></details>
+    <p>The reliable reminder is the calendar event (<a href="#reminders">guide 9</a>, step 5). The in-app nudge only shows while Nouveau is open.</p></details>
   <details><summary>I changed phones or cleared my data</summary>
-    <p>Your books and reading progress are stored on your device. On a new phone, add Nouveau to your Home Screen, link your membership again and re-add your books. Your quiz scores are kept by Nouveau.</p></details>
+    <p>Linked members get everything back: link the new phone (<a href="#link">guide 2</a> or <a href="#devices">guide 3</a>) and your library, positions, reviews, reminders and photo return. Add the book and audio files once on the new phone. Guests' reading stays on the old device, so link your membership to keep it safe.</p></details>
+  <details><summary>The QR scanner won't open, or "camera access was blocked"</summary>
+    <p>Type the 8-letter code instead. To use the camera, allow it for Nouveau (on iPhone: Settings › Safari › Camera, or ask when prompted).</p></details>
+  <details><summary>My audiobook won't play</summary>
+    <p>Nouveau plays DRM-free MP3, M4A and M4B files. Audible and Apple Books audiobooks are copy-protected. If the book has several files, add them all at once.</p></details>
   <p>Still stuck? Email <a href="mailto:experiencenouveau@gmail.com">experiencenouveau@gmail.com</a> or use the orange <b>Feedback</b> button in the app.</p>
 </section>
 
@@ -431,6 +498,8 @@ footer{margin-top:48px;border-top:1px solid #EEF0F8}
     <dt>Reading plan</dt><dd>The club's pace for the month, so you can see if you're on track for the next session.</dd>
     <dt>King or Queen of the month</dt><dd>The number 1 on the quiz leaderboard. They choose the next book.</dd>
     <dt>The League</dt><dd>Partner book clubs reading the same books, with quarterly trivia between clubs.</dd>
+    <dt>Sync</dt><dd>Keeping your library, positions and settings the same on every device you've linked. Book and audio files are not synced; they stay on each device.</dd>
+    <dt>M4B</dt><dd>A common audiobook file with chapters built in.</dd>
     <dt>Club code</dt><dd>An 8-character code that lets members of a League club join their club in the app.</dd>
   </dl>
 </section>
