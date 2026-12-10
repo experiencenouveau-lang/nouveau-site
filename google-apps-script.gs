@@ -1234,27 +1234,22 @@ function approveOutreachBatch() {
   console.log("Approved " + n);
 }
 
-function outreachPdf_() {
-  try { return UrlFetchApp.fetch(OUTREACH_PDF).getBlob().setName("Nouveau League one-pager.pdf"); }
-  catch (err) { console.error("One-pager not attached: " + err); return null; }
-}
-
 function outreachText_(club, follow) {
   if (follow) return `Hi ${club} team,\n\nA quick follow-up on my note about the Nouveau League, the free reading league for book clubs. The Founders' Cup starts in February as soon as three clubs are in, and founding clubs keep a permanent badge.\n\nIf ${club} would like to take part, sign-up takes two minutes: ${SITE}/league\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
-  return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We're starting the Nouveau League, a free reading league for book clubs in Nigeria, across Africa and abroad.\n\nEach round, every club reads one shared book, meets a twin club in another country on Clubhouse and earns points through the season. Your club keeps its own reads; the League adds one book a round.\n\nIt begins with the Founders' Cup in February, as soon as three clubs are in. Founding clubs keep a permanent badge. The one-page guide is attached, and signing up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+  return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We're starting the Nouveau League, a free reading league for book clubs in Nigeria, across Africa and abroad.\n\nEach round, every club reads one shared book, meets a twin club in another country on Clubhouse and earns points through the season. Your club keeps its own reads; the League adds one book a round.\n\nIt begins with the Founders' Cup in February, as soon as three clubs are in. Founding clubs keep a permanent badge. Here is the one-page guide: ${OUTREACH_PDF}\n\nSigning up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
 }
 
 function outreachHtml_(text) {
-  const html = esc_(text).replace(new RegExp(esc_(SITE + "/league"), "g"), `<a href="${SITE}/league" style="color:${NAVY}">${SITE.replace("https://", "")}/league</a>`)
+  const html = esc_(text).replace(esc_(OUTREACH_PDF), `<a href="${OUTREACH_PDF}" style="color:${NAVY}">Nouveau League one-pager (PDF)</a>`)
+    .replace(new RegExp(esc_(SITE + "/league"), "g"), `<a href="${SITE}/league" style="color:${NAVY}">${SITE.replace("https://", "")}/league</a>`)
     .split("\n\n").map(p => `<p style="margin:0 0 14px">${p.replace(/\n/g, "<br>")}</p>`).join("");
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222;max-width:560px">${html}</div>`;
 }
 
-function sendOutreachEmail_(to, club, follow, pdf) {
+function sendOutreachEmail_(to, club, follow) {
   const subject = follow ? `Re: An invitation for ${club}: the Nouveau League` : `An invitation for ${club}: the Nouveau League`;
   const text = outreachText_(club, follow);
   const opts = { name: "Tobi from Nouveau", htmlBody: outreachHtml_(text) };
-  if (pdf && !follow) opts.attachments = [pdf];
   MailApp.sendEmail(to, subject, text, opts);
 }
 
@@ -1263,13 +1258,12 @@ function sendOutreach() {
   const s = settings_(), today = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
   const quota = Math.min(OUTREACH_PER_DAY, MailApp.getRemainingDailyQuota() - 30);   // keep room for member emails
   if (quota <= 0) return;
-  let sent = 0, pdf = null;
+  let sent = 0;
   const rows = rows_(t, OUTREACH_HEAD.length);
   for (let i = 0; i < rows.length && sent < quota; i++) {
     const r = rows[i], status = r[OR.status - 1], email = String(r[OR.email - 1]).trim();
     if (status !== "Ready to email" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) continue;
-    pdf = pdf || outreachPdf_();
-    try { sendOutreachEmail_(email, r[OR.club - 1], false, pdf); t.getRange(i + 2, OR.status, 1, 2).setValues([["Sent", today]]); sent++; }
+    try { sendOutreachEmail_(email, r[OR.club - 1], false); t.getRange(i + 2, OR.status, 1, 2).setValues([["Sent", today]]); sent++; }
     catch (err) { t.getRange(i + 2, OR.status).setValue("Bounced"); console.error(email + ": " + err); }
   }
   if (String(s["Follow-ups"] || "").toLowerCase() === "yes") {
@@ -1287,7 +1281,7 @@ function sendOutreach() {
 // Sends the invitation and the follow-up to this account only.
 function testOutreach() {
   const me = Session.getEffectiveUser().getEmail();
-  sendOutreachEmail_(me, "[TEST] Sample Book Club", false, outreachPdf_());
+  sendOutreachEmail_(me, "[TEST] Sample Book Club", false);
   sendOutreachEmail_(me, "[TEST] Sample Book Club", true);
 }
 
