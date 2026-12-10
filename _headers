@@ -1,0 +1,7 @@
+# Keep members-only and owner pages out of search results (Cloudflare Pages header rules).
+/app/*
+  X-Robots-Tag: noindex
+/badge*
+  X-Robots-Tag: noindex
+/league-review*
+  X-Robots-Tag: noindex
