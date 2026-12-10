@@ -1239,18 +1239,32 @@ function outreachText_(club, follow) {
   return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We're starting the Nouveau League, a free reading league for book clubs in Nigeria, across Africa and abroad.\n\nEach round, every club reads one shared book, meets a twin club in another country on Clubhouse and earns points through the season. Your club keeps its own reads; the League adds one book a round.\n\nIt begins with the Founders' Cup in February, as soon as three clubs are in. Founding clubs keep a permanent badge. Here is the one-page guide: ${OUTREACH_PDF}\n\nSigning up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
 }
 
-function outreachHtml_(text) {
-  const html = esc_(text).replace(esc_(OUTREACH_PDF), `<a href="${OUTREACH_PDF}" style="color:${NAVY}">Nouveau League one-pager (PDF)</a>`)
-    .replace(new RegExp(esc_(SITE + "/league"), "g"), `<a href="${SITE}/league" style="color:${NAVY}">${SITE.replace("https://", "")}/league</a>`)
-    .split("\n\n").map(p => `<p style="margin:0 0 14px">${p.replace(/\n/g, "<br>")}</p>`).join("");
-  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222;max-width:560px">${html}</div>`;
+const OUTREACH_NOTE = "You're receiving this because your book club's contact details are public. Reply STOP and we won't write again.";
+
+function outreachHtml_(club, follow) {
+  const c = esc_(club), p = 'style="margin:0 0 14px"';
+  const guide = `<a href="${OUTREACH_PDF}" class="nv-lnk" style="color:${ACCENT};font-weight:500">Read the one-page guide (PDF)</a>`;
+  if (follow) return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">A seat is still open for <i>${c}</i></p>
+<p ${p}>Hi ${c} team,</p>
+<p ${p}>A quick follow-up on my note about the Nouveau League, the free reading league for book clubs. The Founders' Cup starts in February as soon as three clubs are in, and founding clubs keep a permanent badge.</p>
+<p style="margin:0 0 24px">If ${c} would like to take part, sign-up takes two minutes.</p>
+<p style="margin:0 0 16px">${button_(SITE + "/league", "Sign up your club")}</p>
+<p style="margin:0 0 24px">${guide}</p>
+<p style="margin:0">Tobi, Nouveau</p>`, OUTREACH_NOTE);
+  return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">An invitation for <i>${c}</i></p>
+<p ${p}>Hi ${c} team,</p>
+<p ${p}>I'm Tobi from Nouveau, a book club in Abuja. We're starting the <b>Nouveau League</b>, a free reading league for book clubs in Nigeria, across Africa and abroad.</p>
+<p ${p}>Each round, every club reads one shared book, meets a twin club in another country on Clubhouse and earns points through the season. Your club keeps its own reads; the League adds one book a round.</p>
+<p style="margin:0 0 24px">It begins with the <b>Founders' Cup</b> in February, as soon as three clubs are in. Founding clubs keep a permanent badge. Signing up takes two minutes.</p>
+<p style="margin:0 0 16px">${button_(SITE + "/league", "Sign up your club")}</p>
+<p style="margin:0 0 24px">${guide}</p>
+<p ${p}>Happy to answer anything or set up a short call. Just reply to this email.</p>
+<p style="margin:0">Tobi, Nouveau</p>`, OUTREACH_NOTE);
 }
 
 function sendOutreachEmail_(to, club, follow) {
   const subject = follow ? `Re: An invitation for ${club}: the Nouveau League` : `An invitation for ${club}: the Nouveau League`;
-  const text = outreachText_(club, follow);
-  const opts = { name: "Tobi from Nouveau", htmlBody: outreachHtml_(text) };
-  MailApp.sendEmail(to, subject, text, opts);
+  MailApp.sendEmail({ to: to, name: "Tobi from Nouveau", subject: subject, body: outreachText_(club, follow), htmlBody: outreachHtml_(club, follow) });
 }
 
 function sendOutreach() {
@@ -1328,7 +1342,7 @@ ${s.sessions.map(([d, what, when]) => `<tr><td class="nv-h nv-line" style="paddi
 }
 function sessionsText_(s) { return s.sessions.map(([d, what, when]) => `${d}: ${what}, ${when}`).join("\n"); }
 
-function shell_(inner) {
+function shell_(inner, note) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
 <style>
@@ -1351,7 +1365,7 @@ function shell_(inner) {
 <tr><td style="padding:0;line-height:0"><img src="${HEADER}" width="560" alt="Nouveau" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:12px 12px 0 0"></td></tr>
 <tr><td style="height:24px;line-height:24px">&nbsp;</td></tr>
 <tr><td class="nv-t" style="padding:8px 36px 36px;font:300 16px/1.6 Arial,sans-serif;color:${BODY}">${inner}</td></tr>
-<tr><td class="nv-m nv-line" style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}"><img src="${ICON}" width="32" height="32" alt="" style="display:block;border:0;width:32px;height:32px;border-radius:7px;margin:0 0 14px">Read together, wherever you are.<br><a href="${SITE}" class="nv-m" style="color:${MUTED}">experiencenouveau.com</a> &middot; <a href="https://instagram.com/experiencenouveau" class="nv-m" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">You're receiving this because you signed up at experiencenouveau.com. Reply STOP to stop these emails. <a href="${SITE}/privacy.html" class="nv-m" style="color:${MUTED}">Privacy notice</a></span></td></tr>
+<tr><td class="nv-m nv-line" style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}"><img src="${ICON}" width="32" height="32" alt="" style="display:block;border:0;width:32px;height:32px;border-radius:7px;margin:0 0 14px">Read together, wherever you are.<br><a href="${SITE}" class="nv-m" style="color:${MUTED}">experiencenouveau.com</a> &middot; <a href="https://instagram.com/experiencenouveau" class="nv-m" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">${note || `You're receiving this because you signed up at experiencenouveau.com. Reply STOP to stop these emails.`} <a href="${SITE}/privacy.html" class="nv-m" style="color:${MUTED}">Privacy notice</a></span></td></tr>
 </table></div></body></html>`;
 }
 const FOOT_TEXT = `\n\nNouveau\n${SITE}\n\nYou're receiving this because you signed up at experiencenouveau.com. Reply STOP to stop these emails. Privacy notice: ${SITE}/privacy.html`;
