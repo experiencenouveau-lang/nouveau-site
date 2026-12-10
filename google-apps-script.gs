@@ -197,6 +197,7 @@ function doGet(e) {
     if (p.action === "club") return json_(clubInfo_(String(p.code || "")));
     if (p.action === "review") return json_(review_(String(p.t || "")));
     if (p.action === "reviews") return json_(reviews_(String(p.book || ""), p.test === "1", String(p.device || "")));
+    if (p.action === "insight") return json_(insight_(String(p.book || "")));
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -366,6 +367,7 @@ function setupClubTabs() {
   ev.getRange("H2:H500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Draft", "Published"]).build());
   const lg = leagueTab_();
   tab_("Club members", CLUB_MEMBER_HEAD);
+  tab_("Insights", INSIGHT_HEAD).getRange("J2:J2000").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Auto", "Edited", "Hidden"]).build());
   const rv = tab_("Reviews", REVIEW_HEAD);
   rv.getRange("K2:K2000").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Shown", "Hidden", "Test"]).build());
   lg.getRange("L2:L500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Pending", "Approved", "Declined"]).build());
@@ -383,6 +385,10 @@ function memberByKey_(key) {
 
 function appPost_(d) {
   if (d.type === "syncget") return syncGet_(d);
+  if (d.type === "insight") {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { return saveInsight_(d); } finally { lock.releaseLock(); }
+  }
   if (d.type === "syncput" || d.type === "pairstart" || d.type === "pairclaim") {
     const lock = LockService.getScriptLock(); lock.waitLock(15000);
     try { return d.type === "syncput" ? syncPut_(d) : d.type === "pairstart" ? pairStart_(d) : pairClaim_(d); }
@@ -580,6 +586,61 @@ function pairClaim_(d) {
   if (!key) return { ok: false, reason: "expired" };
   cache.remove("pair-" + code);
   return Object.assign(profile_(key), { key });
+}
+
+/* ---------- Book insight (app) ----------
+ * "About this book" on book pages: synopsis, first published, pages and subjects.
+ * The first reader to open a book fetches the details from Open Library in their browser and the app saves
+ * them here, so everyone else reads them from this "Insights" tab. Edit a row's Synopsis and set Status to
+ * "Edited" to write your own (it is then never replaced); "Hidden" shows nothing.
+ */
+const INSIGHT_HEAD = ["Book", "Title", "Author", "Synopsis", "First published", "Pages", "Subjects", "Source", "Fetched", "Status"];
+const INSIGHT_MAX_AGE_DAYS = 60;
+
+function insightRow_(t, key) {
+  const n = t.getLastRow() - 1;
+  if (n < 1) return 0;
+  const keys = t.getRange(2, 1, n, 1).getValues();
+  for (let i = 0; i < n; i++) if (String(keys[i][0]) === key) return i + 2;
+  return 0;
+}
+
+function insight_(key) {
+  if (!/^[a-z0-9 |]{1,160}$/.test(key)) return { ok: false };
+  const t = book_().getSheetByName("Insights");
+  const row = t ? insightRow_(t, key) : 0;
+  if (!row) return { ok: true, insight: null, stale: true };
+  const r = t.getRange(row, 1, 1, INSIGHT_HEAD.length).getValues()[0];
+  const status = String(r[9] || "Auto");
+  if (/^hidden$/i.test(status)) return { ok: true, insight: null, stale: false, hidden: true };
+  const fetched = typeof r[8].getTime === "function" ? r[8].getTime() : 0;
+  return {
+    ok: true,
+    stale: !/^edited$/i.test(status) && Date.now() - fetched > INSIGHT_MAX_AGE_DAYS * 864e5,
+    insight: { synopsis: String(r[3] || ""), year: String(r[4] || ""), pages: Number(r[5]) || 0, subjects: String(r[6] || "").split(/\s*;\s*/).filter(String),
+      source: /^edited$/i.test(status) ? "Nouveau" : String(r[7] || ""), edited: /^edited$/i.test(status) }
+  };
+}
+
+/** Saves details a reader's app fetched, unless Nouveau has edited or hidden that book. */
+function saveInsight_(d) {
+  const key = bookKey_(d.title, d.author);
+  if (!key) return { ok: false };
+  const clean = (s, n) => String(s || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+  const synopsis = clean(d.synopsis, 1500), subjects = (Array.isArray(d.subjects) ? d.subjects : []).map(s => clean(s, 40)).filter(String).slice(0, 6).join("; ");
+  const year = clean(d.year, 4).replace(/\D/g, ""), pages = Math.min(5000, Math.max(0, Math.round(Number(d.pages) || 0)));
+  if (!synopsis && !pages && !subjects) return { ok: false };
+  const t = tab_("Insights", INSIGHT_HEAD);
+  const row = insightRow_(t, key);
+  if (row) {
+    const status = String(t.getRange(row, 10).getValue() || "Auto");
+    if (/^(edited|hidden)$/i.test(status)) return insight_(key);
+    const fetched = t.getRange(row, 9).getValue();
+    if (fetched && typeof fetched.getTime === "function" && Date.now() - fetched.getTime() < INSIGHT_MAX_AGE_DAYS * 864e5) return insight_(key);
+  }
+  const rec = [key, cell_(d.title, 120), cell_(d.author, 80), cell_(synopsis, 1500), year, pages || "", cell_(subjects, 300), "Open Library", new Date(), "Auto"];
+  if (row) t.getRange(row, 1, 1, rec.length).setValues([rec]); else t.appendRow(rec);
+  return insight_(key);
 }
 
 /* ---------- Book ratings and short reviews (app) ----------
