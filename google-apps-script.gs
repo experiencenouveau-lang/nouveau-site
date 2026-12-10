@@ -1205,7 +1205,7 @@ function installTrigger() {
 const OUTREACH_HEAD = ["Added", "Club", "City", "Country", "Email", "Status", "Sent on", "Follow-up on", "Notes"];
 const OR = { club: 2, city: 3, country: 4, email: 5, status: 6, sent: 7, follow: 8, notes: 9 };
 const OUTREACH_PER_DAY = 12;
-const OUTREACH_PDF = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@outreach-assets/brand/league/nouveau-league-one-pager.pdf";
+const OUTREACH_PDF = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@aa8be83fa34748051ad02d07edd90063dc361864/brand/league/nouveau-league-one-pager.pdf";
 
 function setupOutreach() {
   const t = tab_("Outreach", OUTREACH_HEAD);
