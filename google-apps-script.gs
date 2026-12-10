@@ -1196,6 +1196,120 @@ function installTrigger() {
   console.log("Daily run scheduled for 7-8 AM " + TZ);
 }
 
+/* ---------- League outreach (owner, 10 Dec 2026) ----------
+   "Outreach" tab: one row per club. Only rows with Status "Ready to email" are sent,
+   up to OUTREACH_PER_DAY a day by the daily sendOutreach trigger (10-11 AM Lagos).
+   A row sent gets Status "Sent" and Sent on. One follow-up goes 5+ days later to rows
+   still "Sent" (no reply marked) once Follow-ups is "Yes" in Settings.
+   STOP replies: set the row's Status to "Opted out" by hand. */
+const OUTREACH_HEAD = ["Added", "Club", "City", "Country", "Email", "Status", "Sent on", "Follow-up on", "Notes"];
+const OR = { club: 2, city: 3, country: 4, email: 5, status: 6, sent: 7, follow: 8, notes: 9 };
+const OUTREACH_PER_DAY = 12;
+const OUTREACH_PDF = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@outreach-assets/brand/league/nouveau-league-one-pager.pdf";
+
+function setupOutreach() {
+  const t = tab_("Outreach", OUTREACH_HEAD);
+  const rule = SpreadsheetApp.newDataValidation().requireValueInList(["To verify", "Ready to email", "Sent", "Followed up", "Replied", "Signed up", "Not interested", "Opted out", "Bounced"], true).build();
+  t.getRange(2, OR.status, 500, 1).setDataValidation(rule);
+  ScriptApp.getProjectTriggers().filter(x => x.getHandlerFunction() === "sendOutreach").forEach(x => ScriptApp.deleteTrigger(x));
+  ScriptApp.newTrigger("sendOutreach").timeBased().everyDays(1).atHour(10).inTimezone(TZ).create();
+  console.log("Outreach tab ready; daily send scheduled for 10-11 AM " + TZ);
+}
+
+// Adds clubs that are not already on the tab (matched by email). Edit the list, then run.
+function addOutreachRows() {
+  const list = OUTREACH_BATCH_;
+  const t = tab_("Outreach", OUTREACH_HEAD);
+  const have = new Set(rows_(t, OUTREACH_HEAD.length).map(r => String(r[OR.email - 1]).trim().toLowerCase()));
+  const add = list.filter(r => r[3] && !have.has(r[3].trim().toLowerCase()))
+    .map(r => [new Date(), cell_(r[0]), cell_(r[1]), cell_(r[2]), r[3].trim(), r[4] || "To verify", "", "", cell_(r[5] || "")]);
+  if (add.length) t.getRange(t.getLastRow() + 1, 1, add.length, OUTREACH_HEAD.length).setValues(add);
+  console.log("Added " + add.length + " clubs");
+}
+
+// Marks every "To verify" row as "Ready to email" (run after the owner approves the batch).
+function approveOutreachBatch() {
+  const t = tab_("Outreach", OUTREACH_HEAD); let n = 0;
+  rows_(t, OUTREACH_HEAD.length).forEach((r, i) => { if (r[OR.status - 1] === "To verify") { t.getRange(i + 2, OR.status).setValue("Ready to email"); n++; } });
+  console.log("Approved " + n);
+}
+
+function outreachPdf_() {
+  try { return UrlFetchApp.fetch(OUTREACH_PDF).getBlob().setName("Nouveau League one-pager.pdf"); }
+  catch (err) { console.error("One-pager not attached: " + err); return null; }
+}
+
+function outreachText_(club, follow) {
+  if (follow) return `Hi ${club} team,\n\nA quick follow-up on my note about the Nouveau League, the free reading league for book clubs. The Founders' Cup starts in February as soon as three clubs are in, and founding clubs keep a permanent badge.\n\nIf ${club} would like to take part, sign-up takes two minutes: ${SITE}/league\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+  return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We're starting the Nouveau League, a free reading league for book clubs in Nigeria, across Africa and abroad.\n\nEach round, every club reads one shared book, meets a twin club in another country on Clubhouse and earns points through the season. Your club keeps its own reads; the League adds one book a round.\n\nIt begins with the Founders' Cup in February, as soon as three clubs are in. Founding clubs keep a permanent badge. The one-page guide is attached, and signing up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+}
+
+function outreachHtml_(text) {
+  const html = esc_(text).replace(new RegExp(esc_(SITE + "/league"), "g"), `<a href="${SITE}/league" style="color:${NAVY}">${SITE.replace("https://", "")}/league</a>`)
+    .split("\n\n").map(p => `<p style="margin:0 0 14px">${p.replace(/\n/g, "<br>")}</p>`).join("");
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222;max-width:560px">${html}</div>`;
+}
+
+function sendOutreachEmail_(to, club, follow, pdf) {
+  const subject = follow ? `Re: An invitation for ${club}: the Nouveau League` : `An invitation for ${club}: the Nouveau League`;
+  const text = outreachText_(club, follow);
+  const opts = { name: "Tobi from Nouveau", htmlBody: outreachHtml_(text) };
+  if (pdf && !follow) opts.attachments = [pdf];
+  MailApp.sendEmail(to, subject, text, opts);
+}
+
+function sendOutreach() {
+  const t = book_().getSheetByName("Outreach"); if (!t) return;
+  const s = settings_(), today = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
+  const quota = Math.min(OUTREACH_PER_DAY, MailApp.getRemainingDailyQuota() - 30);   // keep room for member emails
+  if (quota <= 0) return;
+  let sent = 0, pdf = null;
+  const rows = rows_(t, OUTREACH_HEAD.length);
+  for (let i = 0; i < rows.length && sent < quota; i++) {
+    const r = rows[i], status = r[OR.status - 1], email = String(r[OR.email - 1]).trim();
+    if (status !== "Ready to email" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) continue;
+    pdf = pdf || outreachPdf_();
+    try { sendOutreachEmail_(email, r[OR.club - 1], false, pdf); t.getRange(i + 2, OR.status, 1, 2).setValues([["Sent", today]]); sent++; }
+    catch (err) { t.getRange(i + 2, OR.status).setValue("Bounced"); console.error(email + ": " + err); }
+  }
+  if (String(s["Follow-ups"] || "").toLowerCase() === "yes") {
+    for (let i = 0; i < rows.length && sent < quota; i++) {
+      const r = rows[i], on = dateOnly_(r[OR.sent - 1]);
+      if (r[OR.status - 1] !== "Sent" || !on || r[OR.follow - 1]) continue;
+      if ((new Date(today) - new Date(on)) / 864e5 < 5) continue;
+      try { sendOutreachEmail_(String(r[OR.email - 1]).trim(), r[OR.club - 1], true); t.getRange(i + 2, OR.status, 1, 3).setValues([["Followed up", r[OR.sent - 1], today]]); sent++; }
+      catch (err) { console.error("Follow-up " + r[OR.email - 1] + ": " + err); }
+    }
+  }
+  if (sent) console.log("Outreach sent: " + sent);
+}
+
+// Sends the invitation and the follow-up to this account only.
+function testOutreach() {
+  const me = Session.getEffectiveUser().getEmail();
+  sendOutreachEmail_(me, "[TEST] Sample Book Club", false, outreachPdf_());
+  sendOutreachEmail_(me, "[TEST] Sample Book Club", true);
+}
+
+// [Club, City, Country, Email, Status, Notes]
+const OUTREACH_BATCH_ = [
+  ["Abuja Literary Society Book Club", "Abuja", "Nigeria", "[removed]", "", "Instagram @AbujaLitSociety"],
+  ["Creative Writers' Club Kongo", "Zaria", "Nigeria", "[removed]", "", ""],
+  ["Unilag Book Club", "Lagos", "Nigeria", "[removed]", "", ""],
+  ["Kgosigadi Book Club", "Ekurhuleni", "South Africa", "[removed]", "", ""],
+  ["Bookamoso Book Club", "Johannesburg", "South Africa", "[removed]", "", ""],
+  ["Bafatibebumbene Book Club", "Johannesburg", "South Africa", "[removed]", "", "Membership was closed in 2020"],
+  ["Overbooked", "Johannesburg", "South Africa", "[removed]", "", ""],
+  ["iThala Book Club", "Cape Town", "South Africa", "[removed]", "", ""],
+  ["Cosi-Cosi Book Club", "Online", "South Africa", "[removed]", "", "Almal Foundation"],
+  ["Woolwich Library African Caribbean Reading Group", "London", "UK", "[removed]", "", "Library group contact"],
+  ["Book Club of Instagram", "Online", "Online", "[removed]", "", ""],
+  ["The Book Club Community", "Online", "Online", "[removed]", "", "Email listed for collaborations"],
+  ["One More Page Book Club", "Online", "Online", "[removed]", "", ""],
+  ["Book Bound Society", "Online", "Online", "[removed]", "", ""],
+  ["Madras Book Club", "Chennai", "India", "[removed]", "", ""],
+];
+
 /* ---------- tests (send to this account only) ---------- */
 
 function sendTestEmails() {
