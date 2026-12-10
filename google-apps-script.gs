@@ -382,6 +382,12 @@ function memberByKey_(key) {
 }
 
 function appPost_(d) {
+  if (d.type === "syncget") return syncGet_(d);
+  if (d.type === "syncput" || d.type === "pairstart" || d.type === "pairclaim") {
+    const lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try { return d.type === "syncput" ? syncPut_(d) : d.type === "pairstart" ? pairStart_(d) : pairClaim_(d); }
+    finally { lock.releaseLock(); }
+  }
   if (d.type === "review") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return saveReview_(d); } finally { lock.releaseLock(); }
@@ -503,6 +509,77 @@ function events_() {
   return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, EVENT_HEAD.length).getDisplayValues()
     .filter(r => /^published$/i.test(r[7]) && r[0] && r[2])
     .map(r => ({ date: r[0], time: r[1], title: r[2], chapter: r[3] || "All", venue: r[4], details: r[5], link: r[6] }));
+}
+
+/* ---------- Account sync and device linking (app) ----------
+ * Sync: each linked member's reading data (library list, positions, settings, reading log, quiz results,
+ * passport photo) is kept as one JSON document in the "Sync" tab, so a second device sees the same library.
+ * Book and audio files are never sent here; they stay on members' devices.
+ * The app merges; the script only stores, with a revision number so two devices can't overwrite each other.
+ * Device linking: a signed-in device asks for a pairing code (10 minutes, one use); the new device scans
+ * the QR or types the code and receives the member's key.
+ */
+const SYNC_HEAD = ["Key", "Updated", "Rev", "Size", "Data 1", "Data 2", "Data 3", "Data 4", "Data 5", "Data 6"];
+const SYNC_CHUNK = 45000, SYNC_PARTS = 6;
+
+function syncRow_(t, key) {
+  const n = t.getLastRow() - 1;
+  if (n < 1) return 0;
+  const keys = t.getRange(2, 1, n, 1).getValues();
+  for (let i = 0; i < n; i++) if (String(keys[i][0]) === key) return i + 2;
+  return 0;
+}
+
+function syncGet_(d) {
+  const key = String(d.key || "");
+  if (!memberByKey_(key)) return { ok: false };
+  const t = tab_("Sync", SYNC_HEAD), row = syncRow_(t, key);
+  if (!row) return { ok: true, rev: 0, data: null };
+  const v = t.getRange(row, 1, 1, SYNC_HEAD.length).getValues()[0];
+  return { ok: true, rev: Number(v[2]) || 0, data: v.slice(4).map(String).join("") || null };
+}
+
+function syncPut_(d) {
+  const key = String(d.key || ""), data = String(d.data || ""), rev = Number(d.rev) || 0;
+  if (!memberByKey_(key) || !data || data.length > SYNC_CHUNK * SYNC_PARTS) return { ok: false, reason: data.length > SYNC_CHUNK * SYNC_PARTS ? "too-big" : "" };
+  try { JSON.parse(data); } catch (e) { return { ok: false }; }
+  const t = tab_("Sync", SYNC_HEAD);
+  let row = syncRow_(t, key);
+  const current = row ? Number(t.getRange(row, 3).getValue()) || 0 : 0;
+  if (current !== rev) return Object.assign(syncGet_(d), { ok: false, conflict: true });
+  const parts = [];
+  for (let i = 0; i < SYNC_PARTS; i++) parts.push(data.slice(i * SYNC_CHUNK, (i + 1) * SYNC_CHUNK));
+  const rec = [key, new Date(), current + 1, data.length].concat(parts);
+  if (!row) { t.appendRow(rec); row = t.getLastRow(); }
+  t.getRange(row, 1, 1, rec.length).setNumberFormat("@").setValues([rec.map(String)]);
+  t.getRange(row, 2).setValue(new Date());
+  return { ok: true, rev: current + 1 };
+}
+
+function pairStart_(d) {
+  const key = String(d.key || "");
+  if (!memberByKey_(key)) return { ok: false };
+  const cache = CacheService.getScriptCache(), ck = "pairn-" + key, n = Number(cache.get(ck) || 0);
+  if (n >= 10) return { ok: false, reason: "busy" };                       // 10 codes per member per hour
+  cache.put(ck, String(n + 1), 3600);
+  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + key);
+  let code = ""; for (let i = 0; i < 8; i++) code += A[(b[i] + 256) % A.length];
+  cache.put("pair-" + code, key, 600);
+  return { ok: true, code, expiresIn: 600 };
+}
+
+function pairClaim_(d) {
+  const code = String(d.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[A-Z2-9]{8}$/.test(code)) return { ok: false };
+  const cache = CacheService.getScriptCache(), hk = "pairtry-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
+  const tries = Number(cache.get(hk) || 0);
+  if (tries >= 200) return { ok: false, reason: "busy" };                   // guards against guessing
+  cache.put(hk, String(tries + 1), 3700);
+  const key = cache.get("pair-" + code);
+  if (!key) return { ok: false, reason: "expired" };
+  cache.remove("pair-" + code);
+  return Object.assign(profile_(key), { key });
 }
 
 /* ---------- Book ratings and short reviews (app) ----------
