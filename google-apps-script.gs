@@ -198,6 +198,7 @@ function doGet(e) {
     if (p.action === "review") return json_(review_(String(p.t || "")));
     if (p.action === "reviews") return json_(reviews_(String(p.book || ""), p.test === "1", String(p.device || "")));
     if (p.action === "insight") return json_(insight_(String(p.book || "")));
+    if (p.action === "swaps") return json_(swaps_(String(p.key || "")));
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -367,6 +368,8 @@ function setupClubTabs() {
   ev.getRange("H2:H500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Draft", "Published"]).build());
   const lg = leagueTab_();
   tab_("Club members", CLUB_MEMBER_HEAD);
+  tab_("Swap rounds", SWAP_ROUND_HEAD).getRange("F2:F500").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Draft", "Open", "Drawn", "Too few", "Done"]).build());
+  tab_("Swap entries", SWAP_ENTRY_HEAD);
   tab_("Insights", INSIGHT_HEAD).getRange("J2:J2000").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Auto", "Edited", "Hidden"]).build());
   const rv = tab_("Reviews", REVIEW_HEAD);
   rv.getRange("K2:K2000").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["Shown", "Hidden", "Test"]).build());
@@ -385,6 +388,11 @@ function memberByKey_(key) {
 
 function appPost_(d) {
   if (d.type === "syncget") return syncGet_(d);
+  if (d.type === "swapjoin" || d.type === "swapleave" || d.type === "swapmark") {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { return d.type === "swapjoin" ? swapJoin_(d) : d.type === "swapleave" ? swapLeave_(d) : swapMark_(d); }
+    finally { lock.releaseLock(); }
+  }
   if (d.type === "insight") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return saveInsight_(d); } finally { lock.releaseLock(); }
@@ -587,6 +595,173 @@ function pairClaim_(d) {
   cache.remove("pair-" + code);
   return Object.assign(profile_(key), { key });
 }
+
+/* ---------- BookSwap (app) ----------
+ * Quarterly, city-only book exchange in a ring: everyone in a round gives one book and receives one,
+ * and books change hands at that city's meet.
+ * Owner: add a row to "Swap rounds" (or run openSwapRound("Abuja", "2027-03-20", "2027-03-28")).
+ *   Status Open = members can join until "Closes"; the daily run draws it after that (needs 3+ people).
+ * Members join from the app's Club tab with the book they'll bring. After the draw each sees who they're
+ * bringing a book for (first name) and which book is coming to them, then marks Handed over / Received.
+ */
+const SWAP_ROUND_HEAD = ["Round", "City", "Opens", "Closes", "Meet date", "Status", "Drawn", "Notes"];
+const SWAP_ENTRY_HEAD = ["Joined", "Round", "Key", "Name", "City", "Title", "Author", "Condition", "Note", "Gives to", "Receives from", "Handed over", "Received", "Status"];
+const SW = { round: 2, key: 3, name: 4, city: 5, title: 6, author: 7, condition: 8, note: 9, givesTo: 10, from: 11, handed: 12, received: 13, status: 14 };
+const SWAP_CHAPTERS = [
+  ["Lagos", /lagos|ikeja|lekki|yaba|ikoyi|victoria island|surulere/i], ["Abuja", /abuja|fct|garki|wuse|maitama|gwarinpa|asokoro/i],
+  ["Kaduna", /kaduna|zaria/i], ["Ilorin", /ilorin|kwara/i], ["London", /london/i], ["Birmingham", /birmingham/i], ["Ottawa", /ottawa/i],
+  ["Toronto", /toronto|mississauga|brampton|scarborough/i], ["Philadelphia", /philadelphia|philly/i], ["Miami", /miami/i], ["Berlin", /berlin/i]
+];
+const chapterOf_ = city => { const c = SWAP_CHAPTERS.find(x => x[1].test(String(city || ""))); return c ? c[0] : ""; };
+const dateOnly_ = v => (v && typeof v.getTime === "function") ? Utilities.formatDate(v, TZ, "yyyy-MM-dd") : String(v || "").slice(0, 10);
+const endOfDay_ = v => { const s = dateOnly_(v); return s ? new Date(s + "T23:59:59+01:00").getTime() : 0; };
+
+function swapRounds_() {
+  const t = tab_("Swap rounds", SWAP_ROUND_HEAD);
+  return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, SWAP_ROUND_HEAD.length).getValues()
+    .map((r, i) => ({ row: i + 2, id: String(r[0]), city: String(r[1]), opens: dateOnly_(r[2]), closes: dateOnly_(r[3]), meet: dateOnly_(r[4]), status: String(r[5] || "Draft") }))
+    .filter(r => r.id && r.city);
+}
+function swapEntries_() {
+  const t = tab_("Swap entries", SWAP_ENTRY_HEAD);
+  return { t, rows: t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, SWAP_ENTRY_HEAD.length).getValues() };
+}
+
+/** What a member sees: their city's current round, their entry and (after the draw) their match. */
+function swaps_(key) {
+  const m = memberByKey_(key);
+  if (!m) return { ok: false };
+  const city = chapterOf_(m.city);
+  if (!city) return { ok: true, city: "", round: null };
+  const now = Date.now();
+  const rounds = swapRounds_().filter(r => r.city.toLowerCase() === city.toLowerCase() && /^(open|drawn|too few)$/i.test(r.status)
+    && (!r.opens || endOfDay_(r.opens) - 864e5 < now) && (!/^drawn$/i.test(r.status) || !r.meet || endOfDay_(r.meet) + 14 * 864e5 > now));
+  const round = rounds.sort((a, b) => (b.closes > a.closes ? 1 : -1))[0];
+  if (!round) return { ok: true, city, round: null };
+  const { rows } = swapEntries_();
+  const inRound = rows.filter(r => String(r[SW.round - 1]) === round.id);
+  const me = inRound.find(r => r[SW.key - 1] === key);
+  const out = { ok: true, city, round: { id: round.id, closes: round.closes, meet: round.meet, status: round.status, open: /^open$/i.test(round.status) && endOfDay_(round.closes) >= now, count: inRound.length }, entry: null, match: null };
+  if (me) out.entry = { title: String(me[SW.title - 1]), author: String(me[SW.author - 1]), condition: String(me[SW.condition - 1]), note: String(me[SW.note - 1]),
+    handed: !!me[SW.handed - 1], received: !!me[SW.received - 1] };
+  if (me && /^drawn$/i.test(round.status)) {
+    const to = inRound.find(r => r[SW.key - 1] === me[SW.givesTo - 1]);
+    const from = inRound.find(r => r[SW.key - 1] === me[SW.from - 1]);
+    if (to && from) out.match = { givesTo: first_(to[SW.name - 1]),
+      receives: { title: String(from[SW.title - 1]), author: String(from[SW.author - 1]), condition: String(from[SW.condition - 1]), note: String(from[SW.note - 1]), from: first_(from[SW.name - 1]), handed: !!from[SW.handed - 1] } };
+  }
+  return out;
+}
+
+function swapJoin_(d) {
+  const key = String(d.key || ""), m = memberByKey_(key);
+  if (!m) return { ok: false };
+  const st = swaps_(key);
+  if (!st.round || !st.round.open) return { ok: false, reason: "closed" };
+  const title = cell_(String(d.title || "").trim(), 120), author = cell_(String(d.author || "").trim(), 80);
+  if (!title) return { ok: false, reason: "title" };
+  const condition = ["Like new", "Good", "Well loved"].indexOf(String(d.condition)) >= 0 ? String(d.condition) : "Good";
+  const { t, rows } = swapEntries_();
+  const i = rows.findIndex(r => String(r[SW.round - 1]) === st.round.id && r[SW.key - 1] === key);
+  const rec = [new Date(), st.round.id, key, m.name, st.city, title, author, condition, cell_(String(d.note || "").replace(/\s+/g, " ").trim(), 200), "", "", "", "", "Joined"];
+  if (i >= 0) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]); else t.appendRow(rec);
+  return swaps_(key);
+}
+function swapLeave_(d) {
+  const key = String(d.key || ""), st = swaps_(key);
+  if (!st.ok || !st.round || !st.round.open) return { ok: false, reason: "closed" };
+  const { t, rows } = swapEntries_();
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][SW.round - 1]) === st.round.id && rows[i][SW.key - 1] === key) t.deleteRow(i + 2);
+  return swaps_(key);
+}
+function swapMark_(d) {
+  const key = String(d.key || ""), st = swaps_(key);
+  if (!st.ok || !st.round || !/^drawn$/i.test(st.round.status) || (d.what !== "handed" && d.what !== "received")) return { ok: false };
+  const { t, rows } = swapEntries_();
+  const i = rows.findIndex(r => String(r[SW.round - 1]) === st.round.id && r[SW.key - 1] === key);
+  if (i < 0) return { ok: false };
+  t.getRange(i + 2, d.what === "handed" ? SW.handed : SW.received).setValue(new Date());
+  return swaps_(key);
+}
+
+/** Titles already in a member's synced library (so the draw doesn't hand them a book they have). */
+function ownedTitles_(key) {
+  try {
+    const r = syncGet_({ key });
+    if (!r.ok || !r.data) return [];
+    return Object.values(JSON.parse(r.data).books || {}).map(b => bookKey_(b.title, b.author));
+  } catch (e) { return []; }
+}
+
+/** The draw: a random ring per round, avoiding books people already own and last round's pairings. */
+function drawSwaps_() {
+  const now = Date.now(), rounds = swapRounds_(), rt = book_().getSheetByName("Swap rounds");
+  const { t, rows } = swapEntries_();
+  rounds.filter(r => /^open$/i.test(r.status) && r.closes && endOfDay_(r.closes) < now).forEach(round => {
+    const idx = rows.map((r, i) => i).filter(i => String(rows[i][SW.round - 1]) === round.id);
+    if (idx.length < 3) { rt.getRange(round.row, 6).setValue("Too few"); return; }
+    const people = idx.map(i => ({ i, key: rows[i][SW.key - 1], book: bookKey_(rows[i][SW.title - 1], rows[i][SW.author - 1]), owns: ownedTitles_(rows[i][SW.key - 1]) }));
+    const past = {};
+    rows.forEach(r => { if (String(r[SW.round - 1]) !== round.id && r[SW.givesTo - 1]) past[r[SW.key - 1] + ">" + r[SW.givesTo - 1]] = true; });
+    let best = null, bestBad = Infinity;
+    for (let attempt = 0; attempt < 400 && bestBad > 0; attempt++) {
+      const order = people.slice();
+      for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); const x = order[k]; order[k] = order[j]; order[j] = x; }
+      let bad = 0;
+      for (let k = 0; k < order.length; k++) {
+        const giver = order[k], taker = order[(k + 1) % order.length];
+        if (taker.owns.indexOf(giver.book) >= 0 || taker.book === giver.book) bad += 10;
+        if (past[giver.key + ">" + taker.key]) bad += 1;
+      }
+      if (bad < bestBad) { bestBad = bad; best = order; }
+    }
+    for (let k = 0; k < best.length; k++) {
+      const giver = best[k], taker = best[(k + 1) % best.length];
+      t.getRange(giver.i + 2, SW.givesTo).setValue(taker.key);
+      t.getRange(taker.i + 2, SW.from).setValue(giver.key);
+      t.getRange(giver.i + 2, SW.status).setValue("Drawn");
+    }
+    rt.getRange(round.row, 6).setValue("Drawn");
+    rt.getRange(round.row, 7).setValue(new Date());
+    best.forEach((p, k) => {
+      const r = rows[p.i], from = rows[best[(k - 1 + best.length) % best.length].i], to = rows[best[(k + 1) % best.length].i];
+      try { sendSwapMatch_(r, to, from, round); } catch (err) { console.error("Swap email failed: " + err); }
+    });
+  });
+}
+
+function sendSwapMatch_(me, to, from, round) {
+  const email = emailForKey_(me[SW.key - 1]);
+  if (!email || MailApp.getRemainingDailyQuota() < 5) return;
+  const s = settings_(), meet = round.meet ? Utilities.formatDate(new Date(round.meet + "T12:00:00+01:00"), TZ, "EEE d MMM") : "the next meet";
+  const link = s["App link"] ? `${s["App link"]}#/club` : SITE;
+  const name = first_(me[SW.name - 1]), toName = first_(to[SW.name - 1]);
+  const rTitle = String(from[SW.title - 1]), rAuthor = String(from[SW.author - 1]);
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `Your BookSwap match, ${round.city}`,
+    body: `Hi ${name},\n\nThe ${round.city} BookSwap has been drawn.\n\nYou're bringing "${me[SW.title - 1]}" for ${toName}.\nComing to you: "${rTitle}"${rAuthor ? " by " + rAuthor : ""}.\n\nBring your book to the meet on ${meet}. Mark it as handed over in the app's Club tab: ${link}${FOOT_TEXT}`,
+    htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">Your BookSwap match</p>
+<p style="margin:0 0 14px">Hi ${esc_(name)}, the ${esc_(round.city)} BookSwap has been drawn.</p>
+<p style="margin:0 0 8px">You're bringing <b>${esc_(me[SW.title - 1])}</b> for <b>${esc_(toName)}</b>.</p>
+<p style="margin:0 0 20px">Coming to you: <b>${esc_(rTitle)}</b>${rAuthor ? " by " + esc_(rAuthor) : ""}.</p>
+<p style="margin:0 0 24px">Bring your book to the meet on <b>${esc_(meet)}</b>.</p>
+<p style="margin:0">${button_(link, "See it in the app")}</p>`) });
+}
+function emailForKey_(key) {
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return "";
+  const r = sh.getRange(2, 1, n, KEY_COL).getValues().find(x => String(x[KEY_COL - 1]).trim() === key);
+  return r ? String(r[2]).trim() : "";
+}
+
+/** Run from the editor: opens a round, e.g. openSwapRound("Abuja", "2027-03-20", "2027-03-28"). */
+function openSwapRound(city, closes, meetDate) {
+  const t = tab_("Swap rounds", SWAP_ROUND_HEAD);
+  const id = `${city}-${String(closes).slice(0, 7)}`;
+  t.appendRow([id, city, Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd"), closes, meetDate || "", "Open", "", ""]);
+  console.log("Opened " + id);
+}
+/** Run from the editor: draws any round whose closing date has passed (the daily run does this too). */
+function drawSwapsNow() { drawSwaps_(); console.log("Draw done."); }
 
 /* ---------- Book insight (app) ----------
  * "About this book" on book pages: synopsis, first published, pages and subjects.
@@ -982,6 +1157,7 @@ ${step(3, `Type the 6-digit code we email you. You're in.`)}
 /** Sends any missed first emails, day-2 emails and due confirmations. */
 function sendConfirmations() {
   try { sendLeagueInvites_(); } catch (err) { console.error("League invites failed: " + err); }
+  try { drawSwaps_(); } catch (err) { console.error("BookSwap draw failed: " + err); }
   const sh = sheet_(), s = settings_();
   const n = sh.getLastRow() - 1;
   if (n < 1) return;
