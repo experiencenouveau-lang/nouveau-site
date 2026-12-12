@@ -17,6 +17,9 @@
  */
 const SHEET_ID = "14sl3RM8_wh5zhgX-a59aBCrfM9jKRlCBiFYwqqymN9w";
 const SITE = "https://experiencenouveau.com";
+/** The site this copy of the script serves. A test copy sets Script property SITE (e.g. its preview address) so
+ *  links that act on data (League review, badges) open pages that talk to this same script. */
+function site_() { try { return PropertiesService.getScriptProperties().getProperty("SITE") || SITE; } catch (e) { return SITE; } }
 const HEADER = "https://experiencenouveau.com/brand/v5/email-header.png";       // white logo on a navy band, baked into the image so dark modes cannot recolour it
 const BADGE_BAND = "https://experiencenouveau.com/brand/v5/email-badge-band.png";
 const ICON = "https://experiencenouveau.com/brand/v5/email-icon.png";        // V5 icon tile: navy, white books, orange newest book // same treatment for the top of the membership badge
@@ -963,7 +966,17 @@ function leagueSignup_(p) {
   const email = String(p.contact_email || "").trim().toLowerCase();
   if (!p.club || !p.country || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
   const { t, rows } = leagueRows_();
-  if (rows.some(r => String(r[1]).toLowerCase() === String(p.club).trim().toLowerCase())) return;
+  const dup = rows.find(r => String(r[1]).toLowerCase() === String(p.club).trim().toLowerCase());
+  if (dup) {                                                   // already signed up: tell the sender instead of going quiet
+    if (!underHourlyCap_()) return;
+    try {
+      MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${dup[1]} is already signed up`,
+        body: `Hi ${first_(String(p.contact_name || ""))},\n\nWe already have a League sign-up for ${dup[1]}${/^approved$/i.test(dup[LG.status - 1]) ? ", and it is approved. Your club's contact has the members' link" : ". We'll email the contact who signed up once it is reviewed"}. If that isn't you, reply to this email and we'll sort it out.${FOOT_TEXT}`,
+        htmlBody: shell_(`<p style="margin:0 0 14px">We already have a League sign-up for <b>${esc_(dup[1])}</b>${/^approved$/i.test(dup[LG.status - 1]) ? ", and it is approved. Your club's contact has the members' link." : ". We'll email the contact who signed up once it is reviewed."}</p>
+<p style="margin:0">If that isn't you, reply to this email and we'll sort it out.</p>`) });
+    } catch (err) { console.error("Duplicate League note failed: " + err); }
+    return;
+  }
   const token = token_();
   t.appendRow([new Date(), cell_(p.club, 80), cell_(p.country, 60), cell_(p.city, 60), cell_(p.members, 20), cell_(p.title, 80), 0,
     cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(p.format, 30), "Pending", "", token, "", ""]);
@@ -971,7 +984,7 @@ function leagueSignup_(p) {
   if (!underHourlyCap_()) return;
   try { sendLeagueReceived_(String(p.contact_name || ""), email, club); } catch (err) { console.error("League received email failed: " + err); }
   try {
-    const url = `${SITE}/league-review.html#t=${token}`;
+    const url = `${site_()}/league-review.html#t=${token}`;
     MailApp.sendEmail({
       to: Session.getEffectiveUser().getEmail(), subject: `League sign-up: ${club}`, name: "Nouveau",
       body: `${club} (${where}) signed up for the League. Members: ${p.members || "not given"}. Contact: ${p.contact_name || ""} <${email}>.\n\nReview and approve: ${url}`,
@@ -1466,7 +1479,7 @@ ${appBlock_(s, key)}`);
 
 function sendConfirmation_(name, email, s, isTest, key) {
   const first = first_(name), n = esc_(first);
-  const badgeUrl = `${SITE}/badge.html?name=${encodeURIComponent(first)}`;
+  const badgeUrl = `${site_()}/badge.html?name=${encodeURIComponent(first)}`;
   const chat = s["WhatsApp group link"];
   const html = shell_(`
 <h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Congratulations, <i>${n}</i>. Welcome to Nouveau.</h1>
@@ -1486,7 +1499,7 @@ ${appBlock_(s, key)}`);
 
 function sendPioneer_(name, email, s, isTest, key) {
   const first = first_(name), n = esc_(first);
-  const badgeUrl = `${SITE}/badge.html?name=${encodeURIComponent(first)}&type=pioneer`;
+  const badgeUrl = `${site_()}/badge.html?name=${encodeURIComponent(first)}&type=pioneer`;
   const html = shell_(`
 <h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome back, <i>${n}</i>.</h1>
 <p style="margin:0 0 16px">Thank you for being with us these past 5 years, even amidst our silence. We appreciate your patience.</p>
