@@ -1071,7 +1071,8 @@ function clubInfo_(code) {
   const { rows } = leagueRows_();
   const r = rows.find(x => x[LG.code - 1] === code && /^approved$/i.test(x[LG.status - 1]));
   if (!r) return { ok: false };
-  return { ok: true, club: { code, name: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, joined: joinedCounts_()[code] || 0 } };
+  const brand = clubsLive_() ? { tagline: r[LG.tagline - 1] || "", accent: /^#[0-9A-Fa-f]{6}$/.test(r[LG.accent - 1]) ? r[LG.accent - 1] : "", logo: r[LG.logo - 1] || "" } : {};
+  return { ok: true, club: Object.assign({ code, name: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, joined: joinedCounts_()[code] || 0 }, brand) };
 }
 
 /** A device joins a club (one club per device; joining another moves it). */
