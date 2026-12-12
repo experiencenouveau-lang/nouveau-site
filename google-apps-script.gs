@@ -278,10 +278,14 @@ function verifyCode_(email, code) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     const cache = CacheService.getScriptCache(), raw = cache.get("otp-" + email);
+    if (cache.get("otplock-" + email)) return { ok: false, reason: "locked" };
     if (!raw) return { ok: false, reason: "expired" };
     const o = JSON.parse(raw);
     if (o.c !== code) {
       o.n++;
+      const fk = "otpfail-" + email, fails = Number(cache.get(fk) || 0) + 1;   // wrong codes across all codes today
+      cache.put(fk, String(fails), 86400);
+      if (fails >= 10) { cache.put("otplock-" + email, "1", 86400); cache.remove("otp-" + email); return { ok: false, reason: "locked" }; }
       if (o.n >= 5) { cache.remove("otp-" + email); return { ok: false, reason: "expired" }; }
       cache.put("otp-" + email, JSON.stringify(o), 1800);
       return { ok: false, reason: "wrong" };
@@ -299,6 +303,8 @@ function sendLink_(email) {
   if (!s["App link"]) return;
   const cache = CacheService.getScriptCache();
   if (cache.get("link-" + email)) return;                      // one link email per address per 5 minutes
+  const dayKey = "linkday-" + Utilities.formatDate(new Date(), TZ, "yyyyMMdd") + "-" + email, today = Number(cache.get(dayKey) || 0);
+  if (today >= 6 || cache.get("otplock-" + email)) return;      // at most 6 a day per address; none while the address is locked
   const hourKey = "links-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
   const sent = Number(cache.get(hourKey) || 0);
   if (sent >= MAX_LINK_EMAILS_PER_HOUR || MailApp.getRemainingDailyQuota() < 10) return;
@@ -312,6 +318,7 @@ function sendLink_(email) {
   cache.put("otp-" + email, JSON.stringify({ c: code, k: key, n: 0 }), 1800);   // sign-in code, 30 minutes, 5 tries
   sendAppLink_(name, email, appLink_(s, key), false, code);
   cache.put("link-" + email, "1", 300);
+  cache.put(dayKey, String(today + 1), 90000);
   cache.put(hourKey, String(sent + 1), 3700);
 }
 
