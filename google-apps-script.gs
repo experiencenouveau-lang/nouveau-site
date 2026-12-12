@@ -90,10 +90,25 @@ function setupSettings() {
 
 /* ---------- web form ---------- */
 
+/** Cloudflare Turnstile check for the website forms. Off until the secret is saved in Project Settings > Script properties
+ *  as TURNSTILE_SECRET (never in this file or the sheet). If Cloudflare can't be reached, the form still works. */
+function humanOk_(p) {
+  const secret = PropertiesService.getScriptProperties().getProperty("TURNSTILE_SECRET");
+  if (!secret) return true;
+  const token = String(p["cf-turnstile-response"] || "");
+  if (!token) return false;
+  try {
+    const r = UrlFetchApp.fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "post", payload: { secret, response: token }, muteHttpExceptions: true });
+    return JSON.parse(r.getContentText()).success === true;
+  } catch (err) { console.error("Turnstile check failed: " + err); return true; }
+}
+
 function doPost(e) {
   const p = (e && e.parameter) || {};
   const ok = ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
   if (p.website) return ok;                                   // spam trap filled: a bot
+  const isForm = !(e && e.postData && /^text\/plain/.test(e.postData.type || ""));
+  if (isForm && !humanOk_(p)) return ok;                       // website forms only; the app's posts carry their own checks
   // The app posts JSON as text/plain (no CORS preflight): quiz scores and the King/Queen's book pick.
   if (e && e.postData && /^text\/plain/.test(e.postData.type || "")) {
     try { return json_(appPost_(JSON.parse(e.postData.contents || "{}"))); }

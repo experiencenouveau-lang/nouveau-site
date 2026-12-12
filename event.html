@@ -112,6 +112,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 </fieldset>
 <input type="hidden" name="source" value="">
 <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px">
+<div class="ts-slot"></div>
 <button type="submit" style="margin-top: 8px; font: inherit; font-weight: 500; font-size: 16px; padding: 15px; border-radius: 999px; border: none; background: #FFFFFF; color: #28326F; cursor: pointer">RSVP</button>
 <p style="margin: 2px 0 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">We use your name and email for this event only. See our <a href="privacy.html" style="color: #FFFFFF">privacy notice</a>.</p>
 <p id="r-status" role="status" aria-live="polite" style="margin: 4px 0 0; min-height: 22px; font-size: 15px; font-weight: 300; color: #FFFFFF"></p>
@@ -151,6 +152,15 @@ function done() {
   clearTimeout(timer); sending = false; btn.disabled = false; btn.textContent = "RSVP";
   statusEl.textContent = "You're on the list. Check your email for your ticket code (and your spam folder, just in case).";
   form.reset();
+}
+</script>
+<script>
+/* Cloudflare Turnstile (bot check). Off until the site key below is filled in; the script verifies with its own secret. */
+const TURNSTILE_SITE_KEY = "";
+if (TURNSTILE_SITE_KEY) {
+  document.querySelectorAll(".ts-slot").forEach((d) => { d.className = "cf-turnstile"; d.dataset.sitekey = TURNSTILE_SITE_KEY; d.dataset.theme = d.dataset.theme || "dark"; d.dataset.size = "flexible"; });
+  const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js"; s.async = true; document.head.appendChild(s);
+  document.querySelectorAll('iframe[name$="-target"]').forEach((f) => f.addEventListener("load", () => { if (window.turnstile) window.turnstile.reset(); }));
 }
 </script>
 </body>
