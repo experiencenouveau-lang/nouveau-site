@@ -100,6 +100,7 @@ function doPost(e) {
     catch (err) { console.error("App post failed: " + err); return json_({ ok: false }); }
   }
   if (p.action === "league") { try { leagueSignup_(p); } catch (err) { console.error("League sign-up failed: " + err); } return ok; }
+  if (p.action === "rsvp") { try { rsvp_(p); } catch (err) { console.error("RSVP failed: " + err); } return ok; }
   const rec = {
     date: new Date(),
     name: String(p.name || "").trim().slice(0, 100),
@@ -199,6 +200,7 @@ function doGet(e) {
     if (p.action === "reviews") return json_(reviews_(String(p.book || ""), p.test === "1", String(p.device || "")));
     if (p.action === "insight") return json_(insight_(String(p.book || "")));
     if (p.action === "swaps") return json_(swaps_(String(p.key || "")));
+    if (p.action === "event") return json_(eventPublic_());
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -388,6 +390,11 @@ function memberByKey_(key) {
 
 function appPost_(d) {
   if (d.type === "syncget") return syncGet_(d);
+  if (d.type === "summary") return summary_(d);
+  if (d.type === "checkin" || d.type === "stats") {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { return d.type === "checkin" ? checkin_(d) : saveStats_(d); } finally { lock.releaseLock(); }
+  }
   if (d.type === "swapjoin" || d.type === "swapleave" || d.type === "swapmark") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return d.type === "swapjoin" ? swapJoin_(d) : d.type === "swapleave" ? swapLeave_(d) : swapMark_(d); }
@@ -1472,4 +1479,143 @@ ${appBlock_(s, key)}`);
     to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Welcome back, ${first}. Thank you for waiting with us.`, htmlBody: html,
     body: `Welcome back, ${first}.\n\nThank you for being with us these past 5 years, even amidst our silence. We appreciate your patience. Let's unravel this next phase together.\n\nYour pioneer badge: ${badgeUrl}\n\nAs a pioneer, your membership is free for life.\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\nClubhouse: ${s["Clubhouse link"]}${appText_(s, key)}${FOOT_TEXT}`
   });
+}
+
+/* ---------- Events: RSVPs, door check-in, anonymous reading stats and owner counts ----------
+ * Settings keys: "Event name", "Event date" (e.g. Sat 30 Jan), "Event time", "Event rooms" (e.g. Abuja, Lagos),
+ * "Event venues" (e.g. Abuja: venue TBA | Lagos: venue TBA), "RSVP open" (Yes/No), "Check-in code" (door volunteers),
+ * "Stats code" (owner counts). RSVPs land in the "RSVPs" tab; each guest gets a 6-character ticket code by email.
+ * The door page (checkin.html) lists names and rooms only, never emails.
+ */
+const RSVP_HEAD = ["Time", "Event", "Name", "Email", "Room", "Member", "Ticket", "Status", "Checked in", "Source"];
+const STATS_HEAD = ["Week", "Reader", "Active", "Book", "Progress", "Quizzes", "In a club", "Updated"];
+function eventInfo_() {
+  const s = settings_(), name = String(s["Event name"] || "").trim();
+  if (!name) return null;
+  const rooms = String(s["Event rooms"] || "").split(",").map(x => x.trim()).filter(String);
+  const venues = {}; String(s["Event venues"] || "").split("|").forEach(v => { const m = v.split(":"); if (m[1]) venues[m[0].trim()] = m.slice(1).join(":").trim(); });
+  return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name, date: s["Event date"] || "", time: s["Event time"] || "",
+    rooms: rooms.length ? rooms : ["Abuja"], venues, open: /^yes$/i.test(String(s["RSVP open"] || "")) };
+}
+function rsvpRows_() { const t = tab_("RSVPs", RSVP_HEAD); return { t, rows: rows_(t, RSVP_HEAD.length) }; }
+function ticket_(taken) {
+  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  for (;;) { const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid()); let c = ""; for (let i = 0; i < 6; i++) c += A[(b[i] + 256) % A.length]; if (taken.indexOf(c) < 0) return c; }
+}
+
+/** Public event card for the event page: details and how many are going (a count, never names). */
+function eventPublic_() {
+  const e = eventInfo_();
+  if (!e) return { ok: true, event: null };
+  const { rows } = rsvpRows_(), going = {};
+  rows.filter(r => r[1] === e.id && !/^cancelled$/i.test(r[7])).forEach(r => going[r[4]] = (going[r[4]] || 0) + 1);
+  return { ok: true, event: Object.assign(e, { going }) };
+}
+
+/** RSVP from the event page (form post). One RSVP per email per event; repeating it resends the ticket. */
+function rsvp_(p) {
+  const e = eventInfo_();
+  const email = String(p.email || "").trim().toLowerCase(), name = cell_(String(p.name || "").trim(), 60);
+  if (!e || !e.open || !name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+  const room = e.rooms.indexOf(String(p.room || "")) >= 0 ? String(p.room) : e.rooms[0];
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  let tk, existed = false;
+  try {
+    const { t, rows } = rsvpRows_();
+    const i = rows.findIndex(r => r[1] === e.id && String(r[3]).toLowerCase() === email);
+    if (i >= 0) { existed = true; tk = rows[i][6]; t.getRange(i + 2, 3, 1, 3).setValues([[name, email, room]]); t.getRange(i + 2, 8).setValue("Going"); }
+    else {
+      const sh = sheet_(), n = sh.getLastRow() - 1;
+      const member = n > 0 && sh.getRange(2, 3, n, 1).getValues().some(r => String(r[0]).trim().toLowerCase() === email) ? "Yes" : "No";
+      tk = ticket_(rows.map(r => r[6]));
+      t.appendRow([new Date(), e.id, name, email, room, member, tk, "Going", "", cell_(p.source, 200)]);
+    }
+  } finally { lock.releaseLock(); }
+  if (!underHourlyCap_()) return;
+  try { sendRsvp_(name, email, e, room, tk, existed); } catch (err) { console.error("RSVP email failed: " + err); }
+}
+function sendRsvp_(name, email, e, room, tk, again) {
+  const when = [e.date, e.time].filter(String).join(", "), venue = e.venues[room] || "Venue to be announced";
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${again ? "Your ticket again: " : "You're in: "}${e.name}`,
+    body: `Hi ${first_(name)},\n\nYou're on the list for ${e.name}${when ? " (" + when + ")" : ""}, ${room} room.\nVenue: ${venue}\n\nYour ticket code: ${tk}\nShow it (or just your name) at the door.\n\nCan't make it? Reply to this email and we'll free your seat.${FOOT_TEXT}`,
+    htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">You're on the list</p>
+<p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
+<p style="margin:0 0 14px"><b>${esc_(e.name)}</b>${when ? `<br>${esc_(when)}` : ""}<br>${esc_(room)} room &middot; ${esc_(venue)}</p>
+<p style="margin:0 0 8px">Your ticket code</p>
+<p class="nv-panel" style="margin:0 0 20px;padding:16px 18px;border-radius:10px;background:#EEF0F8;color:${NAVY};font-size:28px;letter-spacing:6px"><b>${esc_(tk)}</b></p>
+<p style="margin:0 0 14px">Show it, or just give your name, at the door.</p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Can't make it? Reply to this email and we'll free your seat for someone else.</p>`) });
+}
+
+/** Codes must be 8+ characters (use a random one) and wrong tries are limited to 200 an hour: guessing is hopeless,
+ *  and one person can't lock the door volunteers out by typing junk a few times. */
+function codeOk_(given, setting) {
+  const want = String(settings_()[setting] || "").trim(), cache = CacheService.getScriptCache(), k = "bad-" + setting + "-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
+  const bad = Number(cache.get(k) || 0);
+  if (want.length < 8 || bad >= 200) return false;
+  if (String(given || "").trim() === want) return true;
+  cache.put(k, String(bad + 1), 3700);
+  return false;
+}
+
+/** Door check-in (checkin.html). op: list | in | undo | walkin. Names and rooms only. */
+function checkin_(d) {
+  if (!codeOk_(d.code, "Check-in code")) return { ok: false, reason: "code" };
+  const e = eventInfo_();
+  if (!e) return { ok: false, reason: "no event" };
+  const { t, rows } = rsvpRows_();
+  const find = () => rows.findIndex(r => r[1] === e.id && (r[6] === String(d.ticket || "").toUpperCase()));
+  if (d.op === "in" || d.op === "undo") {
+    const i = find();
+    if (i < 0) return { ok: false, reason: "ticket" };
+    t.getRange(i + 2, 9).setValue(d.op === "in" ? new Date() : "");
+  } else if (d.op === "walkin") {
+    const name = cell_(String(d.name || "").trim(), 60);
+    if (!name) return { ok: false, reason: "name" };
+    const room = e.rooms.indexOf(String(d.room || "")) >= 0 ? String(d.room) : e.rooms[0];
+    t.appendRow([new Date(), e.id, name, "", room, "No", ticket_(rows.map(r => r[6])), "Going", new Date(), "Walk-in"]);
+  }
+  const list = rows_(t, RSVP_HEAD.length).filter(r => r[1] === e.id && !/^cancelled$/i.test(r[7]))
+    .map(r => ({ name: String(r[2]), room: String(r[4]), ticket: String(r[6]), member: r[5] === "Yes", walkin: r[9] === "Walk-in", in: !!r[8] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { ok: true, event: { name: e.name, date: e.date, rooms: e.rooms }, list };
+}
+
+/** Anonymous reading stats from members who opted in: one row per reader id per week (no names, no titles beyond Nouveau's book). */
+function saveStats_(d) {
+  const reader = String(d.reader || ""), week = String(d.week || "");
+  if (!/^[a-f0-9]{32}$/.test(reader) || !/^\d{4}-W\d{2}$/.test(week)) return { ok: false };
+  const progress = [0, 25, 50, 75, 100].indexOf(Number(d.progress)) >= 0 ? Number(d.progress) : 0;
+  const rec = [week, reader, d.active ? 1 : 0, cell_(String(d.book || "").slice(0, 60), 60), progress, Math.max(0, Math.min(50, Math.floor(Number(d.quizzes) || 0))), d.club ? 1 : 0, new Date()];
+  const t = tab_("Stats", STATS_HEAD), rows = rows_(t, 2);
+  const i = rows.findIndex(r => r[0] === week && r[1] === reader);
+  if (i < 0) t.appendRow(rec); else t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
+  return { ok: true };
+}
+
+/** Owner counts for the media kit (Stats code required). Counts and averages only. */
+function summary_(d) {
+  if (!codeOk_(d.code, "Stats code")) return { ok: false, reason: "code" };
+  const s = settings_(), sh = sheet_(), n = sh.getLastRow() - 1, now = Date.now();
+  const sign = n > 0 ? sh.getRange(2, 1, n, 6).getValues() : [];
+  const byCity = {}; sign.forEach(r => { const c = String(r[3] || "Other").trim() || "Other"; byCity[c] = (byCity[c] || 0) + 1; });
+  const out = { ok: true, at: new Date().toISOString(),
+    members: { total: sign.length, pioneers: sign.filter(r => r[4] === "Yes").length, last30: sign.filter(r => r[0] instanceof Date && now - r[0].getTime() < 30 * 864e5).length, byCity } };
+  const book = s["Book title"], sc = book_().getSheetByName("Scores");
+  const firsts = {}; if (sc) rows_(sc, SCORE_HEAD.length).filter(r => r[4] === book).forEach(r => { firsts[r[1]] = true; });
+  out.quiz = { book, players: Object.keys(firsts).length };
+  const rv = book_().getSheetByName("Reviews"), rvs = rv ? rows_(rv, 11).filter(r => /^shown$/i.test(r[10])) : [];
+  out.reviews = { count: rvs.length, avg: rvs.length ? Math.round(rvs.reduce((a, r) => a + Number(r[4] || 0), 0) / rvs.length * 10) / 10 : 0 };
+  const st = book_().getSheetByName("Stats"), weeks = {};
+  if (st) rows_(st, STATS_HEAD.length).forEach(r => { const w = weeks[r[0]] || (weeks[r[0]] = { readers: 0, active: 0, finished: 0, quizzes: 0 }); w.readers++; w.active += Number(r[2]) || 0; w.finished += Number(r[4]) === 100 ? 1 : 0; w.quizzes += Number(r[5]) || 0; });
+  out.reading = Object.keys(weeks).sort().slice(-8).map(k => Object.assign({ week: k }, weeks[k]));
+  const e = eventInfo_();
+  if (e) {
+    const rows = rsvpRows_().rows.filter(r => r[1] === e.id && !/^cancelled$/i.test(r[7])), rooms = {};
+    rows.forEach(r => { const x = rooms[r[4]] || (rooms[r[4]] = { rsvps: 0, checkedIn: 0, walkIns: 0, members: 0 }); if (r[9] !== "Walk-in") x.rsvps++; else x.walkIns++; if (r[8]) x.checkedIn++; if (r[5] === "Yes") x.members++; });
+    out.event = { name: e.name, date: e.date, rooms };
+  }
+  const lc = book_().getSheetByName("League clubs");
+  out.clubs = lc && lc.getLastRow() > 1 ? lc.getRange(2, 12, lc.getLastRow() - 1, 1).getValues().filter(r => /^approved$/i.test(r[0])).length : 0;
+  return out;
 }
