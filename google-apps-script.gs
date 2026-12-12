@@ -32,7 +32,7 @@ const MAX_LINK_EMAILS_PER_HOUR = 20;  // app-link emails requested from the app
 const DEFAULTS = {
   "Book title": "The Secret Lives of Baba Segi's Wives",
   "Book author": "Lola Shoneyin",
-  "WhatsApp group link": "https://chat.whatsapp.com/EkSzyygTilN44peoa7NR4L",
+  "WhatsApp group link": "",                                     // lives only in the Settings tab (the repository is public)
   "Clubhouse link": "https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP"
 };
 const DEFAULT_SESSIONS = [
@@ -1299,24 +1299,8 @@ function testOutreach() {
   sendOutreachEmail_(me, "[TEST] Sample Book Club", true);
 }
 
-// [Club, City, Country, Email, Status, Notes]
-const OUTREACH_BATCH_ = [
-  ["Abuja Literary Society Book Club", "Abuja", "Nigeria", "[removed]", "", "Instagram @AbujaLitSociety"],
-  ["Creative Writers' Club Kongo", "Zaria", "Nigeria", "[removed]", "", ""],
-  ["Unilag Book Club", "Lagos", "Nigeria", "[removed]", "", ""],
-  ["Kgosigadi Book Club", "Ekurhuleni", "South Africa", "[removed]", "", ""],
-  ["Bookamoso Book Club", "Johannesburg", "South Africa", "[removed]", "", ""],
-  ["Bafatibebumbene Book Club", "Johannesburg", "South Africa", "[removed]", "", "Membership was closed in 2020"],
-  ["Overbooked", "Johannesburg", "South Africa", "[removed]", "", ""],
-  ["iThala Book Club", "Cape Town", "South Africa", "[removed]", "", ""],
-  ["Cosi-Cosi Book Club", "Online", "South Africa", "[removed]", "", "Almal Foundation"],
-  ["Woolwich Library African Caribbean Reading Group", "London", "UK", "[removed]", "", "Library group contact"],
-  ["Book Club of Instagram", "Online", "Online", "[removed]", "", ""],
-  ["The Book Club Community", "Online", "Online", "[removed]", "", "Email listed for collaborations"],
-  ["One More Page Book Club", "Online", "Online", "[removed]", "", ""],
-  ["Book Bound Society", "Online", "Online", "[removed]", "", ""],
-  ["Madras Book Club", "Chennai", "India", "[removed]", "", ""],
-];
+// New clubs go straight into the sheet's "Outreach" tab. Contact details never go in this file: the repository is public.
+const OUTREACH_BATCH_ = [];
 
 /* ---------- tests (send to this account only) ---------- */
 
