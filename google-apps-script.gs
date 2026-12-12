@@ -1885,7 +1885,7 @@ function eventInfo_() {
   const s = settings_(), name = String(s["Event name"] || "").trim();
   if (!name) return null;
   const rawDate = settingRaw_("Event date");                    // Sheets turns "30 Jan 2027" into a date: show it with its true weekday
-  if (rawDate instanceof Date) s["Event date"] = Utilities.formatDate(rawDate, TZ, "EEE d MMM yyyy");
+  if (rawDate instanceof Date) s["Event date"] = Utilities.formatDate(rawDate, book_().getSpreadsheetTimeZone(), "EEE d MMM yyyy");   // in the sheet's own time zone
   const rooms = String(s["Event rooms"] || "").split(",").map(x => x.trim()).filter(String);
   const venues = {}; String(s["Event venues"] || "").split("|").forEach(v => { const m = v.split(":"); if (m[1]) venues[m[0].trim()] = m.slice(1).join(":").trim(); });
   return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name, date: s["Event date"] || "", time: s["Event time"] || "",
