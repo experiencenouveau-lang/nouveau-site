@@ -58,6 +58,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 </style>
 </head>
 <body>
+<div id="PREVIEW-BANNER" style="position:sticky;top:0;z-index:99;background:#E07A2E;color:#fff;font:500 14px Outfit,system-ui,sans-serif;text-align:center;padding:8px">Preview for testing. Not the live site; uses a test sheet.</div>
 <div style="background: #FFFFFF; color: #28326F; font-family: Outfit, system-ui, sans-serif; min-height: 100vh">
 
 <header class="m-header" style="max-width: 1200px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
@@ -90,7 +91,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 <p style="margin: 20px 0 0; max-width: 420px; font-size: 17px; font-weight: 300; line-height: 1.65; color: #D4D8EC">Tell us about your book club. We review every sign-up and reply by email. Approved clubs appear in the League table, and your members get their own link to the Nouveau app.</p>
 </div>
 <iframe name="league-target" title="League sign-up submission" tabindex="-1" aria-hidden="true" style="display: none"></iframe>
-<form id="league" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="league-target" style="flex: 1 1 380px; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<form id="league" action="https://script.google.com/macros/s/AKfycbyHqyNiN8V2MnDRMbAQAFdnoxeKtlfJMYnVF7j6ifou-Q0Bd7Isu1qQGAOSqIKAFzFpPA/exec" method="POST" target="league-target" style="flex: 1 1 380px; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
 <input type="hidden" name="action" value="league">
 <label for="club" style="font-size: 14px">Club name</label>
 <input id="club" name="club" type="text" required maxlength="80" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
@@ -152,7 +153,7 @@ frame.addEventListener("load", () => {
 </script>
 <script>
 /* Cloudflare Turnstile (bot check). Off until the site key below is filled in; the script verifies with its own secret. */
-const TURNSTILE_SITE_KEY = "";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGsBKIHMsl8gHH6l";
 if (TURNSTILE_SITE_KEY) {
   document.querySelectorAll(".ts-slot").forEach((d) => { d.className = "cf-turnstile"; d.dataset.sitekey = TURNSTILE_SITE_KEY; d.dataset.theme = d.dataset.theme || "dark"; d.dataset.size = "flexible"; });
   const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js"; s.async = true; document.head.appendChild(s);
