@@ -17,9 +17,9 @@
  */
 const SHEET_ID = "14sl3RM8_wh5zhgX-a59aBCrfM9jKRlCBiFYwqqymN9w";
 const SITE = "https://experiencenouveau.com";
-const HEADER = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-header.png";       // white logo on a navy band, baked into the image so dark modes cannot recolour it
-const BADGE_BAND = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-badge-band.png";
-const ICON = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-icon.png";        // V5 icon tile: navy, white books, orange newest book // same treatment for the top of the membership badge
+const HEADER = "https://experiencenouveau.com/brand/v5/email-header.png";       // white logo on a navy band, baked into the image so dark modes cannot recolour it
+const BADGE_BAND = "https://experiencenouveau.com/brand/v5/email-badge-band.png";
+const ICON = "https://experiencenouveau.com/brand/v5/email-icon.png";        // V5 icon tile: navy, white books, orange newest book // same treatment for the top of the membership badge
 const TZ = "Africa/Lagos";
 const DAYS_TO_CONFIRM = 3;
 const MAX_EMAILS_PER_HOUR = 30;       // sign-ups beyond this still get saved; their emails go out in the daily run
@@ -1254,7 +1254,7 @@ function installTrigger() {
 const OUTREACH_HEAD = ["Added", "Club", "City", "Country", "Email", "Status", "Sent on", "Follow-up on", "Notes"];
 const OR = { club: 2, city: 3, country: 4, email: 5, status: 6, sent: 7, follow: 8, notes: 9 };
 const OUTREACH_PER_DAY = 12;
-const OUTREACH_PDF = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@aa8be83fa34748051ad02d07edd90063dc361864/brand/league/nouveau-league-one-pager.pdf";
+const OUTREACH_PDF = "https://experiencenouveau.com/brand/league/nouveau-league-one-pager.pdf";
 
 function setupOutreach() {
   const t = tab_("Outreach", OUTREACH_HEAD);
