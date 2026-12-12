@@ -308,7 +308,7 @@ function verifyCode_(email, code) {
       cache.put("otp-" + email, JSON.stringify(o), 1800);
       return { ok: false, reason: "wrong" };
     }
-    cache.remove("otp-" + email);
+    cache.removeAll(["otp-" + email, "link-" + email]);          // used once; a new device can ask for its own code straight away (daily cap still applies)
     return Object.assign(profile_(o.k), { key: o.k });
   } finally { lock.releaseLock(); }
 }
@@ -1086,7 +1086,7 @@ function clubLeave_(d) {
 
 /* League emails to the club's contact */
 function sendLeagueReceived_(name, email, club) {
-  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `We've received ${club}'s League sign-up`,
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `We've received the League sign-up for ${club}`,
     body: `Hi ${first_(name)},\n\nThank you for signing up ${club} for the Nouveau League. We review every club and will email you shortly. Once approved, you'll get a link for your members to use the Nouveau app.${FOOT_TEXT}`,
     htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">Sign-up received</p>
 <p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
