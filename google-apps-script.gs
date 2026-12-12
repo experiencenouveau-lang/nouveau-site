@@ -810,7 +810,12 @@ function insight_(key) {
 function saveInsight_(d) {
   const key = bookKey_(d.title, d.author);
   if (!key) return { ok: false };
-  const clean = (s, n) => String(s || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+  if (!memberByKey_(String(d.key || ""))) return insight_(key);            // only linked members' apps fill the shared cache; guests keep their own copy
+  const cache = CacheService.getScriptCache(), ik = "ins-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH") + "-" + hash_(d.key);
+  const ni = Number(cache.get(ik) || 0);
+  if (ni >= 20) return insight_(key);
+  cache.put(ik, String(ni + 1), 3700);
+  const clean = (s, n) => noLinks_(String(s || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, n);
   const synopsis = clean(d.synopsis, 1500), subjects = (Array.isArray(d.subjects) ? d.subjects : []).map(s => clean(s, 40)).filter(String).slice(0, 6).join("; ");
   const year = clean(d.year, 4).replace(/\D/g, ""), pages = Math.min(5000, Math.max(0, Math.round(Number(d.pages) || 0)));
   if (!synopsis && !pages && !subjects) return { ok: false };
@@ -833,7 +838,10 @@ function saveInsight_(d) {
  * Reviews from the testing copy are saved with Status "Test" and only the testing copy shows them.
  */
 const REVIEW_HEAD = ["Time", "Book", "Title", "Author", "Rating", "Review", "Name", "From", "Device", "Member", "Status"];
-const MAX_REVIEWS_PER_HOUR = 60;
+const MAX_REVIEWS_PER_HOUR = 300;                              // across everyone (a backstop); each member also has their own limit
+const MAX_REVIEWS_PER_MEMBER_HOUR = 10;
+/** Removes links, email addresses and phone numbers from text members post (scam and spam protection). */
+function noLinks_(s) { return String(s || "").replace(/\b(?:https?:\/\/|www\.)\S+/gi, "").replace(/\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b/gi, "").replace(/\b[\w-]+\.(?:com|net|org|ng|io|co|xyz|link|ly|me|app|info|biz)(?:\/\S*)?\b/gi, "").replace(/\+?\d[\d\s().-]{7,}\d/g, "").replace(/\s{2,}/g, " ").trim(); }
 
 function bookKey_(title, author) {
   const norm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -858,17 +866,20 @@ function reviews_(key, test, device) {
 function saveReview_(d) {
   const key = bookKey_(d.title, d.author), device = String(d.device || ""), rating = Math.round(Number(d.rating));
   if (!key || !/^[a-f0-9]{32}$/.test(device) || !(rating >= 0 && rating <= 5)) return { ok: false };
-  const cache = CacheService.getScriptCache(), ck = "rv-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
-  const n = Number(cache.get(ck) || 0);
-  if (n >= MAX_REVIEWS_PER_HOUR) return { ok: false, reason: "busy" };
-  cache.put(ck, String(n + 1), 3700);
+  const memberKey = String(d.key || ""), isMember = !!memberByKey_(memberKey);
+  if (!isMember && !d.test) return { ok: false, reason: "members only" };     // live reviews come from linked members; the testing copy posts Test rows
+  const cache = CacheService.getScriptCache(), hour = Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
+  const ck = "rv-" + hour, mk = "rvm-" + hour + "-" + hash_(memberKey || device);
+  const n = Number(cache.get(ck) || 0), nm = Number(cache.get(mk) || 0);
+  if (n >= MAX_REVIEWS_PER_HOUR || nm >= MAX_REVIEWS_PER_MEMBER_HOUR) return { ok: false, reason: "busy" };
+  cache.put(ck, String(n + 1), 3700); cache.put(mk, String(nm + 1), 3700);
   const t = tab_("Reviews", REVIEW_HEAD);
   const rows = rows_(t, REVIEW_HEAD.length);
   const i = rows.findIndex(r => r[1] === key && r[8] === device);
   if (rating === 0) { if (i >= 0) t.deleteRow(i + 2); return reviews_(key, !!d.test, device); }
-  const member = memberByKey_(String(d.key || "")) ? "Yes" : "";
+  const member = isMember ? "Yes" : "";
   const status = i >= 0 && /^hidden$/i.test(rows[i][10]) ? "Hidden" : d.test ? "Test" : "Shown";
-  const rec = [new Date(), key, cell_(d.title, 120), cell_(d.author, 80), rating, cell_(String(d.text || "").replace(/\s+/g, " "), 280),
+  const rec = [new Date(), key, cell_(d.title, 120), cell_(d.author, 80), rating, cell_(noLinks_(String(d.text || "").replace(/\s+/g, " ")), 280),
     cell_(d.name, 40), cell_(d.from, 60), device, member, status];
   if (i >= 0) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]); else t.appendRow(rec);
   return reviews_(key, !!d.test, device);
