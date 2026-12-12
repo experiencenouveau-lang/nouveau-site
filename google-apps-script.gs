@@ -416,22 +416,26 @@ function appPost_(d) {
   }
   const m = memberByKey_(String(d.key || ""));
   if (!m) return { ok: false, reason: "unknown member" };
+  if (d.type === "score") return saveScore_(d, m);              // no script lock: many members finish a quiz at once (trivia nights)
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    if (d.type === "score") return saveScore_(d, m);
     if (d.type === "pick") return savePick_(d, m);
   } finally { lock.releaseLock(); }
   return { ok: false };
 }
 
-/** First attempt only: a second score for the same member, book and set is ignored. */
+/** Saves a quiz score without the script lock, so a room full of members can submit at once.
+ *  appendRow is atomic in Sheets; first attempts are enforced when scores are read (leaderboard_ keeps the
+ *  earliest row per member, book and set), and a short cache check skips most repeat sends. */
 function saveScore_(d, m) {
-  const t = tab_("Scores", SCORE_HEAD);
   const book = cell_(d.book, 120), set = cell_(d.set, 60);
-  const seen = rows_(t, SCORE_HEAD.length).some(r => r[1] === d.key && r[4] === book && r[5] === set);
-  if (seen) return { ok: true, counted: false };
-  const score = Math.max(0, Math.min(Number(d.total) || 0, Number(d.score) || 0));
-  t.appendRow([new Date(), d.key, cell_(d.name || m.name, 40), cell_(m.city, 60), book, set, score, Number(d.total) || 0]);
+  const total = Math.max(1, Math.min(50, Math.floor(Number(d.total) || 0)));
+  const score = Math.max(0, Math.min(total, Math.floor(Number(d.score) || 0)));
+  if (!book || !set) return { ok: false };
+  const cache = CacheService.getScriptCache(), ck = "sc-" + hash_(d.key + "|" + book + "|" + set);
+  if (cache.get(ck)) return { ok: true, counted: false };
+  tab_("Scores", SCORE_HEAD).appendRow([new Date(), d.key, cell_(d.name || m.name, 40), cell_(m.city, 60), book, set, score, total]);
+  cache.put(ck, "1", 21600);
   return { ok: true, counted: true };
 }
 
@@ -464,7 +468,12 @@ function leaderboard_(book) {
   const s = settings_();
   const t = book_().getSheetByName("Scores");
   const by = {};
+  const firsts = {};                                            // earliest row per member and set: only first attempts count
   if (t) rows_(t, SCORE_HEAD.length).filter(r => r[4] === book).forEach(r => {
+    const f = r[1] + "|" + r[5], at = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]);
+    if (!firsts[f] || at < firsts[f].at) firsts[f] = { at, r };
+  });
+  Object.keys(firsts).map(f => firsts[f].r).forEach(r => {
     const k = r[1], at = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]);
     const x = by[k] || (by[k] = { name: r[2], city: r[3], score: 0, total: 0, sets: 0, at: 0 });
     x.name = r[2] || x.name; x.score += Number(r[6]) || 0; x.total += Number(r[7]) || 0; x.sets++; x.at = Math.max(x.at, at);
