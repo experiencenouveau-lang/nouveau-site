@@ -379,6 +379,7 @@ const LEAGUE_HEAD = ["Time", "Club", "Country", "City", "Members", "Current titl
 const LG = { club: 2, country: 3, city: 4, members: 5, title: 6, points: 7, contact: 8, email: 9, social: 10, format: 11, status: 12, code: 13, token: 14, invited: 15, decided: 16,
   host: 17, tagline: 18, accent: 19, logo: 20, bookTitle: 21, bookAuthor: 22, bookCover: 23, bookStarts: 24, bookEnds: 25, visible: 26, updated: 27, bookId: 28, clubFormat: 29 };
 const CLUB_MEMBER_HEAD = ["Joined", "Club code", "Club", "Device", "Name"];
+const JOINS_PER_DAY = 20;            // new members per club per day
 
 function tab_(name, head) {
   const b = book_();
@@ -1100,7 +1101,10 @@ function clubJoin_(d) {
   const t = tab_("Club members", CLUB_MEMBER_HEAD);
   const rows = rows_(t, CLUB_MEMBER_HEAD.length);
   const i = rows.findIndex(r => r[3] === device);
-  const rec = [new Date(), info.club.code, cell_(info.club.name, 80), device, cell_(d.name, 40)];
+  const same = i >= 0 && rows[i][1] === info.club.code;
+  if (!same && clubsLive_() && rows.filter(r => r[1] === info.club.code && within_(r[0], 1)).length >= JOINS_PER_DAY)
+    return { ok: false, reason: "busy" };                                      // many new devices at once: likely padding the League
+  const rec = [same ? rows[i][0] : new Date(), info.club.code, cell_(info.club.name, 80), device, cell_(d.name, 40)];
   if (i < 0) t.appendRow(rec);
   else if (rows[i][1] !== info.club.code || rows[i][4] !== rec[4]) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
   return clubInfo_(info.club.code);
@@ -1264,7 +1268,7 @@ function clubShelf_(code, member) {
     finished: cur.reduce((a, r) => a + (Number(r[7]) || 0), 0), month };
   const shelf = !member ? [] : rows.sort((a, b) => (b[9] instanceof Date ? b[9].getTime() : 0) - (a[9] instanceof Date ? a[9].getTime() : 0))
     .map(r => ({ id: hash_(r[1]), name: r[2] || "Member", title: r[3] || "", author: r[4] || "", progress: Number(r[5]) || 0,
-      minutes: r[8] === month ? Math.round(Number(r[6]) || 0) : 0, finished: r[8] === month ? Number(r[7]) || 0 : 0 }));
+      active: r[8] === month && (Number(r[6]) > 0 || Number(r[7]) > 0) }));      // minutes stay private: totals only
   return { shelf, totals };
 }
 
@@ -1362,7 +1366,10 @@ function openTable_() {
   const cache = CacheService.getScriptCache(), hit = cache.get("opentable");
   if (hit) return JSON.parse(hit);
   const { rows } = leagueRows_(), stat = {};
-  const add = (code, k, n) => { const s = stat[code] || (stat[code] = { readers: {}, quizzes: 0, events: 0 }); if (k === "r") s.readers[n] = 1; else s[k] += n; };
+  const settled = {};                                                // devices that joined more than 24 hours ago
+  const cm = book_().getSheetByName("Club members");
+  if (cm) rows_(cm, CLUB_MEMBER_HEAD.length).forEach(r => { const t = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]); if (t && Date.now() - t > 864e5) settled[r[3]] = 1; });
+  const add = (code, k, n) => { if (k === "r" && !settled[n]) return; const s = stat[code] || (stat[code] = { readers: {}, quizzes: 0, events: 0 }); if (k === "r") s.readers[n] = 1; else s[k] += n; };
   const p = book_().getSheetByName("Club progress");
   if (p) rows_(p, CLUB_PROGRESS_HEAD.length).forEach(r => { if (within_(r[5], OPEN_DAYS)) add(r[0], "r", r[1]); });
   const sh = book_().getSheetByName("Club shelf");
