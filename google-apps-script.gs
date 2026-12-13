@@ -1060,6 +1060,9 @@ function approveRow_(t, row, taken, s) {
   let code = String(t.getRange(row, LG.code).getValue());
   if (!code) { code = clubCode_(taken); t.getRange(row, LG.code).setValue(code); taken.push(code); }
   const host = clubsLive_() ? hostCodeFor_(t, row) : "";           // host tools only once clubs are live
+  // A club that said it reads its own books on the sign-up form starts in that format (the host can change it).
+  if (!t.getRange(row, LG.clubFormat).getValue() && /Reads: own books/.test(String(t.getRange(row, LG.format).getValue())))
+    t.getRange(row, LG.clubFormat).setValue("Own books");
   if (t.getRange(row, LG.invited).getValue() || !s["App link"]) return;
   const v = t.getRange(row, 1, 1, LEAGUE_HEAD.length).getDisplayValues()[0];
   sendLeagueInvite_(v[LG.contact - 1], v[LG.email - 1], v[LG.club - 1], clubLink_(s, code), host, s);
