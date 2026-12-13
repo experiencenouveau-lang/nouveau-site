@@ -50,6 +50,9 @@ a{color:#28326F}a:hover{color:#1A2150}
   .m-dates dd { margin: 0 !important; font-size: 16px !important; text-align: right; }
   .m-dates dd br { display: none; }
   .m-dates dd span { margin-left: 6px; }
+  .m-dates > div { flex-wrap: wrap; }
+  .m-dates dt { flex: 0 0 auto; white-space: nowrap; }
+  .m-dates dd .s-details { display: block; margin: 4px 0 0; }
   .m-chapters { font-size: 20px !important; }
   .m-chapters li { flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; padding: 16px 0 !important; }
   .m-stripe { display: none !important; }
@@ -98,13 +101,14 @@ a{color:#28326F}a:hover{color:#1A2150}
 <h2 class="m-h2" style="margin: 0; font-weight: 300; font-size: 48px; line-height: 1.1">The Secret Lives of Baba Segi's Wives</h2>
 <p style="margin: 12px 0 0; font-size: 18px; font-weight: 300; color: #4A4F68">by Lola Shoneyin</p>
 <p style="margin: 28px 0 0; max-width: 520px; font-size: 17px; font-weight: 300; line-height: 1.7; color: #4A4F68">Four wives, one husband and a household full of secrets. Read it, watch the film adaptation, then come and talk about both. Reading something else? Bring it. Any book is welcome at any meeting.</p>
-<dl class="m-dates" style="margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 600px">
-<div><dt style="font-size: 13px; color: #5A6190">Silent reading</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sun 13 Dec<br><span style="font-size: 15px; font-weight: 300; color: #4A4F68">8:45 PM WAT</span></dd></div>
-<div><dt style="font-size: 13px; color: #5A6190">Read-aloud</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sun 20 Dec</dd></div>
-<div><dt style="font-size: 13px; color: #5A6190">First meet</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sat 26 Dec</dd></div>
+<dl id="sessions" class="m-dates" style="margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 600px">
+<div data-date="2026-12-13" data-time="8:45 PM WAT"><dt style="font-size: 13px; color: #5A6190">Silent reading</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sun 13 Dec<br><span style="font-size: 15px; font-weight: 300; color: #4A4F68">8:45 PM WAT</span></dd></div>
+<div data-date="2026-12-20" data-time="8:45 PM WAT" data-link="https://www.clubhouse.com/i/secret-lives-of-baba-segis-wives-read-aloud/RerQvEBx"><dt style="font-size: 13px; color: #5A6190">Read-aloud</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sun 20 Dec<br><span style="font-size: 15px; font-weight: 300; color: #4A4F68">8:45 PM WAT</span><br><span class="s-details" style="font-size: 13px; font-weight: 300; color: #4A4F68">Chapters 16 to 20, read by Tobi, Rahma, Biebs and Tobi</span></dd></div>
+<div data-date="2026-12-26"><dt style="font-size: 13px; color: #5A6190">First meet</dt><dd style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Sat 26 Dec</dd></div>
 </dl>
-<a href="https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 10px; margin-top: 32px; background: #28326F; color: #FFFFFF; text-decoration: none; font-weight: 500; font-size: 16px; padding: 14px 26px; border-radius: 999px">Join the sessions on Clubhouse →</a>
-<p style="margin: 12px 0 0; font-size: 14px; font-weight: 300; color: #5A6190">All sessions run in the Experience Nouveau room on Clubhouse.</p>
+<p id="session-notice" hidden style="margin: 28px 0 0; max-width: 600px; padding: 14px 18px; border-radius: 12px; background: #E8F3FA; color: #28326F; font-size: 16px; font-weight: 400"></p>
+<a id="session-join" href="https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 10px; margin-top: 32px; background: #28326F; color: #FFFFFF; text-decoration: none; font-weight: 500; font-size: 16px; padding: 14px 26px; border-radius: 999px">Join the sessions on Clubhouse →</a>
+<p style="margin: 12px 0 0; font-size: 14px; font-weight: 300; color: #5A6190">Sessions run on Clubhouse. The button opens the next session's room.</p>
 </div>
 </div>
 </section>
@@ -238,6 +242,98 @@ frame.addEventListener("load", () => {
   a.style.cssText = "display: inline-block; margin-top: 8px; color: #FFFFFF; font-weight: 500";
   statusEl.append(document.createElement("br"), a);
 });
+</script>
+<script>
+/* Sessions: read from the sheet (same source as the app), struck out an hour after they start,
+   with a notice for the latest finished one. Falls back to the dates written above. Text only, never HTML. */
+(function () {
+  var API = "https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec?action=content";
+  var MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  var dl = document.getElementById("sessions"), note = document.getElementById("session-notice"), join = document.getElementById("session-join");
+  if (!dl) return;
+  function isoFromSheet(t) {
+    var m = String(t).match(/(\d{1,2})\s+([A-Za-z]{3})/); if (!m) return "";
+    var mi = MONTHS.indexOf(m[2].toLowerCase()); if (mi < 0) return "";
+    var now = new Date(), best = null;
+    [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].forEach(function (y) {
+      var d = new Date(y, mi, Number(m[1])); if (!best || Math.abs(d - now) < Math.abs(best - now)) best = d;
+    });
+    return best.getFullYear() + "-" + String(best.getMonth() + 1).padStart(2, "0") + "-" + String(best.getDate()).padStart(2, "0");
+  }
+  function start(s) {
+    var m = String(s.time || "").match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i); if (!m || !s.date) return null;
+    var h = Number(m[1]) % 12 + (m[3].toUpperCase() === "PM" ? 12 : 0), p = s.date.split("-").map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2], h - 1, Number(m[2] || 0)));   /* WAT is UTC+1 */
+  }
+  function state(s, now) {
+    var st = start(s);
+    if (st) return now >= st.getTime() + 3600000 ? "done" : now >= st.getTime() ? "live" : "upcoming";
+    var p = s.date.split("-").map(Number);
+    return now >= new Date(p[0], p[1] - 1, p[2] + 1).getTime() ? "done" : "upcoming";
+  }
+  function fmt(iso) { var p = iso.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
+  function name(s) { return s.label.replace(/\s+day$/i, ""); }
+  function monday(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); }
+  function when(next, now) {
+    var t = new Date(now), p = next.date.split("-").map(Number), day = new Date(p[0], p[1] - 1, p[2]);
+    var days = Math.round((day - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+    var weekend = day.getDay() === 0 || day.getDay() === 6, weeks = Math.round((monday(day) - monday(t)) / 6048e5), st = start(next);
+    if (days === 0) return st && st.getHours() >= 17 ? "tonight" : "today";
+    if (days === 1) return "tomorrow";
+    if (weekend && weeks === 0) return "this weekend";
+    if (weekend && weeks === 1) return "next weekend";
+    return "on " + fmt(next.date);
+  }
+  function fromPage() {
+    return Array.prototype.map.call(dl.children, function (el) {
+      var d = el.querySelector(".s-details");
+      return { el: el, date: el.getAttribute("data-date"), time: el.getAttribute("data-time") || "", link: el.getAttribute("data-link") || "",
+        label: el.querySelector("dt").textContent, details: d ? d.textContent : "" };
+    });
+  }
+  function draw(list, fresh) {
+    var now = Date.now();
+    if (fresh) {
+      dl.textContent = "";
+      list.forEach(function (s) {
+        var div = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+        dt.style.cssText = "font-size: 13px; color: #5A6190"; dd.style.cssText = "margin: 6px 0 0; font-size: 18px; font-weight: 500";
+        dt.textContent = s.label; dd.appendChild(document.createTextNode(fmt(s.date)));
+        if (s.time) { dd.appendChild(document.createElement("br")); var t = document.createElement("span"); t.style.cssText = "font-size: 15px; font-weight: 300; color: #4A4F68"; t.textContent = s.time; dd.appendChild(t); }
+        if (s.details) { dd.appendChild(document.createElement("br")); var x = document.createElement("span"); x.className = "s-details"; x.style.cssText = "font-size: 13px; font-weight: 300; color: #4A4F68"; x.textContent = s.details; dd.appendChild(x); }
+        div.appendChild(dt); div.appendChild(dd); dl.appendChild(div); s.el = div;
+      });
+    }
+    var last = null, next = null;
+    list.forEach(function (s) {
+      var st = state(s, now);
+      s.el.style.opacity = st === "done" ? "0.5" : "";
+      s.el.querySelector("dt").style.textDecoration = st === "done" ? "line-through" : "";
+      s.el.querySelector("dd").style.textDecoration = st === "done" ? "line-through" : "";
+      if (st === "done") last = s; else if (!next) next = s;
+    });
+    if (last) {
+      var first = name(last).charAt(0).toUpperCase() + name(last).slice(1);
+      note.textContent = next ? first + " is done, look forward to " + name(next).toLowerCase() + " " + when(next, now) + "." : first + " is done. See you at the next session.";
+      note.hidden = false;
+    } else note.hidden = true;
+    if (next && next.link) join.href = next.link;
+    join.textContent = next && state(next, now) === "live" ? "Join " + name(next).toLowerCase() + " now on Clubhouse →" : "Join the sessions on Clubhouse →";
+  }
+  var list = fromPage();
+  draw(list, false);
+  setInterval(function () { draw(list, false); }, 60000);
+  fetch(API).then(function (r) { return r.json(); }).then(function (c) {
+    if (!c || !c.ok || !c.sessions || !c.sessions.length) return;
+    var fresh = c.sessions.map(function (s) {
+      var m = String(s.label || "").match(/^(.*?)\s*\((.+)\)\s*$/);
+      return { date: isoFromSheet(s.date), label: m ? m[1] : String(s.label || ""), details: m ? m[2] : "",
+        time: /announced/i.test(s.time) ? "" : String(s.time || ""), link: /^https:\/\//.test(s.link || "") ? s.link : "" };
+    }).filter(function (s) { return s.date; });
+    if (!fresh.length) return;
+    list = fresh; draw(list, true);
+  }).catch(function () { /* keep the dates written on the page */ });
+})();
 </script>
 </body>
 </html>
