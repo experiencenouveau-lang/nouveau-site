@@ -997,7 +997,7 @@ function leagueSignup_(p) {
   }
   const token = token_();
   t.appendRow([new Date(), cell_(p.club, 80), cell_(p.country, 60), cell_(p.city, 60), cell_(p.members, 20), cell_(p.title, 80), 0,
-    cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(p.format, 30), "Pending", "", token, "", ""]);
+    cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(clubFormatText_(p), 120), "Pending", "", token, "", ""]);
   const club = String(p.club).trim(), where = (p.city ? p.city + ", " : "") + p.country;
   if (autoApproveOn_(rows)) {                                    // past the review threshold: approve straight away
     const row = t.getLastRow();
@@ -1015,7 +1015,7 @@ function leagueSignup_(p) {
       body: `${club} (${where}) signed up for the League. Members: ${p.members || "not given"}. Contact: ${p.contact_name || ""} <${email}>.\n\nReview and approve: ${url}`,
       htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 24px/1.3 Arial,sans-serif;color:${NAVY}">New League sign-up</p>
 <p style="margin:0 0 6px"><b>${esc_(club)}</b>, ${esc_(where)}</p>
-<p style="margin:0 0 6px">Members: ${esc_(p.members || "not given")} &middot; Meets: ${esc_(p.format || "not given")}</p>
+<p style="margin:0 0 6px">Members: ${esc_(p.members || "not given")} &middot; ${esc_(clubFormatText_(p))}</p>
 ${p.title ? `<p style="margin:0 0 6px">Current title: ${esc_(p.title)}</p>` : ""}
 <p style="margin:0 0 24px">Contact: ${esc_(p.contact_name || "")} &lt;${esc_(email)}&gt;${p.social ? " &middot; " + esc_(p.social) : ""}</p>
 <p style="margin:0 0 28px">${button_(url, "Review and approve")}</p>
@@ -1774,36 +1774,40 @@ function approveOutreachBatch() {
   console.log("Approved " + n);
 }
 
+/** One readable line for the owner: how the club meets, how it reads and whether it wants the League. */
+function clubFormatText_(p) {
+  const reads = { own: "Reads: own books", shared: "Reads: one book together", mix: "Reads: a mix" }[p.reads] || "";
+  const league = { yes: "League: yes", later: "League: not now" }[p.league] || "";
+  return [p.format ? "Meets: " + String(p.format).slice(0, 20) : "", reads, league].filter(Boolean).join(" · ");
+}
+
 function outreachText_(club, follow) {
-  if (follow) return `Hi ${club} team,\n\nA quick follow-up on my note about the Nouveau League, the free reading league for book clubs. The Founders' Cup starts in February as soon as three clubs are in, and founding clubs keep a permanent badge.\n\nIf ${club} would like to take part, sign-up takes two minutes: ${SITE}/league\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
-  return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We're starting the Nouveau League, a free reading league for book clubs in Nigeria, across Africa and abroad.\n\nEach round, every club reads one shared book, meets a twin club in another country on Clubhouse and earns points through the season. Your club keeps its own reads; the League adds one book a round.\n\nIt begins with the Founders' Cup in February, as soon as three clubs are in. Founding clubs keep a permanent badge. Here is the one-page guide: ${OUTREACH_PDF}\n\nSigning up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+  if (follow) return `Hi ${club} team,\n\nA quick follow-up on my note about Nouveau for clubs, the free app for book clubs. The first clubs start in January: your club page, reading sessions and a reading timer, events and what everyone is reading, whether you read one book together or each your own.\n\nIf ${club} would like to be one of them, sign-up takes two minutes: ${SITE}/league\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+  return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We've built Nouveau for clubs, a free app for book clubs in Nigeria, across Africa and abroad.\n\nYour club gets its own page in the app, with your name, logo and colour. Members track their reading, join your sessions and events, and see what everyone is reading. It works whether you read one book together or each read your own: silent-reading clubs get a reading timer and a shelf of what everyone's on.\n\nThe first clubs start in January, free. If your club enjoys a little competition, the Nouveau League is there too (one shared book a round, from February), but it's optional.\n\nSigning up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
 }
 
 const OUTREACH_NOTE = "You're receiving this because your book club's contact details are public. Reply STOP and we won't write again.";
 
 function outreachHtml_(club, follow) {
   const c = esc_(club), p = 'style="margin:0 0 14px"';
-  const guide = `<a href="${OUTREACH_PDF}" class="nv-lnk" style="color:${ACCENT};font-weight:500">Read the one-page guide (PDF)</a>`;
-  if (follow) return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">A seat is still open for <i>${c}</i></p>
+  if (follow) return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">A place is still open for <i>${c}</i></p>
 <p ${p}>Hi ${c} team,</p>
-<p ${p}>A quick follow-up on my note about the Nouveau League, the free reading league for book clubs. The Founders' Cup starts in February as soon as three clubs are in, and founding clubs keep a permanent badge.</p>
-<p style="margin:0 0 24px">If ${c} would like to take part, sign-up takes two minutes.</p>
-<p style="margin:0 0 16px">${button_(SITE + "/league", "Sign up your club")}</p>
-<p style="margin:0 0 24px">${guide}</p>
+<p ${p}>A quick follow-up on my note about <b>Nouveau for clubs</b>, the free app for book clubs. The first clubs start in January: your club page, reading sessions and a reading timer, events and what everyone is reading, whether you read one book together or each your own.</p>
+<p style="margin:0 0 24px">If ${c} would like to be one of them, sign-up takes two minutes.</p>
+<p style="margin:0 0 24px">${button_(SITE + "/league", "Sign up your club")}</p>
 <p style="margin:0">Tobi, Nouveau</p>`, OUTREACH_NOTE);
-  return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">An invitation for <i>${c}</i></p>
+  return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">A free app for <i>${c}</i></p>
 <p ${p}>Hi ${c} team,</p>
-<p ${p}>I'm Tobi from Nouveau, a book club in Abuja. We're starting the <b>Nouveau League</b>, a free reading league for book clubs in Nigeria, across Africa and abroad.</p>
-<p ${p}>Each round, every club reads one shared book, meets a twin club in another country on Clubhouse and earns points through the season. Your club keeps its own reads; the League adds one book a round.</p>
-<p style="margin:0 0 24px">It begins with the <b>Founders' Cup</b> in February, as soon as three clubs are in. Founding clubs keep a permanent badge. Signing up takes two minutes.</p>
-<p style="margin:0 0 16px">${button_(SITE + "/league", "Sign up your club")}</p>
-<p style="margin:0 0 24px">${guide}</p>
+<p ${p}>I'm Tobi from Nouveau, a book club in Abuja. We've built <b>Nouveau for clubs</b>, a free app for book clubs in Nigeria, across Africa and abroad.</p>
+<p ${p}>Your club gets its own page in the app, with your name, logo and colour. Members track their reading, join your sessions and events, and see what everyone is reading. It works whether you read one book together or each read your own: silent-reading clubs get a reading timer and a shelf of what everyone's on.</p>
+<p style="margin:0 0 24px">The first clubs start in <b>January</b>, free. If your club enjoys a little competition, the <b>Nouveau League</b> is there too (one shared book a round, from February), but it's optional.</p>
+<p style="margin:0 0 24px">${button_(SITE + "/league", "Sign up your club")}</p>
 <p ${p}>Happy to answer anything or set up a short call. Just reply to this email.</p>
 <p style="margin:0">Tobi, Nouveau</p>`, OUTREACH_NOTE);
 }
 
 function sendOutreachEmail_(to, club, follow) {
-  const subject = follow ? `Re: An invitation for ${club}: the Nouveau League` : `An invitation for ${club}: the Nouveau League`;
+  const subject = follow ? `Re: A free app for ${club}` : `A free app for ${club}`;
   MailApp.sendEmail({ to: to, name: "Tobi from Nouveau", subject: subject, body: outreachText_(club, follow), htmlBody: outreachHtml_(club, follow) });
 }
 
