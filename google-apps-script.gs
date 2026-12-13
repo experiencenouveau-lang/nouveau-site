@@ -53,17 +53,17 @@ function sheet_() {
   return sh;
 }
 
-/** Reads the Settings tab: key/value rows, then a "Session date | Session | Time" table. */
+/** Reads the Settings tab: key/value rows, then a "Session date | Session | Time | Link" table (Link optional: the session's own Clubhouse room). */
 function settings_() {
   const out = Object.assign({}, DEFAULTS), sessions = [];
   const st = book_().getSheetByName("Settings");
   if (st && st.getLastRow() > 0) {
     let inSessions = false;
-    st.getRange(1, 1, st.getLastRow(), 3).getDisplayValues().forEach(([a, b, c]) => {
-      a = String(a).trim(); b = String(b).trim(); c = String(c).trim();
+    st.getRange(1, 1, st.getLastRow(), 4).getDisplayValues().forEach(([a, b, c, d]) => {
+      a = String(a).trim(); b = String(b).trim(); c = String(c).trim(); d = String(d).trim();
       if (!a) return;
       if (a === "Session date") { inSessions = true; return; }
-      if (inSessions) sessions.push([a, b, c || "Time to be announced"]);
+      if (inSessions) sessions.push([a, b, c || "Time to be announced", /^https:\/\//.test(d) ? d : ""]);
       else if (a !== "Setting" && b) out[a] = b;
     });
   }
@@ -212,7 +212,7 @@ function content_() {
     ok: true,
     book: { title: s["Book title"], author: s["Book author"], blurb: s["Book blurb"] || "", cover: s["Book cover URL"] || "" },
     clubhouse: s["Clubhouse link"],
-    sessions: s.sessions.map(([date, label, time]) => ({ date, label, time })),
+    sessions: s.sessions.map(([date, label, time, link]) => ({ date, label, time, link: link || "" })),
     quizzes: quizzes_(),
     events: events_(),
     league: leagueClubs_(),
@@ -436,6 +436,24 @@ function saveScore_(d, m) {
 }
 
 /** "Sat 26 Dec" style date from the Settings tab to a Date (nearest year). */
+/** When a session starts ("Sun 20 Dec" + "8:45 PM WAT", read in the script's Lagos time zone); null if unknown. */
+function sessionStart_(row) {
+  const d = sheetDate_(row[0]);
+  if (!d) return null;
+  const m = String(row[2] || "").match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (!m) return null;
+  d.setHours(Number(m[1]) % 12 + (m[3].toUpperCase() === "PM" ? 12 : 0), Number(m[2] || 0), 0, 0);
+  return d;
+}
+/** A session is done one hour after it starts (end of its day when it has no time). */
+function sessionDone_(row, now) {
+  now = now || new Date();
+  const start = sessionStart_(row);
+  if (start) return now.getTime() >= start.getTime() + 3600000;
+  const d = sheetDate_(row[0]);
+  return !!d && now.getTime() >= d.getTime() + 86400000;
+}
+
 function sheetDate_(text) {
   const m = String(text).match(/(\d{1,2})\s+([A-Za-z]{3})/);
   if (!m) return null;
@@ -1126,7 +1144,7 @@ function testAppIntro() {
 }
 
 function sendAppIntro_(name, email, pioneer, s, key, isTest) {
-  const first = first_(name), n = esc_(first), link = appLink_(s, key), next = s.sessions[0] || [];
+  const first = first_(name), n = esc_(first), link = appLink_(s, key), next = s.sessions.find(r => !sessionDone_(r)) || [];
   const status = pioneer
     ? "Your pioneer status and free lifetime membership are already on your Reader's passport inside the app."
     : "Your membership confirmation still arrives as planned. You can start reading in the app today.";
@@ -1321,10 +1339,10 @@ function first_(name) { const n = String(name || "").trim().split(/\s+/)[0] || "
 
 function sessions_(s) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:8px 0 0">
-${s.sessions.map(([d, what, when]) => `<tr><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:500 15px Arial,sans-serif;color:${NAVY};width:110px">${esc_(d)}</td><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:300 15px Arial,sans-serif;color:${NAVY}">${esc_(what)}<br><span class="nv-m" style="color:${MUTED};font-size:13px">${esc_(when)}</span></td></tr>`).join("")}
+${s.sessions.map((row) => { const [d, what, when, link] = row, done = sessionDone_(row); return `<tr><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:500 15px Arial,sans-serif;color:${done ? MUTED : NAVY};width:110px">${esc_(d)}</td><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:300 15px Arial,sans-serif;color:${done ? MUTED : NAVY}">${done ? `<s>${esc_(what)}</s>` : esc_(what)}<br><span class="nv-m" style="color:${MUTED};font-size:13px">${done ? "Done" : esc_(when)}${!done && link ? ` · <a class="nv-lnk" href="${esc_(link)}" style="color:${NAVY}">Join on Clubhouse</a>` : ""}</span></td></tr>`; }).join("")}
 </table>`;
 }
-function sessionsText_(s) { return s.sessions.map(([d, what, when]) => `${d}: ${what}, ${when}`).join("\n"); }
+function sessionsText_(s) { return s.sessions.map((row) => { const [d, what, when, link] = row; return sessionDone_(row) ? `${d}: ${what}, done` : `${d}: ${what}, ${when}${link ? ` (${link})` : ""}`; }).join("\n"); }
 
 function shell_(inner, note) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
