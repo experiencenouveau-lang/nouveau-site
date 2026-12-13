@@ -1304,8 +1304,8 @@ function clubFormatText_(p) {
 }
 
 function outreachText_(club, follow) {
-  if (follow) return `Hi ${club} team,\n\nA quick follow-up on my note about Nouveau for clubs, the free app for book clubs. The first clubs start in January: your club page, reading sessions and a reading timer, events and what everyone is reading, whether you read one book together or each your own.\n\nIf ${club} would like to be one of them, sign-up takes two minutes: ${SITE}/league\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
-  return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We've built Nouveau for clubs, a free app for book clubs in Nigeria, across Africa and abroad.\n\nYour club gets its own page in the app, with your name, logo and colour. Members track their reading, join your sessions and events, and see what everyone is reading. It works whether you read one book together or each read your own: silent-reading clubs get a reading timer and a shelf of what everyone's on.\n\nThe first clubs start in January, free. If your club enjoys a little competition, the Nouveau League is there too (one shared book a round, from February), but it's optional.\n\nSigning up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+  if (follow) return `Hi ${club} team,\n\nA quick follow-up on my note about Nouveau for clubs, the free app for book clubs. We're opening to clubs in small groups from January: your club page, reading sessions and a reading timer, events and what everyone is reading, whether you read one book together or each your own.\n\nIf ${club} would like a place, sign-up takes two minutes: ${SITE}/league\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+  return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We've built Nouveau for clubs, a free app for book clubs in Nigeria, across Africa and abroad.\n\nYour club gets its own page in the app, with your name, logo and colour. Members track their reading, join your sessions and events, and see what everyone is reading. It works whether you read one book together or each read your own: silent-reading clubs get a reading timer and a shelf of what everyone's on.\n\nIt's free, and we're opening to clubs in small groups from January. Sign up to get a place. If your club enjoys a little competition, the Nouveau League is there too (one shared book a round, from February), but it's optional.\n\nSigning up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
 }
 
 const OUTREACH_NOTE = "You're receiving this because your book club's contact details are public. Reply STOP and we won't write again.";
@@ -1314,15 +1314,15 @@ function outreachHtml_(club, follow) {
   const c = esc_(club), p = 'style="margin:0 0 14px"';
   if (follow) return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">A place is still open for <i>${c}</i></p>
 <p ${p}>Hi ${c} team,</p>
-<p ${p}>A quick follow-up on my note about <b>Nouveau for clubs</b>, the free app for book clubs. The first clubs start in January: your club page, reading sessions and a reading timer, events and what everyone is reading, whether you read one book together or each your own.</p>
-<p style="margin:0 0 24px">If ${c} would like to be one of them, sign-up takes two minutes.</p>
+<p ${p}>A quick follow-up on my note about <b>Nouveau for clubs</b>, the free app for book clubs. We're opening to clubs in small groups from January: your club page, reading sessions and a reading timer, events and what everyone is reading, whether you read one book together or each your own.</p>
+<p style="margin:0 0 24px">If ${c} would like a place, sign-up takes two minutes.</p>
 <p style="margin:0 0 24px">${button_(SITE + "/league", "Sign up your club")}</p>
 <p style="margin:0">Tobi, Nouveau</p>`, OUTREACH_NOTE);
   return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">A free app for <i>${c}</i></p>
 <p ${p}>Hi ${c} team,</p>
 <p ${p}>I'm Tobi from Nouveau, a book club in Abuja. We've built <b>Nouveau for clubs</b>, a free app for book clubs in Nigeria, across Africa and abroad.</p>
 <p ${p}>Your club gets its own page in the app, with your name, logo and colour. Members track their reading, join your sessions and events, and see what everyone is reading. It works whether you read one book together or each read your own: silent-reading clubs get a reading timer and a shelf of what everyone's on.</p>
-<p style="margin:0 0 24px">The first clubs start in <b>January</b>, free. If your club enjoys a little competition, the <b>Nouveau League</b> is there too (one shared book a round, from February), but it's optional.</p>
+<p style="margin:0 0 24px">It's free, and we're opening to clubs in small groups from <b>January</b>. Sign up to get a place. If your club enjoys a little competition, the <b>Nouveau League</b> is there too (one shared book a round, from February), but it's optional.</p>
 <p style="margin:0 0 24px">${button_(SITE + "/league", "Sign up your club")}</p>
 <p ${p}>Happy to answer anything or set up a short call. Just reply to this email.</p>
 <p style="margin:0">Tobi, Nouveau</p>`, OUTREACH_NOTE);
