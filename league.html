@@ -163,6 +163,19 @@ if (TURNSTILE_SITE_KEY) {
   document.querySelectorAll(".ts-slot").forEach((d) => { d.className = "cf-turnstile"; d.dataset.sitekey = TURNSTILE_SITE_KEY; d.dataset.theme = d.dataset.theme || "dark"; d.dataset.size = "flexible"; });
   const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js"; s.async = true; document.head.appendChild(s);
   document.querySelectorAll('iframe[name$="-target"]').forEach((f) => f.addEventListener("load", () => { if (window.turnstile) window.turnstile.reset(); }));
+  /* Forms wait for the check: no "success" message for an entry the script would refuse. Fails open if the check hasn't loaded after 8 seconds. */
+  const tsStart = Date.now();
+  document.addEventListener("submit", (e) => {
+    const f = e.target, w = f.querySelector && f.querySelector(".cf-turnstile");
+    if (!w || (f.website && f.website.value)) return;
+    if (!window.turnstile && Date.now() - tsStart > 8000) return;
+    const tok = f.querySelector('[name="cf-turnstile-response"]');
+    let msg = f.querySelector(".ts-msg");
+    if (tok && tok.value) { if (msg) msg.hidden = true; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!msg) { msg = document.createElement("p"); msg.className = "ts-msg"; msg.setAttribute("role", "alert"); msg.style.cssText = "margin: 8px 0 0; font-size: 13px; color: inherit"; w.after(msg); }
+    msg.textContent = "Please tick the check above first."; msg.hidden = false;
+  }, true);
 }
 </script>
 </body>
