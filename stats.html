@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Counts · Nouveau</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box} body{margin:0;background:#F4F5FA;color:#28326F;font-family:Outfit,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 20px 80px}
+h1{font-weight:300;font-size:30px;margin:8px 0 4px} .muted{color:#5A6190;font-size:14px}
+.card{background:#fff;border:1px solid #E4E6EF;border-radius:16px;padding:18px;margin-top:16px}
+input,select{font:inherit;font-size:16px;padding:13px 16px;border-radius:12px;border:1px solid #E4E6EF;color:#28326F;width:100%;background:#fff}
+button{font:inherit;font-weight:500;font-size:16px;padding:13px 18px;border-radius:999px;border:none;background:#28326F;color:#fff;cursor:pointer;min-height:46px}
+button.ghost{background:#fff;color:#28326F;border:1px solid #E4E6EF} button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #E07A2E;outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center} .grow{flex:1;min-width:0}
+.stat{display:inline-block;margin:6px 18px 0 0} .stat b{display:block;font-size:28px;font-weight:400}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#28326F;color:#fff;padding:12px 18px;border-radius:999px;font-size:15px;display:none}
+</style>
+</head>
+<body><main>
+<p class="muted" style="letter-spacing:3px;text-transform:uppercase;font-weight:500;margin:0">Nouveau</p>
+<h1>Counts</h1>
+<p class="muted">Owner only. Counts and averages, never names or emails. For the media kit, leave out any group smaller than 10.</p>
+<form id="login" class="card">
+<label for="code" class="muted">Stats code</label>
+<div class="row" style="margin-top:8px"><input id="code" class="grow" type="password" autocomplete="off" required><button>Show</button></div>
+</form>
+<div id="out"></div>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stat = (n, l) => `<span class="stat"><b>${esc(n)}</b>${esc(l)}</span>`;
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "summary", code: $("code").value.trim() }) }).then((x) => x.json()).catch(() => null);
+  if (!r || !r.ok) { $("out").innerHTML = `<p class="card">That code didn't work, or there's no connection.</p>`; return; }
+  const cities = Object.entries(r.members.byCity).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c, n]) => stat(n, c)).join("");
+  const ev = r.event ? `<div class="card"><p style="margin:0;font-weight:500">${esc(r.event.name)} ${esc(r.event.date || "")}</p>${Object.entries(r.event.rooms).map(([k, v]) => `<p class="muted" style="margin:10px 0 0">${esc(k)}</p>${stat(v.rsvps, "RSVPs")}${stat(v.checkedIn, "checked in")}${stat(v.walkIns, "walk-ins")}${stat(v.members, "members")}`).join("")}</div>` : "";
+  const reading = r.reading.length ? `<div class="card"><p style="margin:0;font-weight:500">Reading (members who share anonymous stats)</p>${r.reading.map((w) => `<p class="muted" style="margin:10px 0 0">${esc(w.week)}</p>${stat(w.active, "reading")}${stat(w.finished, "finished the book")}${stat(w.quizzes, "quizzes")}`).join("")}</div>` : "";
+  $("out").innerHTML = `<div class="card">${stat(r.members.total, "members")}${stat(r.members.pioneers, "pioneers")}${stat(r.members.last30, "joined in 30 days")}</div>
+  <div class="card"><p style="margin:0;font-weight:500">By city</p>${cities}</div>${ev}${reading}
+  <div class="card">${stat(r.quiz.players, "quiz players this book")}${stat(r.reviews.count, "reviews")}${stat(r.reviews.avg || "-", "average rating")}${stat(r.clubs, "League clubs")}</div>
+  <p class="muted">Updated ${esc(new Date(r.at).toLocaleString())}</p>`;
+});
+</script>
+</main></body></html>

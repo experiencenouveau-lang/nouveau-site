@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Door check-in · Nouveau</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box} body{margin:0;background:#F4F5FA;color:#28326F;font-family:Outfit,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 20px 80px}
+h1{font-weight:300;font-size:30px;margin:8px 0 4px} .muted{color:#5A6190;font-size:14px}
+.card{background:#fff;border:1px solid #E4E6EF;border-radius:16px;padding:18px;margin-top:16px}
+input,select{font:inherit;font-size:16px;padding:13px 16px;border-radius:12px;border:1px solid #E4E6EF;color:#28326F;width:100%;background:#fff}
+button{font:inherit;font-weight:500;font-size:16px;padding:13px 18px;border-radius:999px;border:none;background:#28326F;color:#fff;cursor:pointer;min-height:46px}
+button.ghost{background:#fff;color:#28326F;border:1px solid #E4E6EF} button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #E07A2E;outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center} .grow{flex:1;min-width:0}
+.stat{display:inline-block;margin:6px 18px 0 0} .stat b{display:block;font-size:28px;font-weight:400}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#28326F;color:#fff;padding:12px 18px;border-radius:999px;font-size:15px;display:none}
+</style>
+</head>
+<body><main>
+<p class="muted" style="letter-spacing:3px;text-transform:uppercase;font-weight:500;margin:0">Nouveau</p>
+<h1>Door check-in</h1>
+<p class="muted" id="ev">For door volunteers. Names and rooms only.</p>
+<form id="login" class="card">
+<label for="code" class="muted">Check-in code</label>
+<div class="row" style="margin-top:8px"><input id="code" class="grow" autocomplete="off" autocapitalize="characters" required><button>Open</button></div>
+</form>
+<div id="app" hidden>
+<div class="card"><div id="counts"></div></div>
+<div class="card">
+<input id="q" type="search" placeholder="Search name or ticket code" autocomplete="off" aria-label="Search guests">
+<div id="list" style="margin-top:10px"></div>
+</div>
+<form id="walk" class="card">
+<p style="margin:0 0 10px;font-weight:500">Walk-in</p>
+<div class="row"><input id="wname" class="grow" placeholder="First name" required aria-label="Walk-in name"><select id="wroom" style="width:auto" aria-label="Room"></select></div>
+<button style="margin-top:10px;width:100%">Add and check in</button>
+</form>
+<p class="muted" style="margin-top:16px"><button class="ghost" id="logout" type="button">Lock this device</button></p>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec";
+let code = sessionStorage.getItem("nv_door") || "", data = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = "none", 2500); }
+async function call(body) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ type: "checkin", code }, body)) });
+  return r.json();
+}
+function render() {
+  const rooms = data.event.rooms, q = $("q").value.trim().toLowerCase();
+  $("ev").textContent = data.event.name + (data.event.date ? " · " + data.event.date : "");
+  $("counts").innerHTML = rooms.map((rm) => { const l = data.list.filter((g) => g.room === rm); return `<span class="stat"><b>${l.filter((g) => g.in).length}/${l.length}</b>${esc(rm)} in</span>`; }).join("");
+  $("wroom").innerHTML = rooms.map((rm) => `<option>${esc(rm)}</option>`).join("");
+  const rows = data.list.filter((g) => !q || g.name.toLowerCase().includes(q) || g.ticket.toLowerCase().includes(q));
+  $("list").innerHTML = rows.length ? rows.map((g) => `<div class="row" style="padding:10px 0;border-bottom:1px solid #E4E6EF">
+    <div class="grow"><div style="font-size:17px">${esc(g.name)}</div><div class="muted">${esc(g.room)} · ${esc(g.ticket)}${g.member ? " · member" : ""}${g.walkin ? " · walk-in" : ""}</div></div>
+    <button class="${g.in ? "ghost" : ""}" data-t="${esc(g.ticket)}" data-op="${g.in ? "undo" : "in"}">${g.in ? "Undo" : "Check in"}</button></div>`).join("") : `<p class="muted">No one matches. Add them as a walk-in below.</p>`;
+}
+async function open_(body) {
+  try { const j = await call(body || { op: "list" }); if (!j.ok) { toast(j.reason === "code" ? "That code didn't work" : "Couldn't do that"); if (j.reason === "code") lock(); return false; } data = j; $("login").hidden = true; $("app").hidden = false; render(); return true; }
+  catch { toast("No connection. Try again."); return false; }
+}
+function lock() { code = ""; sessionStorage.removeItem("nv_door"); $("app").hidden = true; $("login").hidden = false; }
+$("login").addEventListener("submit", async (e) => { e.preventDefault(); code = $("code").value.trim(); if (await open_()) sessionStorage.setItem("nv_door", code); });
+$("q").addEventListener("input", render);
+$("list").addEventListener("click", async (e) => { const b = e.target.closest("button[data-t]"); if (!b) return; b.disabled = true; if (await open_({ op: b.dataset.op, ticket: b.dataset.t })) toast(b.dataset.op === "in" ? "Checked in" : "Undone"); });
+$("walk").addEventListener("submit", async (e) => { e.preventDefault(); if (await open_({ op: "walkin", name: $("wname").value, room: $("wroom").value })) { toast("Walk-in added"); $("wname").value = ""; } });
+$("logout").addEventListener("click", lock);
+if (code) open_();
+setInterval(() => { if (code && !$("app").hidden && !$("q").value) open_(); }, 30000);   // picks up other volunteers' check-ins
+</script>
+</main></body></html>

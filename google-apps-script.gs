@@ -17,9 +17,12 @@
  */
 const SHEET_ID = "14sl3RM8_wh5zhgX-a59aBCrfM9jKRlCBiFYwqqymN9w";
 const SITE = "https://experiencenouveau.com";
-const HEADER = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-header.png";       // white logo on a navy band, baked into the image so dark modes cannot recolour it
-const BADGE_BAND = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-badge-band.png";
-const ICON = "https://cdn.jsdelivr.net/gh/experiencenouveau-lang/nouveau-site@c475e1b6e0a16e7fee27a533758ad62d83e94ca0/brand/v5/email-icon.png";        // V5 icon tile: navy, white books, orange newest book // same treatment for the top of the membership badge
+/** The site this copy of the script serves. A test copy sets Script property SITE (e.g. its preview address) so
+ *  links that act on data (League review, badges) open pages that talk to this same script. */
+function site_() { try { return PropertiesService.getScriptProperties().getProperty("SITE") || SITE; } catch (e) { return SITE; } }
+const HEADER = "https://experiencenouveau.com/brand/v5/email-header.png";       // white logo on a navy band, baked into the image so dark modes cannot recolour it
+const BADGE_BAND = "https://experiencenouveau.com/brand/v5/email-badge-band.png";
+const ICON = "https://experiencenouveau.com/brand/v5/email-icon.png";        // V5 icon tile: navy, white books, orange newest book // same treatment for the top of the membership badge
 const TZ = "Africa/Lagos";
 const DAYS_TO_CONFIRM = 3;
 const MAX_EMAILS_PER_HOUR = 30;       // sign-ups beyond this still get saved; their emails go out in the daily run
@@ -32,7 +35,7 @@ const MAX_LINK_EMAILS_PER_HOUR = 20;  // app-link emails requested from the app
 const DEFAULTS = {
   "Book title": "The Secret Lives of Baba Segi's Wives",
   "Book author": "Lola Shoneyin",
-  "WhatsApp group link": "https://chat.whatsapp.com/EkSzyygTilN44peoa7NR4L",
+  "WhatsApp group link": "",                                     // lives only in the Settings tab (the repository is public)
   "Clubhouse link": "https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP"
 };
 const DEFAULT_SESSIONS = [
@@ -53,17 +56,17 @@ function sheet_() {
   return sh;
 }
 
-/** Reads the Settings tab: key/value rows, then a "Session date | Session | Time" table. */
+/** Reads the Settings tab: key/value rows, then a "Session date | Session | Time | Link" table (Link optional: the session's own Clubhouse room). */
 function settings_() {
   const out = Object.assign({}, DEFAULTS), sessions = [];
   const st = book_().getSheetByName("Settings");
   if (st && st.getLastRow() > 0) {
     let inSessions = false;
-    st.getRange(1, 1, st.getLastRow(), 3).getDisplayValues().forEach(([a, b, c]) => {
-      a = String(a).trim(); b = String(b).trim(); c = String(c).trim();
+    st.getRange(1, 1, st.getLastRow(), 4).getDisplayValues().forEach(([a, b, c, d]) => {
+      a = String(a).trim(); b = String(b).trim(); c = String(c).trim(); d = String(d).trim();
       if (!a) return;
       if (a === "Session date") { inSessions = true; return; }
-      if (inSessions) sessions.push([a, b, c || "Time to be announced"]);
+      if (inSessions) sessions.push([a, b, c || "Time to be announced", /^https:\/\//.test(d) ? d : ""]);
       else if (a !== "Setting" && b) out[a] = b;
     });
   }
@@ -90,16 +93,32 @@ function setupSettings() {
 
 /* ---------- web form ---------- */
 
+/** Cloudflare Turnstile check for the website forms. Off until the secret is saved in Project Settings > Script properties
+ *  as TURNSTILE_SECRET (never in this file or the sheet). If Cloudflare can't be reached, the form still works. */
+function humanOk_(p) {
+  const secret = PropertiesService.getScriptProperties().getProperty("TURNSTILE_SECRET");
+  if (!secret) return true;
+  const token = String(p["cf-turnstile-response"] || "");
+  if (!token) return false;
+  try {
+    const r = UrlFetchApp.fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "post", payload: { secret, response: token }, muteHttpExceptions: true });
+    return JSON.parse(r.getContentText()).success === true;
+  } catch (err) { console.error("Turnstile check failed: " + err); return true; }
+}
+
 function doPost(e) {
   const p = (e && e.parameter) || {};
   const ok = ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
   if (p.website) return ok;                                   // spam trap filled: a bot
+  const isForm = !(e && e.postData && /^text\/plain/.test(e.postData.type || ""));
+  if (isForm && !humanOk_(p)) return ok;                       // website forms only; the app's posts carry their own checks
   // The app posts JSON as text/plain (no CORS preflight): quiz scores and the King/Queen's book pick.
   if (e && e.postData && /^text\/plain/.test(e.postData.type || "")) {
     try { return json_(appPost_(JSON.parse(e.postData.contents || "{}"))); }
     catch (err) { console.error("App post failed: " + err); return json_({ ok: false }); }
   }
   if (p.action === "league") { try { leagueSignup_(p); } catch (err) { console.error("League sign-up failed: " + err); } return ok; }
+  if (p.action === "rsvp") { try { rsvp_(p); } catch (err) { console.error("RSVP failed: " + err); } return ok; }
   const rec = {
     date: new Date(),
     name: String(p.name || "").trim().slice(0, 100),
@@ -199,6 +218,7 @@ function doGet(e) {
     if (p.action === "reviews") return json_(reviews_(String(p.book || ""), p.test === "1", String(p.device || "")));
     if (p.action === "insight") return json_(insight_(String(p.book || "")));
     if (p.action === "swaps") return json_(swaps_(String(p.key || "")));
+    if (p.action === "event") return json_(eventPublic_());
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -212,7 +232,7 @@ function content_() {
     ok: true,
     book: { title: s["Book title"], author: s["Book author"], blurb: s["Book blurb"] || "", cover: s["Book cover URL"] || "" },
     clubhouse: s["Clubhouse link"],
-    sessions: s.sessions.map(([date, label, time]) => ({ date, label, time })),
+    sessions: s.sessions.map(([date, label, time, link]) => ({ date, label, time, link: link || "" })),
     quizzes: quizzes_(),
     events: events_(),
     league: leagueClubs_(),
@@ -276,15 +296,19 @@ function verifyCode_(email, code) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     const cache = CacheService.getScriptCache(), raw = cache.get("otp-" + email);
+    if (cache.get("otplock-" + email)) return { ok: false, reason: "locked" };
     if (!raw) return { ok: false, reason: "expired" };
     const o = JSON.parse(raw);
     if (o.c !== code) {
       o.n++;
+      const fk = "otpfail-" + email, fails = Number(cache.get(fk) || 0) + 1;   // wrong codes across all codes today
+      cache.put(fk, String(fails), 86400);
+      if (fails >= 10) { cache.put("otplock-" + email, "1", 86400); cache.remove("otp-" + email); return { ok: false, reason: "locked" }; }
       if (o.n >= 5) { cache.remove("otp-" + email); return { ok: false, reason: "expired" }; }
       cache.put("otp-" + email, JSON.stringify(o), 1800);
       return { ok: false, reason: "wrong" };
     }
-    cache.remove("otp-" + email);
+    cache.removeAll(["otp-" + email, "link-" + email]);          // used once; a new device can ask for its own code straight away (daily cap still applies)
     return Object.assign(profile_(o.k), { key: o.k });
   } finally { lock.releaseLock(); }
 }
@@ -297,6 +321,8 @@ function sendLink_(email) {
   if (!s["App link"]) return;
   const cache = CacheService.getScriptCache();
   if (cache.get("link-" + email)) return;                      // one link email per address per 5 minutes
+  const dayKey = "linkday-" + Utilities.formatDate(new Date(), TZ, "yyyyMMdd") + "-" + email, today = Number(cache.get(dayKey) || 0);
+  if (today >= 6 || cache.get("otplock-" + email)) return;      // at most 6 a day per address; none while the address is locked
   const hourKey = "links-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
   const sent = Number(cache.get(hourKey) || 0);
   if (sent >= MAX_LINK_EMAILS_PER_HOUR || MailApp.getRemainingDailyQuota() < 10) return;
@@ -310,6 +336,7 @@ function sendLink_(email) {
   cache.put("otp-" + email, JSON.stringify({ c: code, k: key, n: 0 }), 1800);   // sign-in code, 30 minutes, 5 tries
   sendAppLink_(name, email, appLink_(s, key), false, code);
   cache.put("link-" + email, "1", 300);
+  cache.put(dayKey, String(today + 1), 90000);
   cache.put(hourKey, String(sent + 1), 3700);
 }
 
@@ -388,6 +415,11 @@ function memberByKey_(key) {
 
 function appPost_(d) {
   if (d.type === "syncget") return syncGet_(d);
+  if (d.type === "summary") return summary_(d);
+  if (d.type === "checkin" || d.type === "stats") {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { return d.type === "checkin" ? checkin_(d) : saveStats_(d); } finally { lock.releaseLock(); }
+  }
   if (d.type === "swapjoin" || d.type === "swapleave" || d.type === "swapmark") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return d.type === "swapjoin" ? swapJoin_(d) : d.type === "swapleave" ? swapLeave_(d) : swapMark_(d); }
@@ -416,26 +448,48 @@ function appPost_(d) {
   }
   const m = memberByKey_(String(d.key || ""));
   if (!m) return { ok: false, reason: "unknown member" };
+  if (d.type === "score") return saveScore_(d, m);              // no script lock: many members finish a quiz at once (trivia nights)
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    if (d.type === "score") return saveScore_(d, m);
     if (d.type === "pick") return savePick_(d, m);
   } finally { lock.releaseLock(); }
   return { ok: false };
 }
 
-/** First attempt only: a second score for the same member, book and set is ignored. */
+/** Saves a quiz score without the script lock, so a room full of members can submit at once.
+ *  appendRow is atomic in Sheets; first attempts are enforced when scores are read (leaderboard_ keeps the
+ *  earliest row per member, book and set), and a short cache check skips most repeat sends. */
 function saveScore_(d, m) {
-  const t = tab_("Scores", SCORE_HEAD);
   const book = cell_(d.book, 120), set = cell_(d.set, 60);
-  const seen = rows_(t, SCORE_HEAD.length).some(r => r[1] === d.key && r[4] === book && r[5] === set);
-  if (seen) return { ok: true, counted: false };
-  const score = Math.max(0, Math.min(Number(d.total) || 0, Number(d.score) || 0));
-  t.appendRow([new Date(), d.key, cell_(d.name || m.name, 40), cell_(m.city, 60), book, set, score, Number(d.total) || 0]);
+  const total = Math.max(1, Math.min(50, Math.floor(Number(d.total) || 0)));
+  const score = Math.max(0, Math.min(total, Math.floor(Number(d.score) || 0)));
+  if (!book || !set) return { ok: false };
+  const cache = CacheService.getScriptCache(), ck = "sc-" + hash_(d.key + "|" + book + "|" + set);
+  if (cache.get(ck)) return { ok: true, counted: false };
+  tab_("Scores", SCORE_HEAD).appendRow([new Date(), d.key, cell_(d.name || m.name, 40), cell_(m.city, 60), book, set, score, total]);
+  cache.put(ck, "1", 21600);
   return { ok: true, counted: true };
 }
 
 /** "Sat 26 Dec" style date from the Settings tab to a Date (nearest year). */
+/** When a session starts ("Sun 20 Dec" + "8:45 PM WAT", read in the script's Lagos time zone); null if unknown. */
+function sessionStart_(row) {
+  const d = sheetDate_(row[0]);
+  if (!d) return null;
+  const m = String(row[2] || "").match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (!m) return null;
+  d.setHours(Number(m[1]) % 12 + (m[3].toUpperCase() === "PM" ? 12 : 0), Number(m[2] || 0), 0, 0);
+  return d;
+}
+/** A session is done one hour after it starts (end of its day when it has no time). */
+function sessionDone_(row, now) {
+  now = now || new Date();
+  const start = sessionStart_(row);
+  if (start) return now.getTime() >= start.getTime() + 3600000;
+  const d = sheetDate_(row[0]);
+  return !!d && now.getTime() >= d.getTime() + 86400000;
+}
+
 function sheetDate_(text) {
   const m = String(text).match(/(\d{1,2})\s+([A-Za-z]{3})/);
   if (!m) return null;
@@ -464,7 +518,12 @@ function leaderboard_(book) {
   const s = settings_();
   const t = book_().getSheetByName("Scores");
   const by = {};
+  const firsts = {};                                            // earliest row per member and set: only first attempts count
   if (t) rows_(t, SCORE_HEAD.length).filter(r => r[4] === book).forEach(r => {
+    const f = r[1] + "|" + r[5], at = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]);
+    if (!firsts[f] || at < firsts[f].at) firsts[f] = { at, r };
+  });
+  Object.keys(firsts).map(f => firsts[f].r).forEach(r => {
     const k = r[1], at = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]);
     const x = by[k] || (by[k] = { name: r[2], city: r[3], score: 0, total: 0, sets: 0, at: 0 });
     x.name = r[2] || x.name; x.score += Number(r[6]) || 0; x.total += Number(r[7]) || 0; x.sets++; x.at = Math.max(x.at, at);
@@ -801,7 +860,12 @@ function insight_(key) {
 function saveInsight_(d) {
   const key = bookKey_(d.title, d.author);
   if (!key) return { ok: false };
-  const clean = (s, n) => String(s || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+  if (!memberByKey_(String(d.key || ""))) return insight_(key);            // only linked members' apps fill the shared cache; guests keep their own copy
+  const cache = CacheService.getScriptCache(), ik = "ins-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH") + "-" + hash_(d.key);
+  const ni = Number(cache.get(ik) || 0);
+  if (ni >= 20) return insight_(key);
+  cache.put(ik, String(ni + 1), 3700);
+  const clean = (s, n) => noLinks_(String(s || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, n);
   const synopsis = clean(d.synopsis, 1500), subjects = (Array.isArray(d.subjects) ? d.subjects : []).map(s => clean(s, 40)).filter(String).slice(0, 6).join("; ");
   const year = clean(d.year, 4).replace(/\D/g, ""), pages = Math.min(5000, Math.max(0, Math.round(Number(d.pages) || 0)));
   if (!synopsis && !pages && !subjects) return { ok: false };
@@ -824,7 +888,10 @@ function saveInsight_(d) {
  * Reviews from the testing copy are saved with Status "Test" and only the testing copy shows them.
  */
 const REVIEW_HEAD = ["Time", "Book", "Title", "Author", "Rating", "Review", "Name", "From", "Device", "Member", "Status"];
-const MAX_REVIEWS_PER_HOUR = 60;
+const MAX_REVIEWS_PER_HOUR = 300;                              // across everyone (a backstop); each member also has their own limit
+const MAX_REVIEWS_PER_MEMBER_HOUR = 10;
+/** Removes links, email addresses and phone numbers from text members post (scam and spam protection). */
+function noLinks_(s) { return String(s || "").replace(/\b(?:https?:\/\/|www\.)\S+/gi, "").replace(/\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b/gi, "").replace(/\b[\w-]+\.(?:com|net|org|ng|io|co|xyz|link|ly|me|app|info|biz)(?:\/\S*)?\b/gi, "").replace(/\+?\d[\d\s().-]{7,}\d/g, "").replace(/\s{2,}/g, " ").trim(); }
 
 function bookKey_(title, author) {
   const norm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -849,17 +916,20 @@ function reviews_(key, test, device) {
 function saveReview_(d) {
   const key = bookKey_(d.title, d.author), device = String(d.device || ""), rating = Math.round(Number(d.rating));
   if (!key || !/^[a-f0-9]{32}$/.test(device) || !(rating >= 0 && rating <= 5)) return { ok: false };
-  const cache = CacheService.getScriptCache(), ck = "rv-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
-  const n = Number(cache.get(ck) || 0);
-  if (n >= MAX_REVIEWS_PER_HOUR) return { ok: false, reason: "busy" };
-  cache.put(ck, String(n + 1), 3700);
+  const memberKey = String(d.key || ""), isMember = !!memberByKey_(memberKey);
+  if (!isMember && !d.test) return { ok: false, reason: "members only" };     // live reviews come from linked members; the testing copy posts Test rows
+  const cache = CacheService.getScriptCache(), hour = Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
+  const ck = "rv-" + hour, mk = "rvm-" + hour + "-" + hash_(memberKey || device);
+  const n = Number(cache.get(ck) || 0), nm = Number(cache.get(mk) || 0);
+  if (n >= MAX_REVIEWS_PER_HOUR || nm >= MAX_REVIEWS_PER_MEMBER_HOUR) return { ok: false, reason: "busy" };
+  cache.put(ck, String(n + 1), 3700); cache.put(mk, String(nm + 1), 3700);
   const t = tab_("Reviews", REVIEW_HEAD);
   const rows = rows_(t, REVIEW_HEAD.length);
   const i = rows.findIndex(r => r[1] === key && r[8] === device);
   if (rating === 0) { if (i >= 0) t.deleteRow(i + 2); return reviews_(key, !!d.test, device); }
-  const member = memberByKey_(String(d.key || "")) ? "Yes" : "";
+  const member = isMember ? "Yes" : "";
   const status = i >= 0 && /^hidden$/i.test(rows[i][10]) ? "Hidden" : d.test ? "Test" : "Shown";
-  const rec = [new Date(), key, cell_(d.title, 120), cell_(d.author, 80), rating, cell_(String(d.text || "").replace(/\s+/g, " "), 280),
+  const rec = [new Date(), key, cell_(d.title, 120), cell_(d.author, 80), rating, cell_(noLinks_(String(d.text || "").replace(/\s+/g, " ")), 280),
     cell_(d.name, 40), cell_(d.from, 60), device, member, status];
   if (i >= 0) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]); else t.appendRow(rec);
   return reviews_(key, !!d.test, device);
@@ -914,21 +984,31 @@ function leagueSignup_(p) {
   const email = String(p.contact_email || "").trim().toLowerCase();
   if (!p.club || !p.country || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
   const { t, rows } = leagueRows_();
-  if (rows.some(r => String(r[1]).toLowerCase() === String(p.club).trim().toLowerCase())) return;
+  const dup = rows.find(r => String(r[1]).toLowerCase() === String(p.club).trim().toLowerCase());
+  if (dup) {                                                   // already signed up: tell the sender instead of going quiet
+    if (!underHourlyCap_()) return;
+    try {
+      MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${dup[1]} is already signed up`,
+        body: `Hi ${first_(String(p.contact_name || ""))},\n\nWe already have a League sign-up for ${dup[1]}${/^approved$/i.test(dup[LG.status - 1]) ? ", and it is approved. Your club's contact has the members' link" : ". We'll email the contact who signed up once it is reviewed"}. If that isn't you, reply to this email and we'll sort it out.${FOOT_TEXT}`,
+        htmlBody: shell_(`<p style="margin:0 0 14px">We already have a League sign-up for <b>${esc_(dup[1])}</b>${/^approved$/i.test(dup[LG.status - 1]) ? ", and it is approved. Your club's contact has the members' link." : ". We'll email the contact who signed up once it is reviewed."}</p>
+<p style="margin:0">If that isn't you, reply to this email and we'll sort it out.</p>`) });
+    } catch (err) { console.error("Duplicate League note failed: " + err); }
+    return;
+  }
   const token = token_();
   t.appendRow([new Date(), cell_(p.club, 80), cell_(p.country, 60), cell_(p.city, 60), cell_(p.members, 20), cell_(p.title, 80), 0,
-    cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(p.format, 30), "Pending", "", token, "", ""]);
+    cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(clubFormatText_(p), 120), "Pending", "", token, "", ""]);
   const club = String(p.club).trim(), where = (p.city ? p.city + ", " : "") + p.country;
   if (!underHourlyCap_()) return;
   try { sendLeagueReceived_(String(p.contact_name || ""), email, club); } catch (err) { console.error("League received email failed: " + err); }
   try {
-    const url = `${SITE}/league-review.html#t=${token}`;
+    const url = `${site_()}/league-review.html#t=${token}`;
     MailApp.sendEmail({
       to: Session.getEffectiveUser().getEmail(), subject: `League sign-up: ${club}`, name: "Nouveau",
       body: `${club} (${where}) signed up for the League. Members: ${p.members || "not given"}. Contact: ${p.contact_name || ""} <${email}>.\n\nReview and approve: ${url}`,
       htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 24px/1.3 Arial,sans-serif;color:${NAVY}">New League sign-up</p>
 <p style="margin:0 0 6px"><b>${esc_(club)}</b>, ${esc_(where)}</p>
-<p style="margin:0 0 6px">Members: ${esc_(p.members || "not given")} &middot; Meets: ${esc_(p.format || "not given")}</p>
+<p style="margin:0 0 6px">Members: ${esc_(p.members || "not given")} &middot; ${esc_(clubFormatText_(p))}</p>
 ${p.title ? `<p style="margin:0 0 6px">Current title: ${esc_(p.title)}</p>` : ""}
 <p style="margin:0 0 24px">Contact: ${esc_(p.contact_name || "")} &lt;${esc_(email)}&gt;${p.social ? " &middot; " + esc_(p.social) : ""}</p>
 <p style="margin:0 0 28px">${button_(url, "Review and approve")}</p>
@@ -1024,7 +1104,7 @@ function clubLeave_(d) {
 
 /* League emails to the club's contact */
 function sendLeagueReceived_(name, email, club) {
-  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `We've received ${club}'s League sign-up`,
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `We've received the League sign-up for ${club}`,
     body: `Hi ${first_(name)},\n\nThank you for signing up ${club} for the Nouveau League. We review every club and will email you shortly. Once approved, you'll get a link for your members to use the Nouveau app.${FOOT_TEXT}`,
     htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">Sign-up received</p>
 <p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
@@ -1126,7 +1206,7 @@ function testAppIntro() {
 }
 
 function sendAppIntro_(name, email, pioneer, s, key, isTest) {
-  const first = first_(name), n = esc_(first), link = appLink_(s, key), next = s.sessions[0] || [];
+  const first = first_(name), n = esc_(first), link = appLink_(s, key), next = s.sessions.find(r => !sessionDone_(r)) || [];
   const status = pioneer
     ? "Your pioneer status and free lifetime membership are already on your Reader's passport inside the app."
     : "Your membership confirmation still arrives as planned. You can start reading in the app today.";
@@ -1196,6 +1276,116 @@ function installTrigger() {
   console.log("Daily run scheduled for 7-8 AM " + TZ);
 }
 
+/* ---------- League outreach (owner, 10 Dec 2026) ----------
+   "Outreach" tab: one row per club. Only rows with Status "Ready to email" are sent,
+   up to OUTREACH_PER_DAY a day by the daily sendOutreach trigger (10-11 AM Lagos).
+   A row sent gets Status "Sent" and Sent on. One follow-up goes 5+ days later to rows
+   still "Sent" (no reply marked) once Follow-ups is "Yes" in Settings.
+   STOP replies: set the row's Status to "Opted out" by hand. */
+const OUTREACH_HEAD = ["Added", "Club", "City", "Country", "Email", "Status", "Sent on", "Follow-up on", "Notes"];
+const OR = { club: 2, city: 3, country: 4, email: 5, status: 6, sent: 7, follow: 8, notes: 9 };
+const OUTREACH_PER_DAY = 12;
+const OUTREACH_PDF = "https://experiencenouveau.com/brand/league/nouveau-league-one-pager.pdf";
+
+function setupOutreach() {
+  const t = tab_("Outreach", OUTREACH_HEAD);
+  const rule = SpreadsheetApp.newDataValidation().requireValueInList(["To verify", "Ready to email", "Sent", "Followed up", "Replied", "Signed up", "Not interested", "Opted out", "Bounced"], true).build();
+  t.getRange(2, OR.status, 500, 1).setDataValidation(rule);
+  ScriptApp.getProjectTriggers().filter(x => x.getHandlerFunction() === "sendOutreach").forEach(x => ScriptApp.deleteTrigger(x));
+  ScriptApp.newTrigger("sendOutreach").timeBased().everyDays(1).atHour(10).inTimezone(TZ).create();
+  console.log("Outreach tab ready; daily send scheduled for 10-11 AM " + TZ);
+}
+
+// Adds clubs that are not already on the tab (matched by email). Edit the list, then run.
+function addOutreachRows() {
+  const list = OUTREACH_BATCH_;
+  const t = tab_("Outreach", OUTREACH_HEAD);
+  const have = new Set(rows_(t, OUTREACH_HEAD.length).map(r => String(r[OR.email - 1]).trim().toLowerCase()));
+  const add = list.filter(r => r[3] && !have.has(r[3].trim().toLowerCase()))
+    .map(r => [new Date(), cell_(r[0]), cell_(r[1]), cell_(r[2]), r[3].trim(), r[4] || "To verify", "", "", cell_(r[5] || "")]);
+  if (add.length) t.getRange(t.getLastRow() + 1, 1, add.length, OUTREACH_HEAD.length).setValues(add);
+  console.log("Added " + add.length + " clubs");
+}
+
+// Marks every "To verify" row as "Ready to email" (run after the owner approves the batch).
+function approveOutreachBatch() {
+  const t = tab_("Outreach", OUTREACH_HEAD); let n = 0;
+  rows_(t, OUTREACH_HEAD.length).forEach((r, i) => { if (r[OR.status - 1] === "To verify") { t.getRange(i + 2, OR.status).setValue("Ready to email"); n++; } });
+  console.log("Approved " + n);
+}
+
+/** One readable line for the owner: how the club meets, how it reads and whether it wants the League. */
+function clubFormatText_(p) {
+  const reads = { own: "Reads: own books", shared: "Reads: one book together", mix: "Reads: a mix" }[p.reads] || "";
+  const league = { yes: "League: yes", later: "League: not now" }[p.league] || "";
+  return [p.format ? "Meets: " + String(p.format).slice(0, 20) : "", reads, league].filter(Boolean).join(" · ");
+}
+
+function outreachText_(club, follow) {
+  if (follow) return `Hi ${club} team,\n\nA quick follow-up on my note about Nouveau for clubs, the free app for book clubs. We're opening to clubs in small groups from January: your club page, reading sessions and a reading timer, events and what everyone is reading, whether you read one book together or each your own.\n\nIf ${club} would like a place, sign-up takes two minutes: ${SITE}/league\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+  return `Hi ${club} team,\n\nI'm Tobi from Nouveau, a book club in Abuja. We've built Nouveau for clubs, a free app for book clubs in Nigeria, across Africa and abroad.\n\nYour club gets its own page in the app, with your name, logo and colour. Members track their reading, join your sessions and events, and see what everyone is reading. It works whether you read one book together or each read your own: silent-reading clubs get a reading timer and a shelf of what everyone's on.\n\nIt's free, and we're opening to clubs in small groups from January. Sign up to get a place. If your club enjoys a little competition, the Nouveau League is there too (one shared book a round, from February), but it's optional.\n\nSigning up takes two minutes: ${SITE}/league\n\nHappy to answer anything or set up a short call.\n\nTobi, Nouveau\n\nReply STOP and we won't write again.`;
+}
+
+const OUTREACH_NOTE = "You're receiving this because your book club's contact details are public. Reply STOP and we won't write again.";
+
+function outreachHtml_(club, follow) {
+  const c = esc_(club), p = 'style="margin:0 0 14px"';
+  if (follow) return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">A place is still open for <i>${c}</i></p>
+<p ${p}>Hi ${c} team,</p>
+<p ${p}>A quick follow-up on my note about <b>Nouveau for clubs</b>, the free app for book clubs. We're opening to clubs in small groups from January: your club page, reading sessions and a reading timer, events and what everyone is reading, whether you read one book together or each your own.</p>
+<p style="margin:0 0 24px">If ${c} would like a place, sign-up takes two minutes.</p>
+<p style="margin:0 0 24px">${button_(SITE + "/league", "Sign up your club")}</p>
+<p style="margin:0">Tobi, Nouveau</p>`, OUTREACH_NOTE);
+  return shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">A free app for <i>${c}</i></p>
+<p ${p}>Hi ${c} team,</p>
+<p ${p}>I'm Tobi from Nouveau, a book club in Abuja. We've built <b>Nouveau for clubs</b>, a free app for book clubs in Nigeria, across Africa and abroad.</p>
+<p ${p}>Your club gets its own page in the app, with your name, logo and colour. Members track their reading, join your sessions and events, and see what everyone is reading. It works whether you read one book together or each read your own: silent-reading clubs get a reading timer and a shelf of what everyone's on.</p>
+<p style="margin:0 0 24px">It's free, and we're opening to clubs in small groups from <b>January</b>. Sign up to get a place. If your club enjoys a little competition, the <b>Nouveau League</b> is there too (one shared book a round, from February), but it's optional.</p>
+<p style="margin:0 0 24px">${button_(SITE + "/league", "Sign up your club")}</p>
+<p ${p}>Happy to answer anything or set up a short call. Just reply to this email.</p>
+<p style="margin:0">Tobi, Nouveau</p>`, OUTREACH_NOTE);
+}
+
+function sendOutreachEmail_(to, club, follow) {
+  const subject = follow ? `Re: A free app for ${club}` : `A free app for ${club}`;
+  MailApp.sendEmail({ to: to, name: "Tobi from Nouveau", subject: subject, body: outreachText_(club, follow), htmlBody: outreachHtml_(club, follow) });
+}
+
+function sendOutreach() {
+  const t = book_().getSheetByName("Outreach"); if (!t) return;
+  const s = settings_(), today = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
+  const quota = Math.min(OUTREACH_PER_DAY, MailApp.getRemainingDailyQuota() - 30);   // keep room for member emails
+  if (quota <= 0) return;
+  let sent = 0;
+  const rows = rows_(t, OUTREACH_HEAD.length);
+  for (let i = 0; i < rows.length && sent < quota; i++) {
+    const r = rows[i], status = r[OR.status - 1], email = String(r[OR.email - 1]).trim();
+    if (status !== "Ready to email" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) continue;
+    try { sendOutreachEmail_(email, r[OR.club - 1], false); t.getRange(i + 2, OR.status, 1, 2).setValues([["Sent", today]]); sent++; }
+    catch (err) { t.getRange(i + 2, OR.status).setValue("Bounced"); console.error(email + ": " + err); }
+  }
+  if (String(s["Follow-ups"] || "").toLowerCase() === "yes") {
+    for (let i = 0; i < rows.length && sent < quota; i++) {
+      const r = rows[i], on = dateOnly_(r[OR.sent - 1]);
+      if (r[OR.status - 1] !== "Sent" || !on || r[OR.follow - 1]) continue;
+      if ((new Date(today) - new Date(on)) / 864e5 < 5) continue;
+      try { sendOutreachEmail_(String(r[OR.email - 1]).trim(), r[OR.club - 1], true); t.getRange(i + 2, OR.status, 1, 3).setValues([["Followed up", r[OR.sent - 1], today]]); sent++; }
+      catch (err) { console.error("Follow-up " + r[OR.email - 1] + ": " + err); }
+    }
+  }
+  if (sent) console.log("Outreach sent: " + sent);
+}
+
+// Sends the invitation and the follow-up to this account only.
+function testOutreach() {
+  const me = Session.getEffectiveUser().getEmail();
+  sendOutreachEmail_(me, "[TEST] Sample Book Club", false);
+  sendOutreachEmail_(me, "[TEST] Sample Book Club", true);
+}
+
+// New clubs go straight into the sheet's "Outreach" tab. Contact details never go in this file: the repository is public.
+const OUTREACH_BATCH_ = [];
+
 /* ---------- tests (send to this account only) ---------- */
 
 function sendTestEmails() {
@@ -1215,12 +1405,12 @@ function first_(name) { const n = String(name || "").trim().split(/\s+/)[0] || "
 
 function sessions_(s) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:8px 0 0">
-${s.sessions.map(([d, what, when]) => `<tr><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:500 15px Arial,sans-serif;color:${NAVY};width:110px">${esc_(d)}</td><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:300 15px Arial,sans-serif;color:${NAVY}">${esc_(what)}<br><span class="nv-m" style="color:${MUTED};font-size:13px">${esc_(when)}</span></td></tr>`).join("")}
+${s.sessions.map((row) => { const [d, what, when, link] = row, done = sessionDone_(row); return `<tr><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:500 15px Arial,sans-serif;color:${done ? MUTED : NAVY};width:110px">${esc_(d)}</td><td class="nv-h nv-line" style="padding:12px 0;border-bottom:1px solid #E4E6EF;font:300 15px Arial,sans-serif;color:${done ? MUTED : NAVY}">${done ? `<s>${esc_(what)}</s>` : esc_(what)}<br><span class="nv-m" style="color:${MUTED};font-size:13px">${done ? "Done" : esc_(when)}${!done && link ? ` · <a class="nv-lnk" href="${esc_(link)}" style="color:${NAVY}">Join on Clubhouse</a>` : ""}</span></td></tr>`; }).join("")}
 </table>`;
 }
-function sessionsText_(s) { return s.sessions.map(([d, what, when]) => `${d}: ${what}, ${when}`).join("\n"); }
+function sessionsText_(s) { return s.sessions.map((row) => { const [d, what, when, link] = row; return sessionDone_(row) ? `${d}: ${what}, done` : `${d}: ${what}, ${when}${link ? ` (${link})` : ""}`; }).join("\n"); }
 
-function shell_(inner) {
+function shell_(inner, note) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
 <style>
@@ -1243,7 +1433,7 @@ function shell_(inner) {
 <tr><td style="padding:0;line-height:0"><img src="${HEADER}" width="560" alt="Nouveau" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:12px 12px 0 0"></td></tr>
 <tr><td style="height:24px;line-height:24px">&nbsp;</td></tr>
 <tr><td class="nv-t" style="padding:8px 36px 36px;font:300 16px/1.6 Arial,sans-serif;color:${BODY}">${inner}</td></tr>
-<tr><td class="nv-m nv-line" style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}"><img src="${ICON}" width="32" height="32" alt="" style="display:block;border:0;width:32px;height:32px;border-radius:7px;margin:0 0 14px">Read together, wherever you are.<br><a href="${SITE}" class="nv-m" style="color:${MUTED}">experiencenouveau.com</a> &middot; <a href="https://instagram.com/experiencenouveau" class="nv-m" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">You're receiving this because you signed up at experiencenouveau.com. Reply STOP to stop these emails. <a href="${SITE}/privacy.html" class="nv-m" style="color:${MUTED}">Privacy notice</a></span></td></tr>
+<tr><td class="nv-m nv-line" style="padding:20px 36px 32px;border-top:1px solid #E4E6EF;font:300 13px/1.6 Arial,sans-serif;color:${MUTED}"><img src="${ICON}" width="32" height="32" alt="" style="display:block;border:0;width:32px;height:32px;border-radius:7px;margin:0 0 14px">Read together, wherever you are.<br><a href="${SITE}" class="nv-m" style="color:${MUTED}">experiencenouveau.com</a> &middot; <a href="https://instagram.com/experiencenouveau" class="nv-m" style="color:${MUTED}">@experiencenouveau</a><br><span style="font-size:12px">${note || `You're receiving this because you signed up at experiencenouveau.com. Reply STOP to stop these emails.`} <a href="${SITE}/privacy.html" class="nv-m" style="color:${MUTED}">Privacy notice</a></span></td></tr>
 </table></div></body></html>`;
 }
 const FOOT_TEXT = `\n\nNouveau\n${SITE}\n\nYou're receiving this because you signed up at experiencenouveau.com. Reply STOP to stop these emails. Privacy notice: ${SITE}/privacy.html`;
@@ -1311,7 +1501,7 @@ ${appBlock_(s, key)}`);
 
 function sendConfirmation_(name, email, s, isTest, key) {
   const first = first_(name), n = esc_(first);
-  const badgeUrl = `${SITE}/badge.html?name=${encodeURIComponent(first)}`;
+  const badgeUrl = `${site_()}/badge.html?name=${encodeURIComponent(first)}`;
   const chat = s["WhatsApp group link"];
   const html = shell_(`
 <h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Congratulations, <i>${n}</i>. Welcome to Nouveau.</h1>
@@ -1331,7 +1521,7 @@ ${appBlock_(s, key)}`);
 
 function sendPioneer_(name, email, s, isTest, key) {
   const first = first_(name), n = esc_(first);
-  const badgeUrl = `${SITE}/badge.html?name=${encodeURIComponent(first)}&type=pioneer`;
+  const badgeUrl = `${site_()}/badge.html?name=${encodeURIComponent(first)}&type=pioneer`;
   const html = shell_(`
 <h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome back, <i>${n}</i>.</h1>
 <p style="margin:0 0 16px">Thank you for being with us these past 5 years, even amidst our silence. We appreciate your patience.</p>
@@ -1346,4 +1536,155 @@ ${appBlock_(s, key)}`);
     to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Welcome back, ${first}. Thank you for waiting with us.`, htmlBody: html,
     body: `Welcome back, ${first}.\n\nThank you for being with us these past 5 years, even amidst our silence. We appreciate your patience. Let's unravel this next phase together.\n\nYour pioneer badge: ${badgeUrl}\n\nAs a pioneer, your membership is free for life.\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\nClubhouse: ${s["Clubhouse link"]}${appText_(s, key)}${FOOT_TEXT}`
   });
+}
+
+/* ---------- Events: RSVPs, door check-in, anonymous reading stats and owner counts ----------
+ * Settings keys: "Event name", "Event date" (e.g. Sat 30 Jan), "Event time", "Event rooms" (e.g. Abuja, Lagos),
+ * "Event venues" (e.g. Abuja: venue TBA | Lagos: venue TBA), "RSVP open" (Yes/No), "Check-in code" (door volunteers),
+ * "Stats code" (owner counts). RSVPs land in the "RSVPs" tab; each guest gets a 6-character ticket code by email.
+ * The door page (checkin.html) lists names and rooms only, never emails.
+ */
+const RSVP_HEAD = ["Time", "Event", "Name", "Email", "Room", "Member", "Ticket", "Status", "Checked in", "Source"];
+const STATS_HEAD = ["Week", "Reader", "Active", "Book", "Progress", "Quizzes", "In a club", "Updated"];
+/** The raw value of a Settings row (dates stay dates; settings_() gives display text). */
+function settingRaw_(key) {
+  const st = book_().getSheetByName("Settings");
+  if (!st || st.getLastRow() < 1) return "";
+  const v = st.getRange(1, 1, st.getLastRow(), 2).getValues().find(r => String(r[0]).trim() === key);
+  return v ? v[1] : "";
+}
+function eventInfo_() {
+  const s = settings_(), name = String(s["Event name"] || "").trim();
+  if (!name) return null;
+  const rawDate = settingRaw_("Event date");                    // Sheets turns "30 Jan 2027" into a date: show it with its true weekday
+  if (rawDate instanceof Date) {                                // date-only cells arrive as midnight UTC; anything else in the sheet's time zone
+    const dateOnly = rawDate.getUTCHours() === 0 && rawDate.getUTCMinutes() === 0;
+    s["Event date"] = Utilities.formatDate(rawDate, dateOnly ? "UTC" : book_().getSpreadsheetTimeZone(), "EEE d MMM yyyy");
+  }
+  const rooms = String(s["Event rooms"] || "").split(",").map(x => x.trim()).filter(String);
+  const venues = {}; String(s["Event venues"] || "").split("|").forEach(v => { const m = v.split(":"); if (m[1]) venues[m[0].trim()] = m.slice(1).join(":").trim(); });
+  return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name, date: s["Event date"] || "", time: s["Event time"] || "",
+    rooms: rooms.length ? rooms : ["Abuja"], venues, open: /^yes$/i.test(String(s["RSVP open"] || "")) };
+}
+function rsvpRows_() { const t = tab_("RSVPs", RSVP_HEAD); return { t, rows: rows_(t, RSVP_HEAD.length) }; }
+function ticket_(taken) {
+  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  for (;;) { const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid()); let c = ""; for (let i = 0; i < 6; i++) c += A[(b[i] + 256) % A.length]; if (taken.indexOf(c) < 0) return c; }
+}
+
+/** Public event card for the event page: details and how many are going (a count, never names). */
+function eventPublic_() {
+  const e = eventInfo_();
+  if (!e) return { ok: true, event: null };
+  const { rows } = rsvpRows_(), going = {};
+  rows.filter(r => r[1] === e.id && !/^cancelled$/i.test(r[7])).forEach(r => going[r[4]] = (going[r[4]] || 0) + 1);
+  return { ok: true, event: Object.assign(e, { going }) };
+}
+
+/** RSVP from the event page (form post). One RSVP per email per event; repeating it resends the ticket. */
+function rsvp_(p) {
+  const e = eventInfo_();
+  const email = String(p.email || "").trim().toLowerCase(), name = cell_(String(p.name || "").trim(), 60);
+  if (!e || !e.open || !name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+  const room = e.rooms.indexOf(String(p.room || "")) >= 0 ? String(p.room) : e.rooms[0];
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  let tk, existed = false;
+  try {
+    const { t, rows } = rsvpRows_();
+    const i = rows.findIndex(r => r[1] === e.id && String(r[3]).toLowerCase() === email);
+    if (i >= 0) { existed = true; tk = rows[i][6]; t.getRange(i + 2, 3, 1, 3).setValues([[name, email, room]]); t.getRange(i + 2, 8).setValue("Going"); }
+    else {
+      const sh = sheet_(), n = sh.getLastRow() - 1;
+      const member = n > 0 && sh.getRange(2, 3, n, 1).getValues().some(r => String(r[0]).trim().toLowerCase() === email) ? "Yes" : "No";
+      tk = ticket_(rows.map(r => r[6]));
+      t.appendRow([new Date(), e.id, name, email, room, member, tk, "Going", "", cell_(p.source, 200)]);
+    }
+  } finally { lock.releaseLock(); }
+  if (!underHourlyCap_()) return;
+  try { sendRsvp_(name, email, e, room, tk, existed); } catch (err) { console.error("RSVP email failed: " + err); }
+}
+function sendRsvp_(name, email, e, room, tk, again) {
+  const when = [e.date, e.time].filter(String).join(", "), venue = e.venues[room] || "Venue to be announced";
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${again ? "Your ticket again: " : "You're in: "}${e.name}`,
+    body: `Hi ${first_(name)},\n\nYou're on the list for ${e.name}${when ? " (" + when + ")" : ""}, ${room} room.\nVenue: ${venue}\n\nYour ticket code: ${tk}\nShow it (or just your name) at the door.\n\nCan't make it? Reply to this email and we'll free your seat.${FOOT_TEXT}`,
+    htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">You're on the list</p>
+<p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
+<p style="margin:0 0 14px"><b>${esc_(e.name)}</b>${when ? `<br>${esc_(when)}` : ""}<br>${esc_(room)} room &middot; ${esc_(venue)}</p>
+<p style="margin:0 0 8px">Your ticket code</p>
+<p class="nv-panel" style="margin:0 0 20px;padding:16px 18px;border-radius:10px;background:#EEF0F8;color:${NAVY};font-size:28px;letter-spacing:6px"><b>${esc_(tk)}</b></p>
+<p style="margin:0 0 14px">Show it, or just give your name, at the door.</p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Can't make it? Reply to this email and we'll free your seat for someone else.</p>`) });
+}
+
+/** Codes must be 8+ characters (use a random one) and wrong tries are limited to 200 an hour: guessing is hopeless,
+ *  and one person can't lock the door volunteers out by typing junk a few times. */
+function codeOk_(given, setting) {
+  const want = String(settings_()[setting] || "").trim(), cache = CacheService.getScriptCache(), k = "bad-" + setting + "-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
+  const bad = Number(cache.get(k) || 0);
+  if (want.length < 8 || bad >= 200) return false;
+  if (String(given || "").trim() === want) return true;
+  cache.put(k, String(bad + 1), 3700);
+  return false;
+}
+
+/** Door check-in (checkin.html). op: list | in | undo | walkin. Names and rooms only. */
+function checkin_(d) {
+  if (!codeOk_(d.code, "Check-in code")) return { ok: false, reason: "code" };
+  const e = eventInfo_();
+  if (!e) return { ok: false, reason: "no event" };
+  const { t, rows } = rsvpRows_();
+  const find = () => rows.findIndex(r => r[1] === e.id && (r[6] === String(d.ticket || "").toUpperCase()));
+  if (d.op === "in" || d.op === "undo") {
+    const i = find();
+    if (i < 0) return { ok: false, reason: "ticket" };
+    t.getRange(i + 2, 9).setValue(d.op === "in" ? new Date() : "");
+  } else if (d.op === "walkin") {
+    const name = cell_(String(d.name || "").trim(), 60);
+    if (!name) return { ok: false, reason: "name" };
+    const room = e.rooms.indexOf(String(d.room || "")) >= 0 ? String(d.room) : e.rooms[0];
+    t.appendRow([new Date(), e.id, name, "", room, "No", ticket_(rows.map(r => r[6])), "Going", new Date(), "Walk-in"]);
+  }
+  const list = rows_(t, RSVP_HEAD.length).filter(r => r[1] === e.id && !/^cancelled$/i.test(r[7]))
+    .map(r => ({ name: String(r[2]), room: String(r[4]), ticket: String(r[6]), member: r[5] === "Yes", walkin: r[9] === "Walk-in", in: !!r[8] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { ok: true, event: { name: e.name, date: e.date, rooms: e.rooms }, list };
+}
+
+/** Anonymous reading stats from members who opted in: one row per reader id per week (no names, no titles beyond Nouveau's book). */
+function saveStats_(d) {
+  const reader = String(d.reader || ""), week = String(d.week || "");
+  if (!/^[a-f0-9]{32}$/.test(reader) || !/^\d{4}-W\d{2}$/.test(week)) return { ok: false };
+  const progress = [0, 25, 50, 75, 100].indexOf(Number(d.progress)) >= 0 ? Number(d.progress) : 0;
+  const rec = [week, reader, d.active ? 1 : 0, cell_(String(d.book || "").slice(0, 60), 60), progress, Math.max(0, Math.min(50, Math.floor(Number(d.quizzes) || 0))), d.club ? 1 : 0, new Date()];
+  const t = tab_("Stats", STATS_HEAD), rows = rows_(t, 2);
+  const i = rows.findIndex(r => r[0] === week && r[1] === reader);
+  if (i < 0) t.appendRow(rec); else t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
+  return { ok: true };
+}
+
+/** Owner counts for the media kit (Stats code required). Counts and averages only. */
+function summary_(d) {
+  if (!codeOk_(d.code, "Stats code")) return { ok: false, reason: "code" };
+  const s = settings_(), sh = sheet_(), n = sh.getLastRow() - 1, now = Date.now();
+  const sign = n > 0 ? sh.getRange(2, 1, n, 6).getValues() : [];
+  const byCity = {}; sign.forEach(r => { const c = String(r[3] || "Other").trim() || "Other"; byCity[c] = (byCity[c] || 0) + 1; });
+  const out = { ok: true, at: new Date().toISOString(),
+    members: { total: sign.length, pioneers: sign.filter(r => r[4] === "Yes").length, last30: sign.filter(r => r[0] instanceof Date && now - r[0].getTime() < 30 * 864e5).length, byCity } };
+  const book = s["Book title"], sc = book_().getSheetByName("Scores");
+  const firsts = {}; if (sc) rows_(sc, SCORE_HEAD.length).filter(r => r[4] === book).forEach(r => { firsts[r[1]] = true; });
+  out.quiz = { book, players: Object.keys(firsts).length };
+  const rv = book_().getSheetByName("Reviews"), rvs = rv ? rows_(rv, 11).filter(r => /^shown$/i.test(r[10])) : [];
+  out.reviews = { count: rvs.length, avg: rvs.length ? Math.round(rvs.reduce((a, r) => a + Number(r[4] || 0), 0) / rvs.length * 10) / 10 : 0 };
+  const st = book_().getSheetByName("Stats"), weeks = {};
+  if (st) rows_(st, STATS_HEAD.length).forEach(r => { const w = weeks[r[0]] || (weeks[r[0]] = { readers: 0, active: 0, finished: 0, quizzes: 0 }); w.readers++; w.active += Number(r[2]) || 0; w.finished += Number(r[4]) === 100 ? 1 : 0; w.quizzes += Number(r[5]) || 0; });
+  out.reading = Object.keys(weeks).sort().slice(-8).map(k => Object.assign({ week: k }, weeks[k]));
+  const e = eventInfo_();
+  if (e) {
+    const rows = rsvpRows_().rows.filter(r => r[1] === e.id && !/^cancelled$/i.test(r[7])), rooms = {};
+    rows.forEach(r => { const x = rooms[r[4]] || (rooms[r[4]] = { rsvps: 0, checkedIn: 0, walkIns: 0, members: 0 }); if (r[9] !== "Walk-in") x.rsvps++; else x.walkIns++; if (r[8]) x.checkedIn++; if (r[5] === "Yes") x.members++; });
+    out.event = { name: e.name, date: e.date, rooms };
+  }
+  const lc = book_().getSheetByName("League clubs");
+  out.clubs = lc && lc.getLastRow() > 1 ? lc.getRange(2, 12, lc.getLastRow() - 1, 1).getValues().filter(r => /^approved$/i.test(r[0])).length : 0;
+  return out;
 }
