@@ -218,7 +218,9 @@ function doGet(e) {
     if (p.action === "review") return json_(review_(String(p.t || "")));
     if (p.action === "reviews") return json_(reviews_(String(p.book || ""), p.test === "1", String(p.device || "")));
     if (p.action === "insight") return json_(insight_(String(p.book || "")));
-    if (p.action === "swaps") return json_(swaps_(String(p.key || "")));
+    if (p.action === "swaps") return json_(poolOn_() ? poolView_(String(p.key || "")) : swaps_(String(p.key || "")));
+    if (p.action === "swapshelf") return json_(poolPublic_(String(p.city || "")));
+    if (p.action === "swapkeep") { const ok = poolKeep_(String(p.i || ""), String(p.t || "")); return ContentService.createTextOutput(ok ? "Thanks. Your book stays on the BookSwap shelf." : "That link has expired. You can list the book again in the app."); }
     if (p.action === "event") return json_(eventPublic_());
     if (p.action === "nlstop") return nlStopPage_(nlStop_(String(p.i || ""), String(p.t || "")));
   } catch (err) {
@@ -421,6 +423,12 @@ function appPost_(d) {
   if (d.type === "checkin" || d.type === "stats") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return d.type === "checkin" ? checkin_(d) : saveStats_(d); } finally { lock.releaseLock(); }
+  }
+  if (d.type === "swaplist" || d.type === "swapwithdraw" || d.type === "swapwish" || d.type === "swapreport") {
+    if (!poolOn_()) return { ok: false, reason: "BookSwap isn't open yet." };
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try { return d.type === "swaplist" ? poolList_(d) : d.type === "swapwithdraw" ? poolWithdraw_(d) : d.type === "swapwish" ? poolWish_(d) : poolReport_(d); }
+    finally { lock.releaseLock(); }
   }
   if (d.type === "swapjoin" || d.type === "swapleave" || d.type === "swapmark") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -681,7 +689,7 @@ function swapRounds_() {
   const t = tab_("Swap rounds", SWAP_ROUND_HEAD);
   return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, SWAP_ROUND_HEAD.length).getValues()
     .map((r, i) => ({ row: i + 2, id: String(r[0]), city: String(r[1]), opens: dateOnly_(r[2]), closes: dateOnly_(r[3]), meet: dateOnly_(r[4]), status: String(r[5] || "Draft") }))
-    .filter(r => r.id && r.city);
+    .filter(r => r.id && r.city && !/^pool-/i.test(r.id));   // pool swaps are handled by the BookSwap pool section
 }
 function swapEntries_() {
   const t = tab_("Swap entries", SWAP_ENTRY_HEAD);
@@ -1276,6 +1284,7 @@ ${step(3, `Type the 6-digit code we email you. You're in.`)}
 function sendConfirmations() {
   try { sendLeagueInvites_(); } catch (err) { console.error("League invites failed: " + err); }
   try { drawSwaps_(); } catch (err) { console.error("BookSwap draw failed: " + err); }
+  try { poolDaily_(); } catch (err) { console.error("BookSwap pool failed: " + err); }
   const sh = sheet_(), s = settings_();
   const n = sh.getLastRow() - 1;
   if (n < 1) return;
@@ -1736,6 +1745,9 @@ function summary_(d) {
  *   Newsletter last month   one paragraph
  *   Newsletter pick     a member's pick (only with their written consent)    Newsletter pick by   name as they agreed
  *   Newsletter nudge    one short reading tip
+ *   Newsletter new      what's new, items split by " | ", each "Title: one line"
+ *   Newsletter leaderboard book   last month's book title: shows its final top 3 (first names and cities, as the app shows them)
+ *   Newsletter crown    e.g. "Queen of the month"     Newsletter leaderboard note   one line under the top 3
  *   Newsletter <City>   that city's line, e.g. "Newsletter Ilorin"      Newsletter <City> photo   https:// image link
  * Each member gets: first name, their city's block (from the city they signed up with) and, if they read in the
  * linked app and haven't turned it off (Settings > Privacy > Reading in my newsletter), a good-news-only reading note.
@@ -1822,6 +1834,8 @@ ${sec("Your month at a glance", "Drop in <i style=\"font-family:Georgia,serif\">
 ${m.reading ? sec("Your reading", "A good month", p(m.reading) + `<p style="margin:10px 0 0;font:300 12px Arial,sans-serif;color:${MUTED}">Only you see this. Turn it off in the app: Settings &gt; Privacy &gt; Reading in my newsletter.</p>`) : ""}
 ${near}
 ${s["Newsletter last month"] ? sec("Last month", "In one paragraph", p(esc_(s["Newsletter last month"]))) : ""}
+${nlBoardHtml_(s, sec, p)}
+${nlNewHtml_(s, sec)}
 ${ev}
 ${s["Newsletter pick"] ? sec("A member's pick", esc_(s["Newsletter pick by"] ? "From " + s["Newsletter pick by"] : "From a member"), p(esc_(s["Newsletter pick"]))) : ""}
 ${s["Newsletter nudge"] ? sec("One small nudge", "", p(esc_(s["Newsletter nudge"])), "#FFFFFF") : ""}
@@ -1829,12 +1843,39 @@ ${s["Newsletter nudge"] ? sec("One small nudge", "", p(esc_(s["Newsletter nudge"
 </table></div></body></html>`;
 }
 
+/** Last month's final top 3 for the newsletter, from the same leaderboard the app shows. */
+function nlBoard_(s) {
+  const book = String(s["Newsletter leaderboard book"] || "").trim();
+  if (!book) return null;
+  try { const lb = leaderboard_(book); return lb.top && lb.top.length ? { book, top: lb.top } : null; } catch (e) { return null; }
+}
+function nlBoardHtml_(s, sec, p) {
+  const b = nlBoard_(s);
+  if (!b) return "";
+  const w = b.top[0], crown = esc_(s["Newsletter crown"] || "Top reader");
+  const rows = b.top.map(x => `<tr><td style="padding:10px 0;border-bottom:1px solid #EEF0F6;font:500 15px Arial,sans-serif;color:${NAVY}">${x.rank}. ${esc_(x.name)}<span style="font-weight:300;color:${MUTED}"> · ${esc_(x.city || "")}</span></td><td align="right" style="padding:10px 0;border-bottom:1px solid #EEF0F6;font:500 15px Arial,sans-serif;color:${x.rank === 1 ? ACCENT : NAVY}">${x.score}/${x.total}</td></tr>`).join("");
+  return sec("Leaderboard · " + esc_(b.book), `${crown}: <i style="font-family:Georgia,serif">${esc_(w.name)}</i>`,
+    `<table role="presentation" width="100%" style="margin-top:12px">${rows}</table>` + (s["Newsletter leaderboard note"] ? p(esc_(s["Newsletter leaderboard note"])) : ""), "#FFFFFF");
+}
+function nlNew_(s) {
+  return String(s["Newsletter new"] || "").split("|").map(x => x.trim()).filter(String).slice(0, 6).map(x => {
+    const i = x.indexOf(":"); return i > 0 ? { t: x.slice(0, i).trim(), d: x.slice(i + 1).trim() } : { t: x, d: "" };
+  });
+}
+function nlNewHtml_(s, sec) {
+  const items = nlNew_(s);
+  if (!items.length) return "";
+  const li = items.map(x => `<tr><td style="padding:12px 0;border-bottom:1px solid #EEF0F6"><p style="margin:0;font:500 16px Arial,sans-serif;color:${NAVY}">${esc_(x.t)}</p>${x.d ? `<p style="margin:4px 0 0;font:300 15px/1.55 Arial,sans-serif;color:${BODY}">${esc_(x.d)}</p>` : ""}</td></tr>`).join("");
+  return sec("New in Nouveau", "Fresh <i style=\"font-family:Georgia,serif\">this month.</i>", `<table role="presentation" width="100%" style="margin-top:8px">${li}</table>`);
+}
+
 function nlText_(s, m) {
   const ses = (s.sessions || []).map(x => `- ${x[1]}: ${x[0]}, ${x[2]}`).join("\n");
   return [`La sélection du mois · ${s["Newsletter issue"] || ""}`, ``, `Hi ${m.first},`, ``, `This month, if you'd like: ${s["Book title"]}${s["Book author"] ? " by " + s["Book author"] : ""}.`, s["Newsletter lead"] || "",
     ``, `Your month at a glance:`, ses, m.reading ? `\nYour reading: ${m.reading.replace(/<[^>]+>/g, "")}` : "",
     m.city && s["Newsletter " + m.city] ? `\nNear you, ${m.city}: ${s["Newsletter " + m.city]}` : "",
-    s["Newsletter last month"] ? `\nLast month: ${s["Newsletter last month"]}` : "", s["Event name"] ? `\n${s["Event name"]}: ${[s["Event date"], s["Event time"]].filter(Boolean).join(", ")}. RSVP: ${SITE}/event` : "",
+    s["Newsletter last month"] ? `\nLast month: ${s["Newsletter last month"]}` : "", (b => b ? `\n${s["Newsletter crown"] || "Top reader"}: ${b.top[0].name}. Leaderboard, ${b.book}:\n` + b.top.map(x => `${x.rank}. ${x.name} (${x.city}) ${x.score}/${x.total}`).join("\n") + (s["Newsletter leaderboard note"] ? `\n${s["Newsletter leaderboard note"]}` : "") : "")(nlBoard_(s)),
+    nlNew_(s).length ? `\nNew in Nouveau:\n` + nlNew_(s).map(x => `- ${x.t}${x.d ? ": " + x.d : ""}`).join("\n") : "", s["Event name"] ? `\n${s["Event name"]}: ${[s["Event date"], s["Event time"]].filter(Boolean).join(", ")}. RSVP: ${SITE}/event` : "",
     s["Newsletter pick"] ? `\nA member's pick: ${s["Newsletter pick"]}` : "", s["Newsletter nudge"] ? `\n${s["Newsletter nudge"]}` : "",
     `\n\nYou get this monthly as a Nouveau member.${m.stopUrl ? " Unsubscribe: " + m.stopUrl : ""}\nPrivacy: ${SITE}/privacy`].filter(x => x !== "").join("\n");
 }
@@ -1887,4 +1928,355 @@ function testNewsletter() {
   const rows = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), KEY_COL).getValues();
   const mine = rows.find(r => String(r[2]).toLowerCase() === String(owner).toLowerCase()) || rows[0];
   nlSend_(owner, s, nlMember_(mine, String(mine[KEY_COL - 1]), Date.now() - 45 * 864e5, s), true);
+}
+/* ---------- BookSwap pool (Reviews 5 and 5A, owner approved 15 Dec; built 24 Dec) ----------
+ * Settings: "BookSwap mode" = Pool switches this on ("Rounds", the default, keeps the quarterly rounds above).
+ *           "Swap alert at" (10) and "Swap full at" (25): the owner gets one email per city at each.
+ * Members list printed books any time from the app (title, author, condition, note, Open Library cover, a required
+ * photo of their copy). Their WhatsApp or phone number is asked once and is seen only by Nouveau and the city's QAA.
+ * Owner announces a swap: openPoolSwap("Abuja", "2027-02-07", "2027-02-14", "QAA name", "qaa@email") locks that city's
+ * listings and opens 7 days for wishes (up to 3 books each). After the closing date the daily run draws a ring
+ * (wishes first, then random; no book the receiver owns, no repeat pairings, at least 3 people) and emails matches.
+ * shareWithQaa("<round id>") makes a private sheet for the QAA with photos and numbers for that round only.
+ * Photos and numbers are deleted 30 days after the swap (numbers kept only if the member chose to).
+ * Listings older than 6 months ask their giver to confirm; no answer in 14 days and they leave the pool (Expired).
+ */
+const POOL_HEAD = ["Listed", "Id", "Key", "Name", "City", "Title", "Author", "Condition", "Note", "Cover", "Photo", "Photo 2", "Status", "Round", "Reason", "Confirm asked", "Updated"];
+const PL = { listed: 1, id: 2, key: 3, name: 4, city: 5, title: 6, author: 7, condition: 8, note: 9, cover: 10, photo: 11, photo2: 12, status: 13, round: 14, reason: 15, asked: 16, updated: 17 };
+const CONTACT_HEAD = ["Key", "Number", "Keep on file", "Added", "Last swap closed"];
+const WISH_HEAD = ["Time", "Round", "Key", "Listings"];
+const POOL_ROUND_HEAD = ["Round", "City", "Opens", "Closes", "Meet date", "Status", "Drawn", "Notes", "Host", "QAA", "QAA email", "QAA sheet", "Cleaned"];
+const PHOTO_FOLDER = "Nouveau BookSwap photos (private)";
+
+function poolOn_() { return /^pool$/i.test(String(settings_()["BookSwap mode"] || "").trim()); }
+function poolTab_() { return tab_("Swap shelf", POOL_HEAD); }
+function poolRows_() { const t = poolTab_(); return { t, rows: t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, POOL_HEAD.length).getValues() }; }
+function poolRounds_() {
+  const t = tab_("Swap rounds", SWAP_ROUND_HEAD);
+  if (t.getMaxColumns && t.getMaxColumns() < POOL_ROUND_HEAD.length) t.insertColumnsAfter(t.getMaxColumns(), POOL_ROUND_HEAD.length - t.getMaxColumns());
+  if (String(t.getRange(1, 9).getValue()) !== "Host") t.getRange(1, 1, 1, POOL_ROUND_HEAD.length).setValues([POOL_ROUND_HEAD]);
+  return { t, rows: t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, POOL_ROUND_HEAD.length).getValues()
+    .map((r, i) => ({ row: i + 2, id: String(r[0]), city: String(r[1]), opens: dateOnly_(r[2]), closes: dateOnly_(r[3]), meet: dateOnly_(r[4]), status: String(r[5] || ""),
+      drawn: r[6], host: String(r[8] || "Nouveau"), qaa: String(r[9] || ""), qaaEmail: String(r[10] || ""), sheet: String(r[11] || ""), cleaned: r[12] }))
+    .filter(r => r.id && r.city && /^pool/i.test(r.id)) };
+}
+function poolText_(s, max) { return cell_(noLinks_(String(s || "").replace(/\s+/g, " ").trim()), max); }
+function poolId_() { return "L" + Utilities.getUuid().replace(/-/g, "").slice(0, 12); }
+function photoFolder_() {
+  const it = DriveApp.getFoldersByName(PHOTO_FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(PHOTO_FOLDER);
+}
+/** Stores a photo the app already shrank and stripped (re-encoded, so no location data). Returns the Drive file id. */
+function savePhoto_(dataUrl, name) {
+  const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  if (!m || m[2].length > 900000) return "";
+  const bytes = Utilities.base64Decode(m[2]);
+  const blob = Utilities.newBlob(bytes, "image/" + m[1], name + (m[1] === "png" ? ".png" : ".jpg"));
+  return photoFolder_().createFile(blob).getId();
+}
+function photoData_(id) {
+  if (!id) return "";
+  try { const b = DriveApp.getFileById(id).getBlob(); return "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()); } catch (e) { return ""; }
+}
+function dropPhoto_(id) { if (id) try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} }
+function contactRow_(key) {
+  const t = tab_("Swap contacts", CONTACT_HEAD), rows = t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, CONTACT_HEAD.length).getValues();
+  return { t, rows, i: rows.findIndex(r => String(r[0]) === key) };
+}
+function poolRoundFor_(city) {
+  const now = Date.now();
+  return poolRounds_().rows.filter(r => r.city.toLowerCase() === city.toLowerCase() && /^(open|drawn|too few)$/i.test(r.status)
+    && (!/^(drawn|too few)$/i.test(r.status) || !r.meet || endOfDay_(r.meet) + 14 * 864e5 > now)).sort((a, b) => (b.closes > a.closes ? 1 : -1))[0] || null;
+}
+const listedDays_ = v => Math.max(0, Math.floor((Date.now() - new Date(v).getTime()) / 864e5));
+
+/** Member view (app). */
+function poolView_(key) {
+  const m = memberByKey_(key);
+  if (!m) return { ok: false };
+  const city = chapterOf_(m.city);
+  const s = settings_(), alertAt = Number(s["Swap alert at"]) || 10;
+  const { rows } = poolRows_();
+  const c = contactRow_(key);
+  const round = city ? poolRoundFor_(city) : null;
+  const mine = rows.filter(r => r[PL.key - 1] === key && !/^(withdrawn|expired)$/i.test(r[PL.status - 1]))
+    .map(r => ({ id: r[PL.id - 1], title: r[PL.title - 1], author: r[PL.author - 1], condition: r[PL.condition - 1], note: r[PL.note - 1], cover: r[PL.cover - 1],
+      status: r[PL.status - 1], hasPhoto: !!r[PL.photo - 1], reason: /^hidden$/i.test(r[PL.status - 1]) ? r[PL.reason - 1] : "", editable: /^listed$/i.test(r[PL.status - 1]) }));
+  const shelf = rows.filter(r => r[PL.city - 1] === city && /^(listed|locked)$/i.test(r[PL.status - 1]))
+    .map(r => ({ id: r[PL.id - 1], title: r[PL.title - 1], author: r[PL.author - 1], condition: r[PL.condition - 1], cover: r[PL.cover - 1],
+      giver: first_(r[PL.name - 1]), note: r[PL.note - 1], days: listedDays_(r[PL.listed - 1]), mine: r[PL.key - 1] === key }));
+  const out = { ok: true, mode: "pool", city, count: shelf.length, soon: shelf.length >= alertAt, host: "Nouveau", hasNumber: c.i >= 0 && !!c.rows[c.i][1],
+    mine, shelf, round: null, wishes: [], match: null };
+  if (round) {
+    const open = /^open$/i.test(round.status) && endOfDay_(round.closes) >= Date.now();
+    out.round = { id: round.id, closes: round.closes, meet: round.meet, status: round.status, open, host: round.host || "Nouveau" };
+    const w = tab_("Swap wishes", WISH_HEAD), wr = w.getLastRow() < 2 ? [] : w.getRange(2, 1, w.getLastRow() - 1, WISH_HEAD.length).getValues();
+    const mineW = wr.find(r => r[1] === round.id && r[2] === key);
+    out.wishes = mineW ? String(mineW[3]).split(",").filter(Boolean) : [];
+    if (/^drawn$/i.test(round.status)) {
+      const give = rows.find(r => r[PL.round - 1] === round.id && r[PL.key - 1] === key && /^matched$/i.test(r[PL.status - 1]));
+      const get = rows.find(r => r[PL.round - 1] === round.id && /^matched$/i.test(r[PL.status - 1]) && String(r[PL.reason - 1]) === "to:" + key);
+      if (give || get) out.match = {
+        giving: give ? { title: give[PL.title - 1], author: give[PL.author - 1] } : null,
+        receiving: get ? { title: get[PL.title - 1], author: get[PL.author - 1], condition: get[PL.condition - 1], note: get[PL.note - 1], cover: get[PL.cover - 1],
+          from: first_(get[PL.name - 1]), photo: photoData_(get[PL.photo - 1]) } : null,
+        meet: round.meet };
+    }
+  }
+  return out;
+}
+
+function poolList_(d) {
+  const key = String(d.key || ""), m = memberByKey_(key);
+  if (!m) return { ok: false };
+  const city = chapterOf_(m.city);
+  if (!city) return { ok: false, reason: "BookSwap runs in cities with a Nouveau chapter for now." };
+  const title = poolText_(d.title, 120), author = poolText_(d.author, 80);
+  if (!title) return { ok: false, reason: "Add the book's title." };
+  const condition = ["Like new", "Good", "Well loved"].indexOf(String(d.condition)) >= 0 ? String(d.condition) : "Good";
+  const cover = /^\d{1,12}$/.test(String(d.cover || "")) ? String(d.cover) : "";
+  const { t, rows } = poolRows_();
+  const c = contactRow_(key);
+  const number = String(d.number || "").replace(/[^\d+]/g, "").slice(0, 16);
+  if (c.i < 0 || !c.rows[c.i][1]) {
+    if (!/^\+?\d{7,15}$/.test(number)) return { ok: false, reason: "Add your WhatsApp or phone number. Used only by Nouveau to arrange your swap." };
+  }
+  if (/^\+?\d{7,15}$/.test(number)) {
+    const rec = [key, "'" + number, d.keep ? "Yes" : "", new Date(), c.i >= 0 ? c.rows[c.i][4] : ""];
+    if (c.i >= 0) c.t.getRange(c.i + 2, 1, 1, rec.length).setValues([rec]); else c.t.appendRow(rec);
+  }
+  const now = new Date();
+  if (d.id) {
+    const i = rows.findIndex(r => r[PL.id - 1] === d.id && r[PL.key - 1] === key);
+    if (i < 0) return { ok: false };
+    if (!/^listed$/i.test(rows[i][PL.status - 1])) return { ok: false, reason: "This book is part of a swap now, so it can't be changed." };
+    let photo = rows[i][PL.photo - 1], photo2 = rows[i][PL.photo2 - 1];
+    if (d.photo) { const id = savePhoto_(d.photo, rows[i][PL.id - 1]); if (!id) return { ok: false, reason: "That photo didn't upload. Try a JPEG or PNG." }; dropPhoto_(photo); photo = id; }
+    if (d.photo2) { const id = savePhoto_(d.photo2, rows[i][PL.id - 1] + "-2"); if (id) { dropPhoto_(photo2); photo2 = id; } }
+    const r = rows[i].slice();
+    Object.assign(r, { [PL.title - 1]: title, [PL.author - 1]: author, [PL.condition - 1]: condition, [PL.note - 1]: poolText_(d.note, 200), [PL.cover - 1]: cover,
+      [PL.photo - 1]: photo, [PL.photo2 - 1]: photo2, [PL.updated - 1]: now });
+    t.getRange(i + 2, 1, 1, POOL_HEAD.length).setValues([r]);
+  } else {
+    if (rows.filter(r => r[PL.key - 1] === key && /^listed$/i.test(r[PL.status - 1])).length >= 10) return { ok: false, reason: "You can have up to 10 books on the shelf." };
+    const id = poolId_(), photo = savePhoto_(d.photo, id);
+    if (!photo) return { ok: false, reason: "Add a photo of the front cover of your copy." };
+    const photo2 = d.photo2 ? savePhoto_(d.photo2, id + "-2") : "";
+    t.appendRow([now, id, key, m.name, city, title, author, condition, poolText_(d.note, 200), cover, photo, photo2, "Listed", "", "", "", now]);
+  }
+  return poolView_(key);
+}
+function poolWithdraw_(d) {
+  const key = String(d.key || ""), { t, rows } = poolRows_();
+  const i = rows.findIndex(r => r[PL.id - 1] === d.id && r[PL.key - 1] === key);
+  if (i < 0) return { ok: false };
+  if (!/^listed$/i.test(rows[i][PL.status - 1])) return { ok: false, reason: "This book is part of a swap now." };
+  t.getRange(i + 2, PL.status).setValue("Withdrawn");
+  dropPhoto_(rows[i][PL.photo - 1]); dropPhoto_(rows[i][PL.photo2 - 1]);
+  t.getRange(i + 2, PL.photo, 1, 2).setValues([["", ""]]);
+  return poolView_(key);
+}
+function poolWish_(d) {
+  const key = String(d.key || ""), v = poolView_(key);
+  if (!v.ok || !v.round || !v.round.open) return { ok: false, reason: "Wishes open when a swap is announced in your city." };
+  const allowed = {}; v.shelf.forEach(b => { if (!b.mine) allowed[b.id] = 1; });
+  const ids = (Array.isArray(d.ids) ? d.ids : []).map(String).filter(x => allowed[x]).slice(0, 3);
+  const w = tab_("Swap wishes", WISH_HEAD), wr = w.getLastRow() < 2 ? [] : w.getRange(2, 1, w.getLastRow() - 1, WISH_HEAD.length).getValues();
+  const i = wr.findIndex(r => r[1] === v.round.id && r[2] === key), rec = [new Date(), v.round.id, key, ids.join(",")];
+  if (i >= 0) w.getRange(i + 2, 1, 1, rec.length).setValues([rec]); else w.appendRow(rec);
+  return poolView_(key);
+}
+function poolReport_(d) {
+  const key = String(d.key || ""), m = memberByKey_(key);
+  if (!m) return { ok: false };
+  const text = poolText_(d.text, 600);
+  if (!text) return { ok: false, reason: "Tell us what happened." };
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), name: "Nouveau", subject: `BookSwap problem report (${chapterOf_(m.city) || m.city})`,
+    body: `From ${m.name} (${m.city}):\n\n${text}\n\nFind them in the Sign-ups tab by name and city. Reply from experiencenouveau@gmail.com.` });
+  return { ok: true };
+}
+
+/** Public shelf (website): title, author, condition, city, cover only. */
+function poolPublic_(city) {
+  if (!poolOn_()) return { ok: true, books: [] };
+  const c = chapterOf_(city) || "";
+  const { rows } = poolRows_();
+  const books = rows.filter(r => /^(listed|locked)$/i.test(r[PL.status - 1]) && (!c || r[PL.city - 1] === c))
+    .map(r => ({ title: String(r[PL.title - 1]), author: String(r[PL.author - 1]), condition: String(r[PL.condition - 1]), city: String(r[PL.city - 1]), cover: String(r[PL.cover - 1] || "") }));
+  const counts = {}; rows.forEach(r => { if (/^(listed|locked)$/i.test(r[PL.status - 1])) counts[r[PL.city - 1]] = (counts[r[PL.city - 1]] || 0) + 1; });
+  return { ok: true, books, counts };
+}
+
+/** Owner, from the editor: announce a swap for a city. Locks its listings and opens 7 days of wishes by default. */
+function openPoolSwap(city, closes, meetDate, qaaName, qaaEmail) {
+  const c = chapterOf_(city) || city, { t } = poolRounds_();
+  const close = closes || Utilities.formatDate(new Date(Date.now() + 7 * 864e5), TZ, "yyyy-MM-dd");
+  const id = `Pool-${c}-${close}`;
+  t.appendRow([id, c, Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd"), close, meetDate || "", "Open", "", "", "Nouveau", qaaName || "", qaaEmail || "", "", ""]);
+  const { t: pt, rows } = poolRows_();
+  rows.forEach((r, i) => { if (r[PL.city - 1] === c && /^listed$/i.test(r[PL.status - 1])) pt.getRange(i + 2, PL.status, 1, 2).setValues([["Locked", id]]); });
+  poolAnnounce_(id, c, close, meetDate);
+  console.log("Announced " + id);
+  return id;
+}
+function poolAnnounce_(id, city, closes, meet) {
+  const sh = sheet_(), n = sh.getLastRow() - 1, s = settings_();
+  if (n < 1) return;
+  const link = s["App link"] ? `${s["App link"]}#/club` : SITE;
+  const seen = {};
+  sh.getRange(2, 1, n, KEY_COL).getValues().forEach(r => {
+    const email = String(r[2] || "").trim().toLowerCase();
+    if (!email || seen[email] || chapterOf_(r[3]) !== city || MailApp.getRemainingDailyQuota() < 20) return;
+    seen[email] = 1;
+    try { MailApp.sendEmail({ to: email, name: "Nouveau", subject: `BookSwap is on in ${city}`,
+      body: `Hi ${first_(r[1])},\n\nThere's a BookSwap in ${city}, hosted by Nouveau. Open the app before ${closes} to pick up to 3 books you'd like from the shelf. We'll match everyone after that${meet ? " and hand books over on " + meet : ""}.\n\n${link}${FOOT_TEXT}`,
+      htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">BookSwap is on in ${esc_(city)}</p><p style="margin:0 0 14px">Hi ${esc_(first_(r[1]))}, there's a BookSwap in ${esc_(city)}, hosted by Nouveau.</p><p style="margin:0 0 20px">Pick up to 3 books you'd like from the shelf before <b>${esc_(closes)}</b>. We'll match everyone after that${meet ? " and hand books over on <b>" + esc_(meet) + "</b>" : ""}.</p><p style="margin:0">${button_(link, "See the shelf")}</p>`) }); }
+    catch (e) { console.error("Swap announce failed: " + e); }
+  });
+}
+
+/** Owner, from the editor: a private sheet for the round's QAA (photos and numbers for that round only). */
+function shareWithQaa(roundId) {
+  const { t, rows } = poolRounds_(), round = rows.find(r => r.id === roundId);
+  if (!round || !round.qaaEmail) throw new Error("Add the QAA's email to the round first.");
+  const ss = SpreadsheetApp.create(`BookSwap QAA ${round.city} ${round.closes} (private, delete after the swap)`);
+  const sh = ss.getSheets()[0]; sh.setName("Listings");
+  const contacts = contactRow_("").rows, { rows: pr } = poolRows_();
+  const out = [["Id", "Giver", "Title", "Author", "Condition", "Photo", "Photo 2", "Number", "Flag (write a reason to hide it)", "Handed over", "Received"]];
+  pr.filter(r => r[PL.round - 1] === roundId).forEach(r => {
+    const c = contacts.find(x => x[0] === r[PL.key - 1]);
+    [r[PL.photo - 1], r[PL.photo2 - 1]].forEach(id => { if (id) try { DriveApp.getFileById(id).addViewer(round.qaaEmail); } catch (e) {} });
+    out.push([r[PL.id - 1], first_(r[PL.name - 1]), r[PL.title - 1], r[PL.author - 1], r[PL.condition - 1],
+      r[PL.photo - 1] ? "https://drive.google.com/file/d/" + r[PL.photo - 1] : "", r[PL.photo2 - 1] ? "https://drive.google.com/file/d/" + r[PL.photo2 - 1] : "", c ? String(c[1]).replace(/^'/, "") : "", "", "", ""]);
+  });
+  sh.getRange(1, 1, out.length, out[0].length).setValues(out);
+  ss.addEditor(round.qaaEmail);
+  t.getRange(round.row, 12).setValue(ss.getUrl());
+  console.log("QAA sheet: " + ss.getUrl());
+  return ss.getUrl();
+}
+/** Flags from the QAA sheet hide listings (daily). */
+function poolQaaFlags_() {
+  const { rows: rr } = poolRounds_(), { t, rows } = poolRows_();
+  rr.filter(r => r.sheet && /^open$/i.test(r.status)).forEach(r => {
+    try {
+      const v = SpreadsheetApp.openByUrl(r.sheet).getSheets()[0].getDataRange().getValues().slice(1);
+      v.forEach(x => { const flag = String(x[8] || "").trim(); if (!flag) return;
+        const i = rows.findIndex(p => p[PL.id - 1] === x[0]);
+        if (i >= 0 && !/^hidden$/i.test(rows[i][PL.status - 1])) t.getRange(i + 2, PL.status, 1, 3).setValues([["Hidden", "", flag.slice(0, 200)]]); });
+    } catch (e) { console.error("QAA sheet read failed: " + e); }
+  });
+}
+
+/** Daily: alerts, draw, freshness and deletion. */
+function poolDaily_() {
+  if (!poolOn_()) return;
+  const s = settings_(), props = PropertiesService.getScriptProperties(), owner = Session.getEffectiveUser().getEmail();
+  const alertAt = Number(s["Swap alert at"]) || 10, fullAt = Number(s["Swap full at"]) || 25;
+  const { t, rows } = poolRows_(), counts = {};
+  rows.forEach(r => { if (/^listed$/i.test(r[PL.status - 1])) counts[r[PL.city - 1]] = (counts[r[PL.city - 1]] || 0) + 1; });
+  Object.keys(counts).forEach(city => [[alertAt, "alert"], [fullAt, "full"]].forEach(([n, tag]) => {
+    const k = `swap-${tag}-${city}`;
+    if (counts[city] >= n && !props.getProperty(k)) {
+      MailApp.sendEmail(owner, `BookSwap: ${counts[city]} books on the ${city} shelf`, tag === "alert"
+        ? `${city} has ${counts[city]} books listed. Time to assign a QAA and, when ready, announce a swap:\nopenPoolSwap("${city}", "<closes yyyy-mm-dd>", "<meet yyyy-mm-dd>", "<QAA name>", "<QAA email>")`
+        : `${city} has ${counts[city]} books listed, the full mark. Announce the swap soon.`);
+      props.setProperty(k, String(Date.now()));
+    }
+    if (counts[city] < alertAt && tag === "alert") props.deleteProperty && props.deleteProperty(k);
+  }));
+  try { poolQaaFlags_(); } catch (e) { console.error(e); }
+  poolDraw_();
+  // Freshness: 6 months, then 14 days to confirm.
+  const now = Date.now();
+  rows.forEach((r, i) => {
+    if (!/^listed$/i.test(r[PL.status - 1])) return;
+    const age = now - new Date(r[PL.listed - 1]).getTime(), asked = r[PL.asked - 1] ? new Date(r[PL.asked - 1]).getTime() : 0;
+    if (!asked && age > 182 * 864e5) {
+      const email = emailForKey_(r[PL.key - 1]);
+      if (email && MailApp.getRemainingDailyQuota() > 20) {
+        const url = poolUrl_() + `?action=swapkeep&i=${r[PL.id - 1]}&t=${poolHash_(poolSalt_() + "|keep|" + r[PL.id - 1]).slice(0, 22)}`;
+        MailApp.sendEmail({ to: email, name: "Nouveau", subject: `Still swapping "${r[PL.title - 1]}"?`,
+          body: `Hi ${first_(r[PL.name - 1])},\n\n"${r[PL.title - 1]}" has been on the BookSwap shelf for 6 months. Still happy to swap it? Tap to keep it listed:\n${url}\n\nIf we don't hear back in 14 days, it leaves the shelf. You can list it again any time.${FOOT_TEXT}` });
+        t.getRange(i + 2, PL.asked).setValue(new Date());
+      }
+    } else if (asked && now - asked > 14 * 864e5) {
+      t.getRange(i + 2, PL.status).setValue("Expired");
+      dropPhoto_(r[PL.photo - 1]); dropPhoto_(r[PL.photo2 - 1]); t.getRange(i + 2, PL.photo, 1, 2).setValues([["", ""]]);
+    }
+  });
+  // Deletion: photos 30 days after a drawn swap; numbers 30 days after a member's last swap unless kept.
+  const { t: rt, rows: rr } = poolRounds_(), c = contactRow_("");
+  rr.filter(r => /^(drawn|too few)$/i.test(r.status) && !r.cleaned && endOfDay_(r.meet || r.closes) + 30 * 864e5 < now).forEach(r => {
+    rows.forEach((p, i) => { if (p[PL.round - 1] === r.id) { dropPhoto_(p[PL.photo - 1]); dropPhoto_(p[PL.photo2 - 1]); t.getRange(i + 2, PL.photo, 1, 2).setValues([["", ""]]); } });
+    rt.getRange(r.row, 13).setValue(new Date());
+  });
+  for (let i = c.rows.length - 1; i >= 0; i--) {
+    const last = c.rows[i][4] ? new Date(c.rows[i][4]).getTime() : 0;
+    if (last && !/^yes$/i.test(c.rows[i][2]) && now - last > 30 * 864e5) c.t.deleteRow(i + 2);
+  }
+}
+
+/** The pool draw: one book per giver (their oldest locked listing), a ring that honours wishes first. */
+function poolDraw_() {
+  const now = Date.now(), { t: rt, rows: rr } = poolRounds_();
+  rr.filter(r => /^open$/i.test(r.status) && r.closes && endOfDay_(r.closes) < now).forEach(round => {
+    const { t, rows } = poolRows_();
+    const locked = rows.map((r, i) => ({ r, i })).filter(x => x.r[PL.round - 1] === round.id && /^locked$/i.test(x.r[PL.status - 1]))
+      .sort((a, b) => new Date(a.r[PL.listed - 1]) - new Date(b.r[PL.listed - 1]));
+    const byGiver = {}; locked.forEach(x => { const k = x.r[PL.key - 1]; if (!byGiver[k]) byGiver[k] = x; });
+    const people = Object.keys(byGiver).map(k => ({ key: k, x: byGiver[k], book: bookKey_(byGiver[k].r[PL.title - 1], byGiver[k].r[PL.author - 1]), owns: ownedTitles_(k) }));
+    const release = () => locked.forEach(x => { if (!/^matched$/i.test(t.getRange(x.i + 2, PL.status).getValue())) t.getRange(x.i + 2, PL.status, 1, 2).setValues([["Listed", ""]]); });
+    if (people.length < 3) { rt.getRange(round.row, 6).setValue("Too few"); release(); return; }
+    const w = tab_("Swap wishes", WISH_HEAD), wr = w.getLastRow() < 2 ? [] : w.getRange(2, 1, w.getLastRow() - 1, WISH_HEAD.length).getValues();
+    const wishes = {}; wr.filter(x => x[1] === round.id).forEach(x => { wishes[x[2]] = String(x[3]).split(",").filter(Boolean); });
+    const past = {}; rows.forEach(r => { const m = /^to:(.+)$/.exec(String(r[PL.reason - 1] || "")); if (m && r[PL.round - 1] !== round.id) past[r[PL.key - 1] + ">" + m[1]] = true; });
+    const { rows: oldEntries } = swapEntries_(); oldEntries.forEach(r => { if (r[SW.givesTo - 1]) past[r[SW.key - 1] + ">" + r[SW.givesTo - 1]] = true; });
+    let best = null, bestScore = Infinity;
+    for (let attempt = 0; attempt < 600; attempt++) {
+      const order = people.slice();
+      for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); const tmp = order[k]; order[k] = order[j]; order[j] = tmp; }
+      let score = 0;
+      for (let k = 0; k < order.length; k++) {
+        const giver = order[k], taker = order[(k + 1) % order.length];
+        if (taker.owns.indexOf(giver.book) >= 0 || taker.book === giver.book) score += 100;
+        if (past[giver.key + ">" + taker.key]) score += 10;
+        if ((wishes[taker.key] || []).indexOf(giver.x.r[PL.id - 1]) >= 0) score -= 3;
+      }
+      if (score < bestScore) { bestScore = score; best = order; }
+    }
+    best.forEach((giver, k) => {
+      const taker = best[(k + 1) % best.length];
+      t.getRange(giver.x.i + 2, PL.status).setValue("Matched");
+      t.getRange(giver.x.i + 2, PL.reason).setValue("to:" + taker.key);
+    });
+    release();
+    rt.getRange(round.row, 6, 1, 2).setValues([["Drawn", new Date()]]);
+    const c = contactRow_("");
+    best.forEach(p => { const i = c.rows.findIndex(x => x[0] === p.key); if (i >= 0) c.t.getRange(i + 2, 5).setValue(round.meet || round.closes); });
+    const s = settings_(), link = s["App link"] ? `${s["App link"]}#/club` : SITE;
+    best.forEach((giver, k) => {
+      const from = best[(k - 1 + best.length) % best.length].x.r, email = emailForKey_(giver.key);
+      if (!email || MailApp.getRemainingDailyQuota() < 5) return;
+      try { MailApp.sendEmail({ to: email, name: "Nouveau", subject: `Your BookSwap match, ${round.city}`,
+        body: `Hi ${first_(giver.x.r[PL.name - 1])},\n\nThe ${round.city} BookSwap has been drawn.\n\nYou're giving: "${giver.x.r[PL.title - 1]}".\nComing to you: "${from[PL.title - 1]}"${from[PL.author - 1] ? " by " + from[PL.author - 1] : ""}. See a photo of the copy in the app.\n\nNouveau will message you to arrange the handover${round.meet ? " around " + round.meet : ""}, at a public place. Never share your home address. Something wrong? Use "Report a problem" in the app.\n\n${link}${FOOT_TEXT}`,
+        htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">Your BookSwap match</p><p style="margin:0 0 14px">Hi ${esc_(first_(giver.x.r[PL.name - 1]))}, the ${esc_(round.city)} BookSwap has been drawn.</p><p style="margin:0 0 8px">You're giving <b>${esc_(giver.x.r[PL.title - 1])}</b>.</p><p style="margin:0 0 20px">Coming to you: <b>${esc_(from[PL.title - 1])}</b>${from[PL.author - 1] ? " by " + esc_(from[PL.author - 1]) : ""}. See a photo of the copy in the app.</p><p style="margin:0 0 20px">Nouveau will message you to arrange the handover${round.meet ? " around <b>" + esc_(round.meet) + "</b>" : ""}, at a public place. Never share your home address.</p><p style="margin:0">${button_(link, "See it in the app")}</p>`) }); }
+      catch (e) { console.error("Pool match email failed: " + e); }
+    });
+  });
+}
+function poolUrl_() { try { return ScriptApp.getService().getUrl() || ""; } catch (e) { return ""; } }
+function poolSalt_() {
+  const p = PropertiesService.getScriptProperties();
+  let s = p.getProperty("POOL_SALT");
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); try { p.setProperty("POOL_SALT", s); } catch (e) {} }
+  return s;
+}
+function poolHash_(t) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t))).replace(/=+$/, ""); }
+function poolKeep_(id, tok) {
+  if (!/^L[a-f0-9]{12}$/.test(id) || tok !== poolHash_(poolSalt_() + "|keep|" + id).slice(0, 22)) return false;
+  const { t, rows } = poolRows_(), i = rows.findIndex(r => r[PL.id - 1] === id);
+  if (i < 0 || !/^listed$/i.test(rows[i][PL.status - 1])) return false;
+  t.getRange(i + 2, PL.listed).setValue(new Date()); t.getRange(i + 2, PL.asked).setValue("");
+  return true;
 }
