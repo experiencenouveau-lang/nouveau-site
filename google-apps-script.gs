@@ -1965,6 +1965,7 @@ function testNewsletter() {
   const mine = rows.find(r => String(r[2]).toLowerCase() === String(owner).toLowerCase()) || rows[0];
   nlSend_(owner, s, nlMember_(mine, String(mine[KEY_COL - 1]), Date.now() - 45 * 864e5, s), true);
 }
+
 /* ---------- BookSwap pool (Reviews 5 and 5A, owner approved 15 Dec; built 24 Dec) ----------
  * Settings: "BookSwap mode" = Pool switches this on ("Rounds", the default, keeps the quarterly rounds above).
  *           "Swap alert at" (10) and "Swap full at" (25): the owner gets one email per city at each.
