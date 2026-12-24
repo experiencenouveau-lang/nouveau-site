@@ -1745,7 +1745,7 @@ function summary_(d) {
  *   Newsletter last month   one paragraph
  *   Newsletter pick     a member's pick (only with their written consent)    Newsletter pick by   name as they agreed
  *   Newsletter nudge    one short reading tip
- *   Newsletter new      what's new, items split by " | ", each "Title: one line"
+ *   Newsletter new      what's new (up to 8), items split by " | ", each "Title: one line"
  *   Newsletter leaderboard book   last month's book title: shows its final top 3 (first names and cities, as the app shows them)
  *   Newsletter crown    e.g. "Queen of the month"     Newsletter leaderboard note   one line under the top 3
  *   Newsletter <City>   that city's line, e.g. "Newsletter Ilorin"      Newsletter <City> photo   https:// image link
@@ -1858,7 +1858,7 @@ function nlBoardHtml_(s, sec, p) {
     `<table role="presentation" width="100%" style="margin-top:12px">${rows}</table>` + (s["Newsletter leaderboard note"] ? p(esc_(s["Newsletter leaderboard note"])) : ""), "#FFFFFF");
 }
 function nlNew_(s) {
-  return String(s["Newsletter new"] || "").split("|").map(x => x.trim()).filter(String).slice(0, 6).map(x => {
+  return String(s["Newsletter new"] || "").split("|").map(x => x.trim()).filter(String).slice(0, 8).map(x => {
     const i = x.indexOf(":"); return i > 0 ? { t: x.slice(0, i).trim(), d: x.slice(i + 1).trim() } : { t: x, d: "" };
   });
 }
