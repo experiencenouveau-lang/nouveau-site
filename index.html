@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nouveau Book Club: A Relaxed Online Book Club in Nigeria</title>
 <meta property="og:site_name" content="Nouveau">
@@ -98,6 +99,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 </style>
 </head>
 <body>
+<div id="PREVIEW-BANNER" style="position:sticky;top:0;z-index:99;background:#18735D;color:#fff;font:500 14px Outfit,system-ui,sans-serif;text-align:center;padding:8px">Clubs preview for testing. Not the live site; uses a test sheet.</div>
 <div style="background: #FFFFFF; color: #28326F; font-family: Outfit, system-ui, sans-serif; line-height: 1.5; min-height: 100vh">
 
 <div class="nv-dark">
@@ -240,7 +242,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 <p style="margin: 0; color: #D6D9EC; font-size: 18px; font-weight: 300">Free. We'll send you everything for the next session.</p>
 </div>
 <iframe name="signup-target" title="Sign-up submission" tabindex="-1" aria-hidden="true" style="display: none"></iframe>
-<form id="signup" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="signup-target" style="flex: 1 1 360px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<form id="signup" action="https://script.google.com/macros/s/AKfycbyTlT5yqOcYJuwzvMdumA3Y3TDRGrVlA9d0ofcCSUXqab9h4SsXwn098jiQAIkxpHwc/exec" method="POST" target="signup-target" style="flex: 1 1 360px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
 <label for="name" style="font-size: 14px">First name</label>
 <input id="name" name="name" type="text" required autocomplete="given-name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F">
 <label for="email" style="font-size: 14px">Email address</label>
@@ -318,7 +320,7 @@ frame.addEventListener("load", () => {
 /* Sessions: read from the sheet (same source as the app), struck out an hour after they start,
    with a notice for the latest finished one. Falls back to the dates written above. Text only, never HTML. */
 (function () {
-  var API = "https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec?action=content";
+  var API = "https://script.google.com/macros/s/AKfycbyTlT5yqOcYJuwzvMdumA3Y3TDRGrVlA9d0ofcCSUXqab9h4SsXwn098jiQAIkxpHwc/exec?action=content";
   var MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
   var dl = document.getElementById("sessions"), note = document.getElementById("session-notice"), join = document.getElementById("session-join");
   var hero = document.getElementById("hero-next"), heroText = document.getElementById("hero-next-text"), heroJoin = document.getElementById("hero-next-join");
@@ -415,7 +417,7 @@ frame.addEventListener("load", () => {
    ("Book title", "Next book title"); when the sheet's book changes, the book written on this page moves to "Last month".
    Text only, never HTML. */
 (function () {
-  var API = "https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec?action=content";
+  var API = "https://script.google.com/macros/s/AKfycbyTlT5yqOcYJuwzvMdumA3Y3TDRGrVlA9d0ofcCSUXqab9h4SsXwn098jiQAIkxpHwc/exec?action=content";
   var box = document.getElementById("books"), prevB = document.getElementById("book-prev"), nextB = document.getElementById("book-next");
   var label = document.getElementById("book-label"), cap = document.getElementById("book-caption");
   if (!box) return;
