@@ -9,8 +9,6 @@
   X-Robots-Tag: noindex
 /stats*
   X-Robots-Tag: noindex
-/event*
-  X-Robots-Tag: noindex
 
 # Security headers for every page (camera stays on for the app's QR device linking).
 /*
