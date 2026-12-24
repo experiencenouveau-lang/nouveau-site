@@ -219,6 +219,7 @@ function doGet(e) {
     if (p.action === "insight") return json_(insight_(String(p.book || "")));
     if (p.action === "swaps") return json_(swaps_(String(p.key || "")));
     if (p.action === "event") return json_(eventPublic_());
+    if (p.action === "nlstop") return nlStopPage_(nlStop_(String(p.i || ""), String(p.t || "")));
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -1266,6 +1267,7 @@ function sendConfirmations() {
       console.error("Daily run failed for row " + row + ": " + err);
     }
   });
+  try { newsletterDaily_(); } catch (err) { console.error("Newsletter failed: " + err); }
 }
 
 /** Run once from the editor: schedules the daily 7-8 AM run. */
@@ -1687,4 +1689,165 @@ function summary_(d) {
   const lc = book_().getSheetByName("League clubs");
   out.clubs = lc && lc.getLastRow() > 1 ? lc.getRange(2, 12, lc.getLastRow() - 1, 1).getValues().filter(r => /^approved$/i.test(r[0])).length : 0;
   return out;
+}
+
+/* ---------- La sélection du mois: monthly members' newsletter (council report 24 Dec 2026; owner approved) ----------
+ * Content lives in the Settings tab (no code needed each month):
+ *   Newsletter send     Off | Test | Members   (Test emails the owner only; Members sends to everyone, in daily batches)
+ *   Newsletter issue    e.g. "No. 1 · January 2027"   (a new value starts a new issue)
+ *   Newsletter lead     one line under the book of the month
+ *   Newsletter last month   one paragraph
+ *   Newsletter pick     a member's pick (only with their written consent)    Newsletter pick by   name as they agreed
+ *   Newsletter nudge    one short reading tip
+ *   Newsletter <City>   that city's line, e.g. "Newsletter Ilorin"      Newsletter <City> photo   https:// image link
+ * Each member gets: first name, their city's block (from the city they signed up with) and, if they read in the
+ * linked app and haven't turned it off (Settings > Privacy > Reading in my newsletter), a good-news-only reading note.
+ * Unsubscribe: one click, no sign-in; recorded in the "Newsletter" tab.
+ */
+const NL_HEAD = ["Key", "Unsubscribed", "Last issue sent"];
+const NL_RESERVE = 20;   // daily emails kept back for sign-ups, codes and RSVPs
+
+function nlSalt_() {
+  const p = PropertiesService.getScriptProperties();
+  let s = p.getProperty("NL_SALT");
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); try { p.setProperty("NL_SALT", s); } catch (e) {} }
+  return s;
+}
+function nlHash_(txt) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(txt))).replace(/=+$/, ""); }
+function nlId_(key) { return nlHash_("id|" + key).slice(0, 16); }
+function nlTok_(key) { return nlHash_(nlSalt_() + "|" + key).slice(0, 22); }
+function nlRows_() {
+  const t = tab_("Newsletter", NL_HEAD);
+  return { t, rows: t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, NL_HEAD.length).getValues() };
+}
+function nlMark_(key, col, val) {
+  const { t, rows } = nlRows_(), i = rows.findIndex(r => String(r[0]) === key);
+  if (i < 0) { const rec = [key, "", ""]; rec[col - 1] = val; t.appendRow(rec); } else t.getRange(i + 2, col).setValue(val);
+}
+function nlUrl_() { try { return ScriptApp.getService().getUrl() || ""; } catch (e) { return ""; } }
+
+/** One-click unsubscribe (GET ?action=nlstop&i=…&t=…). */
+function nlStop_(id, tok) {
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  if (n < 1 || !/^[\w-]{16}$/.test(id) || !/^[\w-]{22}$/.test(tok)) return false;
+  const keys = sh.getRange(2, KEY_COL, n, 1).getValues().map(r => String(r[0]));
+  const key = keys.find(k => k && nlId_(k) === id);
+  if (!key || nlTok_(key) !== tok) return false;
+  nlMark_(key, 2, new Date());
+  return true;
+}
+function nlStopPage_(ok) {
+  const msg = ok ? "You're unsubscribed from La sélection du mois. Your membership and session emails carry on as before."
+                 : "That link didn't work. Reply to any Nouveau email with STOP and we'll take you off the list.";
+  const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nouveau</title><body style="margin:0;font:300 18px/1.6 Arial,sans-serif;color:${NAVY};background:#FBFAF7"><div style="max-width:520px;margin:15vh auto;padding:24px"><p style="font:italic 300 32px Georgia,serif;margin:0 0 12px">La sélection du mois</p><p>${esc_(msg)}</p><p><a href="${SITE}" style="color:${NAVY}">experiencenouveau.com</a></p></div></body>`;
+  try { return HtmlService.createHtmlOutput(html).setTitle("Nouveau"); } catch (e) { return ContentService.createTextOutput(msg); }
+}
+
+/** Good-news-only reading note from the member's synced app data, or "" (nothing to say, not synced, or switched off). */
+function nlReading_(key, since) {
+  try {
+    const r = syncGet_({ key });
+    if (!r.ok || !r.data) return "";
+    const doc = JSON.parse(r.data);
+    if (doc.settings && doc.settings.data && doc.settings.data.newsletterReading === false) return "";
+    const done = Object.values(doc.books || {}).filter(b => b && b.finishedAt && b.finishedAt >= since && b.title);
+    const quizzes = Object.values(doc.quiz || {}).filter(q => q && q.first && q.first.at >= since).length;
+    if (!done.length && !quizzes) return "";
+    const titles = done.slice(0, 3).map(b => `<i>${esc_(b.title)}</i>`);
+    const books = done.length === 1 ? `You finished ${titles[0]}.` : done.length ? `You finished ${done.length} books, including ${titles.slice(0, 2).join(" and ")}.` : "";
+    const q = quizzes ? ` ${books ? "And you" : "You"} completed ${quizzes} ${quizzes === 1 ? "quiz" : "quizzes"}.` : "";
+    return `${books}${q} Nicely done.`;
+  } catch (e) { return ""; }
+}
+
+function nlHtml_(s, m) {
+  const sec = (k, h, body, bg) => `<tr><td style="padding:28px 36px;border-top:1px solid #D9DCEA;background:${bg || "#FBFAF7"}"><p style="margin:0;font:500 11px Arial,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:#1E5F85">${k}</p><p class="nv-h" style="margin:6px 0 0;font:300 26px/1.15 Arial,sans-serif;color:${NAVY}">${h}</p>${body}</td></tr>`;
+  const p = t => `<p style="margin:10px 0 0;font:300 16px/1.6 Arial,sans-serif;color:${BODY}">${t}</p>`;
+  const rows = (s.sessions || []).map(x => `<tr><td style="padding:10px 0;border-bottom:1px solid #EEF0F6;font:500 15px Arial,sans-serif;color:${NAVY}">${esc_(x[1])}</td><td align="right" style="padding:10px 0;border-bottom:1px solid #EEF0F6;font:300 15px Arial,sans-serif;color:${MUTED}">${esc_(x[0])} · ${esc_(x[2])}</td></tr>`).join("");
+  const ev = s["Event name"] ? sec("What's coming", esc_(s["Event name"]), p(esc_([s["Event date"], s["Event time"]].filter(Boolean).join(", "))) + `<p style="margin:16px 0 0">${button_(SITE + "/event", "RSVP")}</p>`, "#FFFFFF") : "";
+  const cityLine = m.city && s["Newsletter " + m.city];
+  const photo = m.city && /^https:\/\/\S+$/.test(s["Newsletter " + m.city + " photo"] || "") ? s["Newsletter " + m.city + " photo"] : "";
+  const near = cityLine
+    ? sec("Near you · " + esc_(m.city), `${esc_(m.city)} readers`, (photo ? `<img src="${esc_(photo)}" width="488" alt="A Nouveau meetup in ${esc_(m.city)}" style="display:block;width:100%;max-width:488px;height:auto;border-radius:10px;margin-top:14px">` : "") + p(esc_(cityLine)), "#FFFFFF")
+    : sec("Near you", "Read along from anywhere", p("Every session is online, so you never miss out. Would you like a meetup in your city? Reply and tell us."), "#FFFFFF");
+  const cover = /^https:\/\/\S+$/.test(s["Book cover URL"] || "") ? `<img src="${esc_(s["Book cover URL"])}" width="140" alt="Cover of ${esc_(s["Book title"])}" style="display:block;width:140px;height:auto;border-radius:3px;margin:16px 0 0">` : "";
+  const stop = m.stopUrl ? ` <a class="nv-lnk" href="${m.stopUrl}" style="color:${MUTED}">Unsubscribe</a> ·` : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:0;background:#EEF0F6">
+<div style="padding:24px 12px"><table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:560px;background:#FBFAF7;border-collapse:collapse">
+<tr><td style="padding:28px 36px 0"><img src="${SITE}/brand/v5/nouveau-wordmark-navy.png" height="20" alt="Nouveau" style="display:block;height:20px;width:auto;border:0"></td></tr>
+<tr><td style="padding:16px 36px 0"><table role="presentation" width="100%" style="border-top:1px solid ${NAVY};border-bottom:1px solid #D9DCEA"><tr><td style="padding:8px 0;font:italic 400 15px Georgia,serif;color:${NAVY}">La sélection du mois</td><td align="right" style="padding:8px 0;font:500 11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:${ACCENT}">${esc_(s["Newsletter issue"] || "")}</td></tr></table></td></tr>
+<tr><td style="padding:26px 36px 30px"><p style="margin:0;font:300 15px Arial,sans-serif;color:${MUTED}">Hi ${esc_(m.first)},</p>
+<p style="margin:10px 0 0;font:300 24px/1.1 Arial,sans-serif;color:${NAVY}">This month, if you'd like:</p>
+<p style="margin:4px 0 0;font:italic 300 40px/1.05 Georgia,serif;color:${NAVY}">${esc_(s["Book title"] || "")}</p>
+<div style="width:120px;height:3px;margin:10px 0 0;background:${ACCENT};border-radius:3px"></div>
+${cover}${p(esc_([s["Book author"] ? "by " + s["Book author"] + "." : "", s["Newsletter lead"] || "Read it, or read your own book. Any book counts."].filter(Boolean).join(" ")))}</td></tr>
+${sec("Your month at a glance", "Drop in <i style=\"font-family:Georgia,serif\">when you can.</i>", `<table role="presentation" width="100%" style="margin-top:12px">${rows}</table>`, "#FFFFFF")}
+${m.reading ? sec("Your reading", "A good month", p(m.reading) + `<p style="margin:10px 0 0;font:300 12px Arial,sans-serif;color:${MUTED}">Only you see this. Turn it off in the app: Settings &gt; Privacy &gt; Reading in my newsletter.</p>`) : ""}
+${near}
+${s["Newsletter last month"] ? sec("Last month", "In one paragraph", p(esc_(s["Newsletter last month"]))) : ""}
+${ev}
+${s["Newsletter pick"] ? sec("A member's pick", esc_(s["Newsletter pick by"] ? "From " + s["Newsletter pick by"] : "From a member"), p(esc_(s["Newsletter pick"]))) : ""}
+${s["Newsletter nudge"] ? sec("One small nudge", "", p(esc_(s["Newsletter nudge"])), "#FFFFFF") : ""}
+<tr><td style="padding:22px 36px 30px;border-top:1px solid #D9DCEA;font:300 12px/1.6 Arial,sans-serif;color:${MUTED}">You get La sélection du mois once a month because you're a Nouveau member.${stop} <a href="${SITE}/privacy" style="color:${MUTED}">Privacy</a> · Reply to this email to reach us.<br>Nouveau, a volunteer-run book club. experiencenouveau.com</td></tr>
+</table></div></body></html>`;
+}
+
+function nlText_(s, m) {
+  const ses = (s.sessions || []).map(x => `- ${x[1]}: ${x[0]}, ${x[2]}`).join("\n");
+  return [`La sélection du mois · ${s["Newsletter issue"] || ""}`, ``, `Hi ${m.first},`, ``, `This month, if you'd like: ${s["Book title"]}${s["Book author"] ? " by " + s["Book author"] : ""}.`, s["Newsletter lead"] || "",
+    ``, `Your month at a glance:`, ses, m.reading ? `\nYour reading: ${m.reading.replace(/<[^>]+>/g, "")}` : "",
+    m.city && s["Newsletter " + m.city] ? `\nNear you, ${m.city}: ${s["Newsletter " + m.city]}` : "",
+    s["Newsletter last month"] ? `\nLast month: ${s["Newsletter last month"]}` : "", s["Event name"] ? `\n${s["Event name"]}: ${[s["Event date"], s["Event time"]].filter(Boolean).join(", ")}. RSVP: ${SITE}/event` : "",
+    s["Newsletter pick"] ? `\nA member's pick: ${s["Newsletter pick"]}` : "", s["Newsletter nudge"] ? `\n${s["Newsletter nudge"]}` : "",
+    `\n\nYou get this monthly as a Nouveau member.${m.stopUrl ? " Unsubscribe: " + m.stopUrl : ""}\nPrivacy: ${SITE}/privacy`].filter(x => x !== "").join("\n");
+}
+
+function nlMember_(row, key, since, s) {
+  const url = nlUrl_();
+  return { first: first_(row[1]), city: chapterOf_(row[3]), reading: nlReading_(key, since),
+           stopUrl: url ? `${url}?action=nlstop&i=${nlId_(key)}&t=${nlTok_(key)}` : "" };
+}
+function nlSend_(to, s, m, isTest) {
+  MailApp.sendEmail({ to, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}La sélection du mois · ${s["Book title"] || "this month"}`,
+    htmlBody: nlHtml_(s, m), body: nlText_(s, m) });
+}
+
+/** Daily: sends the current issue when Settings says so. Called at the end of the daily run. */
+function newsletterDaily_() {
+  const s = settings_(), mode = String(s["Newsletter send"] || "Off").trim().toLowerCase(), issue = String(s["Newsletter issue"] || "").trim();
+  if (!issue || (mode !== "test" && mode !== "members")) return 0;
+  const since = Date.now() - 45 * 864e5;
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  const rows = sh.getRange(2, 1, n, KEY_COL).getValues();
+  const props = PropertiesService.getScriptProperties();
+  if (mode === "test") {
+    if (props.getProperty("NL_TEST_SENT") === issue) return 0;
+    const owner = Session.getEffectiveUser().getEmail(), mine = rows.find(r => String(r[2]).toLowerCase() === String(owner).toLowerCase()) || rows[0];
+    nlSend_(owner, s, nlMember_(mine, String(mine[KEY_COL - 1]), since, s), true);
+    props.setProperty("NL_TEST_SENT", issue);
+    return 1;
+  }
+  const { rows: nl } = nlRows_(), stopped = {}, sent = {};
+  nl.forEach(r => { if (r[1]) stopped[String(r[0])] = 1; if (String(r[2]) === issue) sent[String(r[0])] = 1; });
+  let budget = Math.max(0, MailApp.getRemainingDailyQuota() - NL_RESERVE), count = 0;
+  const seen = {};
+  rows.forEach(r => { const k = String(r[KEY_COL - 1] || ""); if (stopped[k] || sent[k]) seen[String(r[2] || "").trim().toLowerCase()] = 1; });   // one email per address, across days
+  for (const r of rows) {
+    if (budget <= 0) break;
+    const email = String(r[2] || "").trim().toLowerCase(), key = String(r[KEY_COL - 1] || "");
+    if (!email || !key || seen[email] || stopped[key] || sent[key]) continue;
+    seen[email] = 1;
+    try { nlSend_(email, s, nlMember_(r, key, since, s), false); nlMark_(key, 3, issue); budget--; count++; }
+    catch (err) { console.error("Newsletter failed for row: " + err); }
+  }
+  return count;
+}
+
+/** Editor helper: email this month's issue to the owner now, whatever the Settings say. */
+function testNewsletter() {
+  const s = settings_(), owner = Session.getEffectiveUser().getEmail(), sh = sheet_();
+  const rows = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), KEY_COL).getValues();
+  const mine = rows.find(r => String(r[2]).toLowerCase() === String(owner).toLowerCase()) || rows[0];
+  nlSend_(owner, s, nlMember_(mine, String(mine[KEY_COL - 1]), Date.now() - 45 * 864e5, s), true);
 }
