@@ -1,6 +1,6 @@
 /** Nouveau sign-ups: website form -> Google Sheet "Nouveau Signups", plus automated emails.
  *
- *  PIONEERS ("I'm a pioneer"): one "Welcome back" email straight away with their pioneer badge.
+ *  FOUNDING MEMBERS (form value pioneer=Yes): one welcome email straight away with their pioneer badge.
  *     They are already in the WhatsApp group, so no waitlist, day-2 or confirmation email.
  *  NEW MEMBERS:
  *  1. "Welcome aboard" straight away (waitlist; confirmation date = sign-up + 3 days).
@@ -1701,7 +1701,7 @@ function sendAppIntro_(name, email, pioneer, s, key, isTest) {
   const html = shell_(`
 <h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">The Nouveau app is here, <i>${n}</i>.</h1>
 <p style="margin:0 0 16px">Everything for the month now lives in one place: ${read_(s)}, your reading plan, every session in your time zone, quizzes as you read, and the monthly leaderboard.</p>
-<p class="nv-panel" style="margin:0 0 24px;padding:16px 20px;background:#F4F5FA;border-radius:10px;color:${NAVY}">When December's sessions end, the top reader on the leaderboard becomes our King or Queen of the month and chooses January's book.</p>
+<p class="nv-panel" style="margin:0 0 24px;padding:16px 20px;background:#F4F5FA;border-radius:10px;color:${NAVY}">When the leaderboard closes, the top reader on the leaderboard becomes our King or Queen of the month and chooses January's book.</p>
 <p class="nv-h" style="margin:0 0 4px;font-weight:500;color:${NAVY}">Set up in two minutes</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 20px">
 ${step(1, `On iPhone, open <a class="nv-lnk" href="${s["App link"]}" style="color:${NAVY}">experiencenouveau.com/app</a> in Safari, tap Share, then <b>Add to Home Screen</b>. Open Nouveau from your Home Screen.`)}
@@ -1715,7 +1715,7 @@ ${step(3, `Type the 6-digit code we email you. You're in.`)}
 <p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Stuck? <a class="nv-lnk" href="${SITE}/guide.html" style="color:${MUTED}">The step-by-step guide</a> covers every screen. The button above is personal, so please don't forward this email.</p>`);
   MailApp.sendEmail({
     to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}The Nouveau app is here, ${first}`, htmlBody: html,
-    body: `The Nouveau app is here, ${first}.\n\nEverything for the month now lives in one place: ${s["Book title"]}, your reading plan, every session in your time zone, quizzes as you read, and the monthly leaderboard. When December's sessions end, the top reader becomes our King or Queen of the month and chooses January's book.\n\nSet up in two minutes:\n1. On iPhone, open ${s["App link"]} in Safari, tap Share, then Add to Home Screen. Open Nouveau from your Home Screen.\n2. Tap "I've signed up on the website" and enter this email address.\n3. Type the 6-digit code we email you.\n\nOn a computer or Android, this personal link signs you in straight away: ${link}\n\n${status}\n\nFirst session: ${next[1] || ""}, ${next[0] || ""}, ${next[2] || ""}, on Clubhouse.\nStep-by-step guide: ${SITE}/guide.html${FOOT_TEXT}`
+    body: `The Nouveau app is here, ${first}.\n\nEverything for the month now lives in one place: ${s["Book title"]}, your reading plan, every session in your time zone, quizzes as you read, and the monthly leaderboard. When the leaderboard closes, the top reader becomes our King or Queen of the month and chooses January's book.\n\nSet up in two minutes:\n1. On iPhone, open ${s["App link"]} in Safari, tap Share, then Add to Home Screen. Open Nouveau from your Home Screen.\n2. Tap "I've signed up on the website" and enter this email address.\n3. Type the 6-digit code we email you.\n\nOn a computer or Android, this personal link signs you in straight away: ${link}\n\n${status}\n\nFirst session: ${next[1] || ""}, ${next[0] || ""}, ${next[2] || ""}, on Clubhouse.\nStep-by-step guide: ${SITE}/guide.html${FOOT_TEXT}`
   });
 }
 
@@ -2011,18 +2011,18 @@ function sendPioneer_(name, email, s, isTest, key) {
   const first = first_(name), n = esc_(first);
   const badgeUrl = `${site_()}/badge.html?name=${encodeURIComponent(first)}&type=pioneer`;
   const html = shell_(`
-<h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome back, <i>${n}</i>.</h1>
-<p style="margin:0 0 16px">Thank you for being with us these past 5 years, even amidst our silence. We appreciate your patience.</p>
-<p style="margin:0 0 24px">Let's unravel this next phase together.</p>
+<h1 class="nv-h" style="margin:16px 0 20px;font:300 32px/1.2 Georgia,serif;color:${NAVY}">Welcome, <i>${n}</i>.</h1>
+<p style="margin:0 0 16px">You're a founding member of Nouveau.</p>
+<p style="margin:0 0 24px">Thank you for being part of Nouveau from the start.</p>
 ${badge_("pioneer", n)}
-<p style="margin:12px 0 28px;font-size:14px"><a class="nv-lnk" href="${badgeUrl}" style="color:${NAVY}">Download your pioneer badge to share</a> and tag @experiencenouveau.</p>
-<p style="margin:0 0 8px">As a pioneer, your membership is free for life. This month we're reading ${read_(s)}.</p>
+<p style="margin:12px 0 28px;font-size:14px"><a class="nv-lnk" href="${badgeUrl}" style="color:${NAVY}">Download your badge to share</a> and tag @experiencenouveau.</p>
+<p style="margin:0 0 8px">As a founding member, your membership is free for life. This month we're reading ${read_(s)}.</p>
 ${sessions_(s)}
 <p style="margin:24px 0 0">${button_(s["Clubhouse link"], "Our sessions on Clubhouse")}</p>
 ${appBlock_(s, key)}`);
   MailApp.sendEmail({
-    to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Welcome back, ${first}. Thank you for waiting with us.`, htmlBody: html,
-    body: `Welcome back, ${first}.\n\nThank you for being with us these past 5 years, even amidst our silence. We appreciate your patience. Let's unravel this next phase together.\n\nYour pioneer badge: ${badgeUrl}\n\nAs a pioneer, your membership is free for life.\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\nClubhouse: ${s["Clubhouse link"]}${appText_(s, key)}${FOOT_TEXT}`
+    to: email, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}Welcome, ${first}. You're a founding member of Nouveau.`, htmlBody: html,
+    body: `Welcome, ${first}. You're a founding member of Nouveau.\n\nThank you for being part of Nouveau from the start.\n\nYour badge: ${badgeUrl}\n\nAs a founding member, your membership is free for life.\nThis month: ${s["Book title"]} by ${s["Book author"]}.\n${sessionsText_(s)}\nClubhouse: ${s["Clubhouse link"]}${appText_(s, key)}${FOOT_TEXT}`
   });
 }
 
