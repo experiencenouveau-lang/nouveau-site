@@ -32,4 +32,6 @@ const first = ['NG', 'GB', 'CA', 'DE', 'US'];
 list.sort((a, b) => a[1].localeCompare(b[1]));
 const ordered = first.map(cc => list.find(x => x[0] === cc)).concat(list.filter(x => !first.includes(x[0])));
 fs.writeFileSync(path.join(out, 'countries.json'), JSON.stringify(ordered));
+// Nigeria lists its 36 states and the FCT instead of cities (owner, 24 Dec 2026)
+fs.writeFileSync(path.join(out, 'cities', 'NG.json'), JSON.stringify(["Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "FCT (Abuja)", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara"]));
 console.log('countries', ordered.length, 'cities', total);

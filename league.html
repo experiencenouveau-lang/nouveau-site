@@ -29,6 +29,7 @@
 body{margin:0;background:#FFFFFF}
 a{color:#28326F}a:hover{color:#1A2150}
 </style>
+<style>#league select{appearance:none;-webkit-appearance:none;background:#FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2328326F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 22px center/12px 8px;padding-right:48px!important;text-overflow:ellipsis}#league select:disabled{background-color:#E4E6EF;color:#5A6190}</style>
 <style>html{scroll-behavior:smooth} *{box-sizing:border-box} button:disabled{opacity:.7;cursor:default} input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}</style>
 <style>
 @media (max-width: 640px) {
@@ -101,7 +102,7 @@ a{color:#28326F}a:hover{color:#1A2150}
 <p id="club-taken" role="status" aria-live="polite" style="margin: -4px 0 0; font-size: 14px; line-height: 1.5; color: #FFD2B0" hidden></p>
 <div style="display: flex; gap: 12px; flex-wrap: wrap">
 <div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 12px"><label for="country" style="font-size: 14px">Country</label><select id="country" name="country" required autocomplete="country-name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%; min-height: 52px"><option value="">Choose a country</option></select></div>
-<div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 12px"><label for="lcity" style="font-size: 14px">City</label><select id="lcity" name="city" required disabled style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%; min-height: 52px"><option value="">Choose a country first</option></select><input id="lcity-other" type="text" maxlength="60" autocomplete="address-level2" placeholder="Type your city" aria-label="Your city" hidden style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
+<div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 12px"><label id="lcity-label" for="lcity" style="font-size: 14px">City</label><select id="lcity" name="city" required disabled style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%; min-height: 52px"><option value="">Choose a country first</option></select><input id="lcity-other" type="text" maxlength="60" autocomplete="address-level2" placeholder="Type your city" aria-label="Your city" hidden style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
 </div>
 <div style="display: flex; gap: 12px; flex-wrap: wrap">
 <div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"><label for="members" style="font-size: 14px">Number of members</label><input id="members" name="members" type="number" min="1" max="100000" inputmode="numeric" required style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
@@ -121,7 +122,6 @@ a{color:#28326F}a:hover{color:#1A2150}
 <div class="ts-slot"></div>
 <button type="submit" style="margin-top: 6px; font: inherit; font-weight: 500; font-size: 16px; padding: 15px; border-radius: 999px; border: none; background: #FFFFFF; color: #28326F; cursor: pointer">Sign up our club</button>
 <p style="margin: 2px 0 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">Your contact details stay private. Only the club name, location and member count are shown. See our <a href="/privacy" style="color: #FFFFFF">privacy notice</a>.</p>
-<p style="margin: 0; font-size: 12px; font-weight: 300; color: #BFC6E4">City list from <a href="https://www.geonames.org/" style="color: #FFFFFF">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/" style="color: #FFFFFF">CC BY 4.0</a>).</p>
 <p id="league-status" role="status" aria-live="polite" style="margin: 4px 0 0; min-height: 22px; font-size: 15px; font-weight: 300; color: #FFFFFF"></p>
 </form>
 </div>
@@ -179,14 +179,16 @@ frame.addEventListener("load", () => {
   }
   country.addEventListener("change", () => {
     const cc = country.selectedOptions[0] && country.selectedOptions[0].dataset.cc;
+    const word = cc === "NG" ? "state" : "city";   /* Nigeria lists states and the FCT (owner, 24 Dec) */
+    document.getElementById("lcity-label").textContent = word === "state" ? "State" : "City";
     city.innerHTML = ""; showOther(false);
     if (!cc) { city.append(opt("", "Choose a country first")); city.disabled = true; check(); return; }
     city.append(opt("", "Loading cities…")); city.disabled = true;
     fetch("/data/cities/" + cc + ".json").then(r => r.json()).catch(() => []).then(names => {
       city.innerHTML = "";
-      city.append(opt("", "Choose a city"));
+      city.append(opt("", word === "state" ? "Choose a state" : "Choose a city"));
       names.forEach(n => city.append(opt(n, n)));
-      city.append(opt(OTHER, "My city isn't listed"));
+      if (word === "city") city.append(opt(OTHER, "My city isn't listed"));
       city.disabled = false;
       check();
     });
@@ -216,7 +218,7 @@ frame.addEventListener("load", () => {
     }, typing ? 600 : 0);
   }
   form.addEventListener("submit", (e) => { if (blocked) { e.preventDefault(); e.stopImmediatePropagation(); club.focus(); } }, true);
-  form.addEventListener("reset", () => { setTimeout(() => { city.innerHTML = ""; city.append(opt("", "Choose a country first")); city.disabled = true; showOther(false); setTaken(""); }, 0); });
+  form.addEventListener("reset", () => { setTimeout(() => { document.getElementById("lcity-label").textContent = "City"; city.innerHTML = ""; city.append(opt("", "Choose a country first")); city.disabled = true; showOther(false); setTaken(""); }, 0); });
 })();
 </script>
 <script>
