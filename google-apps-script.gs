@@ -1859,7 +1859,7 @@ function nlHtml_(s, m) {
   const stop = m.stopUrl ? ` <a class="nv-lnk" href="${m.stopUrl}" style="color:${MUTED}">Unsubscribe</a> ·` : "";
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:0;background:#EEF0F6">
 <div style="padding:24px 12px"><table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:560px;background:#FBFAF7;border-collapse:collapse">
-<tr><td style="padding:28px 36px 0"><img src="${SITE}/brand/v5/nouveau-wordmark-navy.png" height="20" alt="Nouveau" style="display:block;height:20px;width:auto;border:0"></td></tr>
+<tr><td style="padding:0;background:${NAVY}"><img src="${SITE}/brand/v5/newsletter-masthead.png" width="560" alt="Nouveau" style="display:block;width:100%;max-width:560px;height:auto;border:0"></td></tr>
 <tr><td style="padding:16px 36px 0"><table role="presentation" width="100%" style="border-top:1px solid ${NAVY};border-bottom:1px solid #D9DCEA"><tr><td style="padding:8px 0;font:italic 400 15px Georgia,serif;color:${NAVY}">La sélection du mois</td><td align="right" style="padding:8px 0;font:500 11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:${ACCENT}">${esc_(s["Newsletter issue"] || "")}</td></tr></table></td></tr>
 <tr><td style="padding:26px 36px 30px"><p style="margin:0;font:300 15px Arial,sans-serif;color:${MUTED}">Hi ${esc_(m.first)},</p>
 <p style="margin:10px 0 0;font:300 24px/1.1 Arial,sans-serif;color:${NAVY}">This month, if you'd like:</p>
