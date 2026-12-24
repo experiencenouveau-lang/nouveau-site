@@ -96,21 +96,21 @@ a{color:#28326F}a:hover{color:#1A2150}
 <form id="league" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="league-target" style="flex: 1 1 380px; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
 <input type="hidden" name="action" value="league">
 <label for="club" style="font-size: 14px">Club name</label>
-<input id="club" name="club" type="text" required maxlength="80" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
+<p id="club-note" style="margin: -6px 0 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">You can't change your club name after registration, so check the spelling.</p>
+<input id="club" name="club" type="text" required maxlength="80" autocomplete="off" aria-describedby="club-note club-taken" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
+<p id="club-taken" role="status" aria-live="polite" style="margin: -4px 0 0; font-size: 14px; line-height: 1.5; color: #FFD2B0" hidden></p>
 <div style="display: flex; gap: 12px; flex-wrap: wrap">
-<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"><label for="country" style="font-size: 14px">Country</label><input id="country" name="country" type="text" required autocomplete="country-name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
-<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"><label for="lcity" style="font-size: 14px">City</label><input id="lcity" name="city" type="text" autocomplete="address-level2" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
+<div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 12px"><label for="country" style="font-size: 14px">Country</label><select id="country" name="country" required autocomplete="country-name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%; min-height: 52px"><option value="">Choose a country</option></select></div>
+<div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 12px"><label for="lcity" style="font-size: 14px">City</label><select id="lcity" name="city" required disabled style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%; min-height: 52px"><option value="">Choose a country first</option></select><input id="lcity-other" type="text" maxlength="60" autocomplete="address-level2" placeholder="Type your city" aria-label="Your city" hidden style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
 </div>
 <div style="display: flex; gap: 12px; flex-wrap: wrap">
 <div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"><label for="members" style="font-size: 14px">Number of members</label><input id="members" name="members" type="number" min="1" max="100000" inputmode="numeric" required style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
-<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"><label for="format" style="font-size: 14px">How you meet</label><select id="format" name="format" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"><option>Online</option><option>In person</option><option>Both</option></select></div>
+<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"><label for="format" style="font-size: 14px">How you meet</label><select id="format" name="format" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"><option>Virtual</option><option>In person</option><option>Virtual &amp; in-person</option></select></div>
 </div>
 <label for="reads" style="font-size: 14px">How your club reads</label>
 <select id="reads" name="reads" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"><option value="shared">One book together</option><option value="own">Everyone reads their own (e.g. silent reading)</option><option value="mix">A mix</option></select>
 <label for="leaguewant" style="font-size: 14px">The Nouveau League (optional)</label>
 <select id="leaguewant" name="league" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"><option value="later">Not now, just the app</option><option value="yes">Yes, enter us in the Founders' Cup</option></select>
-<label for="title" style="font-size: 14px">Current League title or ranking (optional)</label>
-<input id="title" name="title" type="text" maxlength="80" placeholder="e.g. 2026 champion, or leave blank" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
 <label for="cname" style="font-size: 14px">Your name</label>
 <input id="cname" name="contact_name" type="text" required autocomplete="name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
 <label for="cemail" style="font-size: 14px">Your email</label>
@@ -120,7 +120,8 @@ a{color:#28326F}a:hover{color:#1A2150}
 <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px">
 <div class="ts-slot"></div>
 <button type="submit" style="margin-top: 6px; font: inherit; font-weight: 500; font-size: 16px; padding: 15px; border-radius: 999px; border: none; background: #FFFFFF; color: #28326F; cursor: pointer">Sign up our club</button>
-<p style="margin: 2px 0 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">Your contact details stay private. Only the club name, location, member count and title are shown. See our <a href="/privacy" style="color: #FFFFFF">privacy notice</a>.</p>
+<p style="margin: 2px 0 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">Your contact details stay private. Only the club name, location and member count are shown. See our <a href="/privacy" style="color: #FFFFFF">privacy notice</a>.</p>
+<p style="margin: 0; font-size: 12px; font-weight: 300; color: #BFC6E4">City list from <a href="https://www.geonames.org/" style="color: #FFFFFF">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/" style="color: #FFFFFF">CC BY 4.0</a>).</p>
 <p id="league-status" role="status" aria-live="polite" style="margin: 4px 0 0; min-height: 22px; font-size: 15px; font-weight: 300; color: #FFFFFF"></p>
 </form>
 </div>
@@ -156,6 +157,67 @@ frame.addEventListener("load", () => {
   btn.textContent = "Sign-up received";
   statusEl.textContent = "Thank you. Check your inbox: we have sent a confirmation, and your members' link follows once the club is approved.";
 });
+</script>
+<script>
+/* Country and city lists (GeoNames, CC BY 4.0) and the club-name check. */
+(() => {
+  const SCRIPT = form.getAttribute("action");   // not form.action: the form has a field named "action"
+  const country = document.getElementById("country"), city = document.getElementById("lcity"), other = document.getElementById("lcity-other");
+  const club = document.getElementById("club"), taken = document.getElementById("club-taken");
+  const OTHER = "__other";
+  const opt = (v, t, cc) => { const o = document.createElement("option"); o.value = v; o.textContent = t; if (cc) o.dataset.cc = cc; return o; };
+  fetch("/data/countries.json").then(r => r.json()).then(list => {
+    list.forEach(([cc, name], i) => {
+      if (i === 5) { const sep = opt("", "──────────"); sep.disabled = true; country.append(sep); }
+      country.append(opt(name, name, cc));
+    });
+  }).catch(() => {});
+  function showOther(on) {
+    other.hidden = !on; other.required = on;
+    if (on) { other.name = "city"; city.removeAttribute("name"); other.focus(); }
+    else { other.name = ""; other.removeAttribute("name"); city.name = "city"; }
+  }
+  country.addEventListener("change", () => {
+    const cc = country.selectedOptions[0] && country.selectedOptions[0].dataset.cc;
+    city.innerHTML = ""; showOther(false);
+    if (!cc) { city.append(opt("", "Choose a country first")); city.disabled = true; check(); return; }
+    city.append(opt("", "Loading cities…")); city.disabled = true;
+    fetch("/data/cities/" + cc + ".json").then(r => r.json()).catch(() => []).then(names => {
+      city.innerHTML = "";
+      city.append(opt("", "Choose a city"));
+      names.forEach(n => city.append(opt(n, n)));
+      city.append(opt(OTHER, "My city isn't listed"));
+      city.disabled = false;
+      check();
+    });
+  });
+  city.addEventListener("change", () => { showOther(city.value === OTHER); check(); });
+  other.addEventListener("input", () => check(true));
+  club.addEventListener("input", () => check(true));
+  const cityValue = () => city.value === OTHER ? other.value.trim() : city.value;
+  let timer, seq = 0, blocked = false;
+  function setTaken(msg) {
+    blocked = !!msg;
+    taken.textContent = msg || ""; taken.hidden = !msg;
+    club.setAttribute("aria-invalid", msg ? "true" : "false");
+    btn.disabled = blocked || sending;
+  }
+  function check(typing) {
+    clearTimeout(timer);
+    const name = club.value.trim(), c = cityValue(), k = country.value;
+    if (!name || !c || !k) { setTaken(""); return; }
+    timer = setTimeout(() => {
+      const my = ++seq;
+      const u = SCRIPT + "?action=clubcheck&name=" + encodeURIComponent(name) + "&city=" + encodeURIComponent(c) + "&country=" + encodeURIComponent(k);
+      fetch(u).then(r => r.json()).then(d => {
+        if (my !== seq) return;
+        setTaken(d && d.taken === true ? `A club called “${name}” is already signed up in ${c}. If it's yours, check your email for the members' link.` : "");
+      }).catch(() => { if (my === seq) setTaken(""); });   /* offline or no answer: the script checks again on submit */
+    }, typing ? 600 : 0);
+  }
+  form.addEventListener("submit", (e) => { if (blocked) { e.preventDefault(); e.stopImmediatePropagation(); club.focus(); } }, true);
+  form.addEventListener("reset", () => { setTimeout(() => { city.innerHTML = ""; city.append(opt("", "Choose a country first")); city.disabled = true; showOther(false); setTaken(""); }, 0); });
+})();
 </script>
 <script>
 /* Cloudflare Turnstile (bot check). Off until the site key below is filled in; the script verifies with its own secret. */

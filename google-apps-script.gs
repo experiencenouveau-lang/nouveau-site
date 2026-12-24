@@ -214,6 +214,7 @@ function doGet(e) {
     if (p.action === "verify") return json_(verifyCode_(String(p.email || ""), String(p.code || "")));
     if (p.action === "leaderboard") return json_(leaderboard_(String(p.book || settings_()["Book title"])));
     if (p.action === "club") return json_(clubInfo_(String(p.code || "")));
+    if (p.action === "clubcheck") return json_(clubCheck_(p));
     if (p.action === "review") return json_(review_(String(p.t || "")));
     if (p.action === "reviews") return json_(reviews_(String(p.book || ""), p.test === "1", String(p.device || "")));
     if (p.action === "insight") return json_(insight_(String(p.book || "")));
@@ -975,8 +976,37 @@ function leagueClubs_() {
   const joined = joinedCounts_();
   return t.getRange(2, 1, t.getLastRow() - 1, LEAGUE_HEAD.length).getDisplayValues()
     .filter(r => /^approved$/i.test(r[LG.status - 1]) && r[LG.club - 1])
-    .map(r => ({ club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, social: r[9], format: r[10],
+    .map(r => ({ club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, social: r[9], format: meetLabel_(r[10]),
       joined: joined[r[LG.code - 1]] || 0 }));
+}
+
+/** One key per club: name, city and country with case, accents, a leading The/A/An and punctuation ignored.
+ *  Two clubs may share a name if they are in different cities (owner, 24 Dec 2026). */
+function clubKey_(name, city, country) {
+  const norm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return [norm(name), norm(city), norm(country)].join("|");
+}
+
+/** Website form: is this club name already signed up in this city? Answers taken true/false only, never names or contacts.
+ *  Cached 10 minutes per name; at most 600 fresh checks an hour (then "unknown", and the submit check still applies). */
+function clubCheck_(p) {
+  const name = String(p.name || "").slice(0, 80), city = String(p.city || "").slice(0, 60), country = String(p.country || "").slice(0, 60);
+  if (!name.trim() || !city.trim() || !country.trim()) return { ok: false };
+  const key = clubKey_(name, city, country), cache = CacheService.getScriptCache(), ck = "cc-" + hash_(key);
+  const hit = cache.get(ck);
+  if (hit) return { ok: true, taken: hit === "1" };
+  const hk = "cchour-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH"), n = Number(cache.get(hk) || 0);
+  if (n >= 600) return { ok: false };
+  cache.put(hk, String(n + 1), 3600);
+  const { rows } = leagueRows_();
+  const taken = rows.some(r => !/^declined$/i.test(r[LG.status - 1]) && clubKey_(r[LG.club - 1], r[LG.city - 1], r[LG.country - 1]) === key);
+  cache.put(ck, taken ? "1" : "0", 600);
+  return { ok: true, taken };
+}
+
+/** "How you meet" labels: Virtual / In person / Virtual & in-person (24 Dec 2026). Older rows said Online and Both. */
+function meetLabel_(s) {
+  return String(s || "").replace(/\b(Meets: )?Online\b/, (m, a) => (a || "") + "Virtual").replace(/\b(Meets: )?Both\b/, (m, a) => (a || "") + "Virtual & in-person");
 }
 
 /** League club sign-up from the website (form post). Saved as Pending; the owner reviews it with one tap. */
@@ -984,18 +1014,21 @@ function leagueSignup_(p) {
   const email = String(p.contact_email || "").trim().toLowerCase();
   if (!p.club || !p.country || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
   const { t, rows } = leagueRows_();
-  const dup = rows.find(r => String(r[1]).toLowerCase() === String(p.club).trim().toLowerCase());
+  const key = clubKey_(p.club, p.city, p.country), noCity = !String(p.city || "").trim();   // no city given: match the name in that country
+  const dup = rows.find(r => !/^declined$/i.test(r[LG.status - 1]) &&
+    (noCity ? clubKey_(r[LG.club - 1], "", r[LG.country - 1]) === clubKey_(p.club, "", p.country) : clubKey_(r[LG.club - 1], r[LG.city - 1], r[LG.country - 1]) === key));
   if (dup) {                                                   // already signed up: tell the sender instead of going quiet
     if (!underHourlyCap_()) return;
     try {
-      MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${dup[1]} is already signed up`,
-        body: `Hi ${first_(String(p.contact_name || ""))},\n\nWe already have a League sign-up for ${dup[1]}${/^approved$/i.test(dup[LG.status - 1]) ? ", and it is approved. Your club's contact has the members' link" : ". We'll email the contact who signed up once it is reviewed"}. If that isn't you, reply to this email and we'll sort it out.${FOOT_TEXT}`,
-        htmlBody: shell_(`<p style="margin:0 0 14px">We already have a League sign-up for <b>${esc_(dup[1])}</b>${/^approved$/i.test(dup[LG.status - 1]) ? ", and it is approved. Your club's contact has the members' link." : ". We'll email the contact who signed up once it is reviewed."}</p>
+      MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${dup[1]} is already signed up`, // same name in the same city and country
+        body: `Hi ${first_(String(p.contact_name || ""))},\n\nWe already have a League sign-up for ${dup[1]}${dup[LG.city - 1] ? " in " + dup[LG.city - 1] : ""}${/^approved$/i.test(dup[LG.status - 1]) ? ", and it is approved. Your club's contact has the members' link" : ". We'll email the contact who signed up once it is reviewed"}. If that isn't you, reply to this email and we'll sort it out.${FOOT_TEXT}`,
+        htmlBody: shell_(`<p style="margin:0 0 14px">We already have a League sign-up for <b>${esc_(dup[1])}</b>${dup[LG.city - 1] ? " in " + esc_(dup[LG.city - 1]) : ""}${/^approved$/i.test(dup[LG.status - 1]) ? ", and it is approved. Your club's contact has the members' link." : ". We'll email the contact who signed up once it is reviewed."}</p>
 <p style="margin:0">If that isn't you, reply to this email and we'll sort it out.</p>`) });
     } catch (err) { console.error("Duplicate League note failed: " + err); }
     return;
   }
   const token = token_();
+  try { CacheService.getScriptCache().remove("cc-" + hash_(key)); } catch (err) {}
   t.appendRow([new Date(), cell_(p.club, 80), cell_(p.country, 60), cell_(p.city, 60), cell_(p.members, 20), cell_(p.title, 80), 0,
     cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(clubFormatText_(p), 120), "Pending", "", token, "", ""]);
   const club = String(p.club).trim(), where = (p.city ? p.city + ", " : "") + p.country;
@@ -1023,7 +1056,7 @@ function review_(token) {
   const { rows } = leagueRows_();
   const r = rows.find(x => x[LG.token - 1] === token);
   if (!r) return { ok: false };
-  return { ok: true, club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], contact: r[7], email: r[8], social: r[9], format: r[10],
+  return { ok: true, club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], contact: r[7], email: r[8], social: r[9], format: meetLabel_(r[10]),
     signedUp: r[0], status: r[LG.status - 1] || "Pending", invited: !!r[LG.invited - 1], appLinkSet: !!settings_()["App link"] };
 }
 
@@ -1138,11 +1171,15 @@ function sendLeagueDeclined_(name, email, club) {
 <p style="margin:0">Your members can still read with Nouveau: <a class="nv-lnk" href="${SITE}" style="color:${NAVY}">experiencenouveau.com</a>.</p>`) });
 }
 
-/** Run from the editor: new code for a club whose link leaked (old link stops working; members who already joined stay). Pass the club name. */
-function resetClubLink(clubName) {
+/** Run from the editor: new code for a club whose link leaked (old link stops working; members who already joined stay).
+ *  Pass the club name, and its city if two clubs share the name. */
+function resetClubLink(clubName, city) {
   const { t, rows } = leagueRows_();
-  const i = rows.findIndex(r => String(r[1]).toLowerCase() === String(clubName || "").toLowerCase());
-  if (i < 0) { console.log("No club named " + clubName); return; }
+  const same = s => String(s || "").trim().toLowerCase();
+  const hits = rows.map((r, i) => i).filter(i => same(rows[i][1]) === same(clubName) && (!city || same(rows[i][LG.city - 1]) === same(city)));
+  if (!hits.length) { console.log("No club named " + clubName + (city ? " in " + city : "")); return; }
+  if (hits.length > 1) { console.log(`${hits.length} clubs are called ${clubName}: run again with the city, e.g. resetClubLink("${clubName}", "Lagos").`); return; }
+  const i = hits[0];
   const old = rows[i][LG.code - 1], code = clubCode_(rows.map(x => x[LG.code - 1]));
   t.getRange(i + 2, LG.code).setValue(code);
   t.getRange(i + 2, LG.invited).setValue("");
