@@ -22,7 +22,8 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid 
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#28326F;color:#fff;padding:12px 18px;border-radius:999px;font-size:15px;display:none}
 </style>
 </head>
-<body><main>
+<body>
+<div id="PREVIEW-BANNER" style="position:sticky;top:0;z-index:99;background:#18735D;color:#fff;font:500 14px Outfit,system-ui,sans-serif;text-align:center;padding:8px">BookSwap preview for testing. Not the live site; uses a test sheet.</div><main>
 <p class="muted" style="letter-spacing:3px;text-transform:uppercase;font-weight:500;margin:0">Nouveau</p>
 <h1>Counts</h1>
 <p class="muted">Owner only. Counts and averages, never names or emails. For the media kit, leave out any group smaller than 10.</p>
@@ -32,7 +33,7 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid 
 </form>
 <div id="out"></div>
 <script>
-const API = "https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec";
+const API = "https://script.google.com/macros/s/AKfycbyHqyNiN8V2MnDRMbAQAFdnoxeKtlfJMYnVF7j6ifou-Q0Bd7Isu1qQGAOSqIKAFzFpPA/exec";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stat = (n, l) => `<span class="stat"><b>${esc(n)}</b>${esc(l)}</span>`;
