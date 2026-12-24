@@ -111,6 +111,9 @@ a{color:#28326F}a:hover{color:#1A2150}
 <legend style="padding: 0; margin-bottom: 10px; font-size: 14px">Which room?</legend>
 <label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input name="room" type="radio" value="Abuja" required style="width: 18px; height: 18px; margin: 0"> Abuja (main)</label>
 <label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input name="room" type="radio" value="Lagos" style="width: 18px; height: 18px; margin: 0"> Lagos</label>
+<label id="r-other" style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input name="room" type="radio" value="Other" style="width: 18px; height: 18px; margin: 0"> Another state</label>
+<select id="r-state" name="state" aria-label="Your state" hidden style="font: inherit; font-size: 16px; padding: 13px 18px; border-radius: 999px; border: none; color: #28326F"><option value="">Choose your state</option><option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option></select>
+<p id="r-state-note" hidden style="margin: 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">No room in your state yet. When 15 readers there RSVP, we look for a host and venue and tell you. You're welcome in Abuja or Lagos too.</p>
 </fieldset>
 <input type="hidden" name="source" value="">
 <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px">
@@ -139,11 +142,18 @@ fetch(API + "?action=event").then((r) => r.json()).then((j) => {
   if (total >= 10) document.getElementById("ev-going").textContent = total + " readers are going";
   const v = Object.entries(e.venues || {}).filter(([, x]) => x && !/tba|to be announced/i.test(x));
   if (v.length) document.getElementById("ev-venues").textContent = v.map(([k, x]) => k + ": " + x).join(" · ");
-  if (e.rooms && e.rooms.length) document.getElementById("r-rooms").querySelectorAll("label").forEach((l, i) => { if (i >= e.rooms.length) l.remove(); });
+  if (e.rooms && e.rooms.length) document.getElementById("r-rooms").querySelectorAll("label:not(#r-other)").forEach((l, i) => { if (i >= e.rooms.length) l.remove(); });
+  if (!e.stateAt) { document.getElementById("r-other").remove(); document.getElementById("r-state").remove(); document.getElementById("r-state-note").remove(); }
+  else document.getElementById("r-state-note").textContent = "No room in your state yet. When " + e.stateAt + " readers there RSVP, we look for a host and venue and tell you. You're welcome in Abuja or Lagos too.";
   if (!e.open) { const f = document.getElementById("rsvp-form"); f.querySelector("button").disabled = true; document.getElementById("r-status").textContent = "RSVPs aren't open yet. Check back soon."; }
 }).catch(() => {});
 const form = document.getElementById("rsvp-form"), frame = document.querySelector('iframe[name="rsvp-target"]'), statusEl = document.getElementById("r-status"), btn = form.querySelector("button");
 let sending = false, timer;
+form.addEventListener("change", () => {
+  const other = form.querySelector('input[name="room"][value="Other"]:checked'), sel = document.getElementById("r-state"), note = document.getElementById("r-state-note");
+  if (!sel) return;
+  sel.hidden = note.hidden = !other; sel.required = !!other;
+});
 form.addEventListener("submit", (e) => {
   if (form.website.value) { e.preventDefault(); return; }
   form.source.value = location.href;
@@ -155,6 +165,7 @@ function done() {
   clearTimeout(timer); sending = false; btn.disabled = false; btn.textContent = "RSVP";
   statusEl.textContent = "You're on the list. Check your email for your ticket code (and your spam folder, just in case).";
   form.reset();
+  const sel = document.getElementById("r-state"); if (sel) { sel.hidden = true; sel.required = false; document.getElementById("r-state-note").hidden = true; }
 }
 </script>
 <script>

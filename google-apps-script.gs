@@ -1614,6 +1614,18 @@ function eventInfo_() {
   return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name, date: s["Event date"] || "", time: s["Event time"] || "",
     rooms: rooms.length ? rooms : ["Abuja"], venues, open: /^yes$/i.test(String(s["RSVP open"] || "")) };
 }
+/** States without a room: an RSVP can name one; "State room at" (default 15, "Off" to hide) emails the owner once per state at that count. */
+const RSVP_STATES = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
+function stateAt_() { const v = String(settings_()["State room at"] || "15").trim(); return /^off$/i.test(v) ? 0 : (Number(v) || 15); }
+function stateAlert_(e, room) {
+  const at = stateAt_(); if (!at || room.indexOf("Other: ") !== 0) return;
+  const { rows } = rsvpRows_(), n = rows.filter(r => r[1] === e.id && r[4] === room && !/^cancelled$/i.test(r[7])).length;
+  const props = PropertiesService.getScriptProperties(), k = "STATE_ALERT|" + e.id + "|" + room;
+  if (n < at || props.getProperty(k)) return;
+  props.setProperty(k, String(n));
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), name: "Nouveau", subject: `${room.slice(7)} reached ${n} RSVPs for ${e.name}`,
+    body: `${n} readers in ${room.slice(7)} have RSVP'd for ${e.name}.\n\nTo give them a room: name a host and a venue, then add "${room.slice(7)}" to "Event rooms" and its venue to "Event venues" in the Settings tab, and tell them.\n\nThe RSVPs tab lists them under the room "${room}".` });
+}
 function rsvpRows_() { const t = tab_("RSVPs", RSVP_HEAD); return { t, rows: rows_(t, RSVP_HEAD.length) }; }
 function ticket_(taken) {
   const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -1626,7 +1638,8 @@ function eventPublic_() {
   if (!e) return { ok: true, event: null };
   const { rows } = rsvpRows_(), going = {};
   rows.filter(r => r[1] === e.id && !/^cancelled$/i.test(r[7])).forEach(r => going[r[4]] = (going[r[4]] || 0) + 1);
-  return { ok: true, event: Object.assign(e, { going }) };
+  const pub = {}; Object.keys(going).forEach(k => { if (k.indexOf("Other: ") !== 0) pub[k] = going[k]; else pub.Other = (pub.Other || 0) + going[k]; });   // states as one total
+  return { ok: true, event: Object.assign(e, { going: pub, stateAt: stateAt_() }) };
 }
 
 /** RSVP from the event page (form post). One RSVP per email per event; repeating it resends the ticket. */
@@ -1634,7 +1647,9 @@ function rsvp_(p) {
   const e = eventInfo_();
   const email = String(p.email || "").trim().toLowerCase(), name = cell_(String(p.name || "").trim(), 60);
   if (!e || !e.open || !name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
-  const room = e.rooms.indexOf(String(p.room || "")) >= 0 ? String(p.room) : e.rooms[0];
+  const st = String(p.state || "").trim();
+  const room = e.rooms.indexOf(String(p.room || "")) >= 0 ? String(p.room)
+    : (String(p.room) === "Other" && stateAt_() && RSVP_STATES.indexOf(st) >= 0 && e.rooms.indexOf(st) < 0) ? "Other: " + st : e.rooms[0];
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   let tk, existed = false;
   try {
@@ -1648,10 +1663,12 @@ function rsvp_(p) {
       t.appendRow([new Date(), e.id, name, email, room, member, tk, "Going", "", cell_(p.source, 200)]);
     }
   } finally { lock.releaseLock(); }
+  try { stateAlert_(e, room); } catch (err) { console.error("State alert failed: " + err); }
   if (!underHourlyCap_()) return;
   try { sendRsvp_(name, email, e, room, tk, existed); } catch (err) { console.error("RSVP email failed: " + err); }
 }
 function sendRsvp_(name, email, e, room, tk, again) {
+  if (room.indexOf("Other: ") === 0) return sendStateRsvp_(name, email, e, room.slice(7), tk, again);
   const when = [e.date, e.time].filter(String).join(", "), venue = e.venues[room] || "Venue to be announced";
   MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${again ? "Your ticket again: " : "You're in: "}${e.name}`,
     body: `Hi ${first_(name)},\n\nYou're on the list for ${e.name}${when ? " (" + when + ")" : ""}, ${room} room.\nVenue: ${venue}\n\nYour ticket code: ${tk}\nShow it (or just your name) at the door.\n\nCan't make it? Reply to this email and we'll free your seat.${FOOT_TEXT}`,
@@ -1662,6 +1679,19 @@ function sendRsvp_(name, email, e, room, tk, again) {
 <p class="nv-panel" style="margin:0 0 20px;padding:16px 18px;border-radius:10px;background:#EEF0F8;color:${NAVY};font-size:28px;letter-spacing:6px"><b>${esc_(tk)}</b></p>
 <p style="margin:0 0 14px">Show it, or just give your name, at the door.</p>
 <p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Can't make it? Reply to this email and we'll free your seat for someone else.</p>`) });
+}
+
+function sendStateRsvp_(name, email, e, state, tk, again) {
+  const when = [e.date, e.time].filter(String).join(", "), at = stateAt_() || 15, rooms = e.rooms.join(" or ");
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${again ? "Your RSVP again: " : "You're counted: "}${e.name}, ${state}`,
+    body: `Hi ${first_(name)},\n\nThanks for your RSVP to ${e.name}${when ? " (" + when + ")" : ""} from ${state}.\nThere's no ${state} room yet. When ${at} readers in ${state} RSVP, we look for a host and venue and tell you.\nYou're also welcome in the ${rooms} room: your ticket code works there.\n\nYour ticket code: ${tk}${FOOT_TEXT}`,
+    htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">You're counted in ${esc_(state)}</p>
+<p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
+<p style="margin:0 0 14px">Thanks for your RSVP to <b>${esc_(e.name)}</b>${when ? ` (${esc_(when)})` : ""}.</p>
+<p style="margin:0 0 14px">There's no ${esc_(state)} room yet. When ${at} readers in ${esc_(state)} RSVP, we look for a host and venue and tell you.</p>
+<p style="margin:0 0 8px">You're also welcome in the ${esc_(rooms)} room. Your ticket code</p>
+<p class="nv-panel" style="margin:0 0 20px;padding:16px 18px;border-radius:10px;background:#EEF0F8;color:${NAVY};font-size:28px;letter-spacing:6px"><b>${esc_(tk)}</b></p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Plans change? Reply to this email.</p>`) });
 }
 
 /** Codes must be 8+ characters (use a random one) and wrong tries are limited to 200 an hour: guessing is hopeless,
@@ -1773,7 +1803,13 @@ function nlMark_(key, col, val) {
   const { t, rows } = nlRows_(), i = rows.findIndex(r => String(r[0]) === key);
   if (i < 0) { const rec = [key, "", ""]; rec[col - 1] = val; t.appendRow(rec); } else t.getRange(i + 2, col).setValue(val);
 }
-function nlUrl_() { try { return ScriptApp.getService().getUrl() || ""; } catch (e) { return ""; } }
+/** The live /exec address for links in emails. Set Script property WEBAPP_URL once at deploy (an editor run can report the /dev address). */
+function webAppUrl_() {
+  const p = PropertiesService.getScriptProperties().getProperty("WEBAPP_URL");
+  if (p && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(p)) return p;
+  try { return String(ScriptApp.getService().getUrl() || "").replace(/\/dev$/, "/exec"); } catch (e) { return ""; }
+}
+function nlUrl_() { return webAppUrl_(); }
 
 /** One-click unsubscribe (GET ?action=nlstop&i=…&t=…). */
 function nlStop_(id, tok) {
@@ -2265,7 +2301,7 @@ function poolDraw_() {
     });
   });
 }
-function poolUrl_() { try { return ScriptApp.getService().getUrl() || ""; } catch (e) { return ""; } }
+function poolUrl_() { return webAppUrl_(); }
 function poolSalt_() {
   const p = PropertiesService.getScriptProperties();
   let s = p.getProperty("POOL_SALT");
