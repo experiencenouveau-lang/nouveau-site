@@ -1157,9 +1157,9 @@ function hostGuideBlob_() {
 }
 function sendLeagueReceived_(name, email, club) {
   const guide = hostGuideBlob_(), video = SITE + HOST_GUIDE_VIDEO, pdf = SITE + HOST_GUIDE_PDF;
-  const guideText = guide ? `\n\nYour host guide is attached: what happens next, from approval to your first read together. Prefer a video? ${video}` : `\n\nWhat happens next, from approval to your first read together: ${pdf} (or watch the 90-second video: ${video})`;
-  const guideHtml = guide ? `<p style="margin:14px 0 0">Your host guide is attached: what happens next, from approval to your first read together. Prefer a video? <a class="nv-lnk" href="${video}" style="color:${NAVY}">Watch the 90-second guide</a>.</p>`
-    : `<p style="margin:14px 0 0">What happens next, from approval to your first read together: <a class="nv-lnk" href="${pdf}" style="color:${NAVY}">read the host guide</a> or <a class="nv-lnk" href="${video}" style="color:${NAVY}">watch the 90-second video</a>.</p>`;
+  const guideText = guide ? `\n\nYour host guide is attached: what happens next, from approval to your first read together. Prefer a video? ${video}` : `\n\nWhat happens next, from approval to your first read together: ${pdf} (or watch the 2-minute video: ${video})`;
+  const guideHtml = guide ? `<p style="margin:14px 0 0">Your host guide is attached: what happens next, from approval to your first read together. Prefer a video? <a class="nv-lnk" href="${video}" style="color:${NAVY}">Watch the 2-minute guide</a>.</p>`
+    : `<p style="margin:14px 0 0">What happens next, from approval to your first read together: <a class="nv-lnk" href="${pdf}" style="color:${NAVY}">read the host guide</a> or <a class="nv-lnk" href="${video}" style="color:${NAVY}">watch the 2-minute video</a>.</p>`;
   MailApp.sendEmail({ to: email, name: "Nouveau", subject: `We've received the League sign-up for ${club}`, attachments: guide ? [guide] : [],
     body: `Hi ${first_(name)},\n\nThank you for signing up ${club} for the Nouveau League. We review every club and will email you shortly. Once approved, you'll get a link for your members to use the Nouveau app.${guideText}${FOOT_TEXT}`,
     htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">Sign-up received</p>
