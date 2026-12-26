@@ -223,6 +223,9 @@ function doGet(e) {
     if (p.action === "swapkeep") { const ok = poolKeep_(String(p.i || ""), String(p.t || "")); return ContentService.createTextOutput(ok ? "Thanks. Your book stays on the BookSwap shelf." : "That link has expired. You can list the book again in the app."); }
     if (p.action === "event") return json_(eventPublic_());
     if (p.action === "nlstop") return nlStopPage_(nlStop_(String(p.i || ""), String(p.t || "")));
+    if (p.action === "stores") return json_(storesPublic_(String(p.city || "")));
+    if (p.action === "store") return json_(storePublic_(String(p.id || "")));
+    if (p.action === "cities") return json_(storeCities_());
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -423,6 +426,10 @@ function appPost_(d) {
   if (d.type === "checkin" || d.type === "stats") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return d.type === "checkin" ? checkin_(d) : saveStats_(d); } finally { lock.releaseLock(); }
+  }
+  if (d.type === "storeClaim" || d.type === "storeReport") {
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try { return d.type === "storeClaim" ? storeClaim_(d) : storeReport_(d); } finally { lock.releaseLock(); }
   }
   if (d.type === "swaplist" || d.type === "swapwithdraw" || d.type === "swapwish" || d.type === "swapreport") {
     if (!poolOn_()) return { ok: false, reason: "BookSwap isn't open yet." };
@@ -2330,4 +2337,145 @@ function poolKeep_(id, tok) {
   if (i < 0 || !/^listed$/i.test(rows[i][PL.status - 1])) return false;
   t.getRange(i + 2, PL.listed).setValue(new Date()); t.getRange(i + 2, PL.asked).setValue("");
   return true;
+}
+
+
+/* ---------- Bookstore directory (council 26 Dec 2026; owner approved the preview build 07:59) ----------
+ * Tab "Bookstores": one row per store. status: unverified | pending | verified | removed. Only Nouveau sets "verified",
+ * by editing the sheet. Owner name, owner email, verified_by and notes are private and never leave the script.
+ * Tab "Bookstores_OSM": the raw OpenStreetMap rows (© OpenStreetMap contributors, ODbL), kept apart so share-alike
+ * applies to that data only; the fields used are copied into Bookstores with source "osm".
+ * Tab "Store claims": each claim or new-store request, with the details proposed. A claim on an existing listing sets that
+ * listing to "pending" but changes none of its public fields; Nouveau checks by calling the store, then edits the row.
+ * A new store stays out of the public list until Nouveau changes its status.
+ * Tab "Store reports": "Report a problem" from the app.
+ * Members' locations never reach the script: the app asks for a city and sorts by distance on the phone.
+ */
+const STORE_HEAD = ["id", "source", "osm_id", "name", "area", "city", "country", "lat", "lng", "status", "address", "phone_public", "hours", "sells",
+  "bookswap_point", "member_offer", "monthly_pick_in_stock", "photo_file_id", "owner_name", "owner_email", "verified_by", "verified_at", "notes"];
+const ST = STORE_HEAD.reduce((o, h, i) => (o[h] = i, o), {});
+const STORE_OSM_HEAD = ["osm_type", "osm_id", "name", "lat", "lng", "addr", "city", "phone", "opening_hours", "website", "fetched_at"];
+const STORE_CLAIM_HEAD = ["time", "kind", "store_id", "name", "area", "city", "country", "address", "phone_public", "hours", "sells",
+  "bookswap_point", "member_offer", "owner_name", "owner_email", "photo_file_id", "device", "status"];
+const STORE_REPORT_HEAD = ["time", "store_id", "store_name", "text", "device", "status"];
+const STORE_CREDIT = "Map data © OpenStreetMap contributors";
+
+function storeRows_() { const t = tab_("Bookstores", STORE_HEAD); return { t, rows: t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, STORE_HEAD.length).getValues() }; }
+function storeYes_(v) { return /^(y|yes|true)$/i.test(String(v || "").trim()); }
+function storeNum_(v) { const n = Number(v); return isFinite(n) && v !== "" && v !== null ? Math.round(n * 1e5) / 1e5 : null; }
+function storeCityKey_(c) { return String(c || "").trim().toLowerCase(); }
+/** The monthly pick line: "Y, 2026-12-24" → in stock, confirmed that date. */
+function storePick_(v) {
+  const s = String(v instanceof Date ? "Y, " + Utilities.formatDate(v, TZ, "yyyy-MM-dd") : v || "").trim();
+  if (!storeYes_(s.split(",")[0])) return "";
+  const d = (s.split(",")[1] || "").trim();
+  return d ? "In stock, store confirmed " + d : "In stock";
+}
+/** Public card: never owner_name, owner_email, verified_by, notes, osm ids or the photo file id. */
+function storeCard_(r) {
+  const verified = /^verified$/i.test(String(r[ST.status]).trim());
+  return { id: String(r[ST.id]), name: String(r[ST.name]), area: String(r[ST.area]), city: String(r[ST.city]), country: String(r[ST.country]),
+    lat: storeNum_(r[ST.lat]), lng: storeNum_(r[ST.lng]), verified, address: String(r[ST.address]), phone: verified ? String(r[ST.phone_public]) : "",
+    hours: String(r[ST.hours]), sells: String(r[ST.sells]), bookswap: verified && storeYes_(r[ST.bookswap_point]),
+    offer: verified ? String(r[ST.member_offer]) : "", pick: verified ? storePick_(r[ST.monthly_pick_in_stock]) : "",
+    hasPhoto: verified && !!r[ST.photo_file_id], source: String(r[ST.source]) === "osm" ? "osm" : "nouveau" };
+}
+/** Listed publicly: not removed, and a new store only once Nouveau has reviewed it (pending claims on existing listings stay listed). */
+function storeListed_(r) {
+  const st = String(r[ST.status]).trim().toLowerCase(), src = String(r[ST.source]).trim().toLowerCase();
+  if (!r[ST.id] || !r[ST.name] || st === "removed") return false;
+  if (st === "pending" && src === "owner") return false;
+  return true;
+}
+function storesPublic_(city) {
+  const c = storeCityKey_(city); if (!c) return { ok: false };
+  const cache = CacheService.getScriptCache(), ck = "stores-" + c.replace(/[^a-z0-9]/g, "").slice(0, 40), hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  const list = storeRows_().rows.filter(r => storeListed_(r) && storeCityKey_(r[ST.city]) === c).map(storeCard_);
+  const out = { ok: true, city: list.length ? list[0].city : String(city).trim().slice(0, 60), stores: list,
+    credit: list.some(x => x.source === "osm" && !x.verified) ? STORE_CREDIT : "" };
+  try { cache.put(ck, JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
+function storePublic_(id) {
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return { ok: false };
+  const r = storeRows_().rows.find(x => String(x[ST.id]) === id && storeListed_(x));
+  if (!r) return { ok: false };
+  const card = storeCard_(r);
+  if (card.hasPhoto) card.photo = photoData_(String(r[ST.photo_file_id]));
+  return { ok: true, store: card, credit: card.source === "osm" && !card.verified ? STORE_CREDIT : "" };
+}
+/** Cities with stores, each with its centre (the mean of its stores' points), so the phone can pick the nearest. */
+function storeCities_() {
+  const by = {};
+  storeRows_().rows.filter(storeListed_).forEach(r => {
+    const k = storeCityKey_(r[ST.city]); if (!k) return;
+    const x = by[k] || (by[k] = { city: String(r[ST.city]).trim(), country: String(r[ST.country]).trim(), n: 0, lat: 0, lng: 0, pts: 0 });
+    x.n++; const la = storeNum_(r[ST.lat]), lo = storeNum_(r[ST.lng]);
+    if (la !== null && lo !== null) { x.lat += la; x.lng += lo; x.pts++; }
+  });
+  return { ok: true, cities: Object.keys(by).map(k => by[k]).map(x => ({ city: x.city, country: x.country, stores: x.n,
+    lat: x.pts ? Math.round(x.lat / x.pts * 1e4) / 1e4 : null, lng: x.pts ? Math.round(x.lng / x.pts * 1e4) / 1e4 : null }))
+    .sort((a, b) => b.stores - a.stores || a.city.localeCompare(b.city)) };
+}
+function storeLimit_(device, kind, max) {
+  const cache = CacheService.getScriptCache(), dk = "st-" + kind + "-" + String(device).slice(0, 40), gk = "st-" + kind + "-all-" + Utilities.formatDate(new Date(), TZ, "yyyyMMddHH");
+  const n = Number(cache.get(dk) || 0), g = Number(cache.get(gk) || 0);
+  if (n >= max || g >= 60) return false;
+  cache.put(dk, String(n + 1), 3600); cache.put(gk, String(g + 1), 3700);
+  return true;
+}
+function storeText_(v, max) { return cell_(String(v || "").replace(/[\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim(), max); }
+/** Claim an existing listing (id) or ask to add a new store. Honeypot, per-device limit, length checks; never sets "verified". */
+function storeClaim_(d) {
+  if (String(d.website || "").trim()) return { ok: true };                       // honeypot: look fine, keep nothing
+  const device = String(d.device || "");
+  if (!/^[a-f0-9]{32}$/.test(device)) return { ok: false, reason: "Please update the app and try again." };
+  const name = storeText_(d.name, 80), city = storeText_(d.city, 60), address = storeText_(d.address, 160), phoneRaw = String(d.phone || "").replace(/\s+/g, " ").trim().slice(0, 30), phone = storeText_(phoneRaw, 30);
+  const owner = storeText_(d.ownerName, 60), email = String(d.ownerEmail || "").trim().toLowerCase().slice(0, 120);
+  if (!name || name.length < 2) return { ok: false, reason: "Add the store's name." };
+  if (!address) return { ok: false, reason: "Add the street address." };
+  if (!/^\+?[\d\s()-]{7,20}$/.test(phoneRaw)) return { ok: false, reason: "Add the store's phone number, with the country code." };
+  if (!owner) return { ok: false, reason: "Add your name." };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, reason: "Add your email." };
+  const { t, rows } = storeRows_();
+  let i = -1, kind = "new";
+  if (d.id) {
+    i = rows.findIndex(r => String(r[ST.id]) === String(d.id) && !/^removed$/i.test(String(r[ST.status])));
+    if (i < 0) return { ok: false, reason: "We couldn't find that listing. Add it as a new store instead." };
+    kind = "claim";
+  } else if (!city) return { ok: false, reason: "Add the city." };
+  if (!storeLimit_(device, "claim", 3)) return { ok: false, reason: "We've had a few requests from this phone. Please try again later." };
+  const photo = d.photo ? savePhoto_(d.photo, "store-" + Utilities.getUuid().slice(0, 8)) : "";
+  if (!photo) return { ok: false, reason: "Add a photo of your storefront (JPEG or PNG)." };
+  const vals = { name, area: storeText_(d.area, 60), city: kind === "claim" ? String(rows[i][ST.city]) : city,
+    country: kind === "claim" ? String(rows[i][ST.country]) : storeText_(d.country || "Nigeria", 60), address, phone, hours: storeText_(d.hours, 80),
+    sells: storeText_(d.sells, 120), bookswap: d.bookswap ? "Y" : "N", offer: storeText_(d.offer, 120) };
+  let id = kind === "claim" ? String(rows[i][ST.id]) : "S" + Utilities.getUuid().replace(/-/g, "").slice(0, 10);
+  if (kind === "claim") {
+    if (!/^verified$/i.test(String(rows[i][ST.status]))) t.getRange(i + 2, ST.status + 1).setValue("pending");
+  } else {
+    const row = STORE_HEAD.map(() => "");
+    row[ST.id] = id; row[ST.source] = "owner"; row[ST.name] = vals.name; row[ST.area] = vals.area; row[ST.city] = vals.city; row[ST.country] = vals.country;
+    row[ST.status] = "pending"; row[ST.address] = vals.address; row[ST.phone_public] = vals.phone; row[ST.hours] = vals.hours; row[ST.sells] = vals.sells;
+    row[ST.bookswap_point] = vals.bookswap; row[ST.member_offer] = vals.offer; row[ST.photo_file_id] = photo; row[ST.owner_name] = owner; row[ST.owner_email] = email;
+    t.appendRow(row);
+  }
+  tab_("Store claims", STORE_CLAIM_HEAD).appendRow([new Date(), kind, id, vals.name, vals.area, vals.city, vals.country, vals.address, vals.phone, vals.hours,
+    vals.sells, vals.bookswap, vals.offer, owner, email, photo, device.slice(0, 8), "new"]);
+  try { CacheService.getScriptCache().remove("stores-" + storeCityKey_(vals.city).replace(/[^a-z0-9]/g, "").slice(0, 40)); } catch (e) {}
+  try {
+    if (underHourlyCap_()) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), name: "Nouveau", subject: `New bookstore ${kind === "claim" ? "claim" : "listing"}: ${vals.name} (${vals.city})`,
+      body: `${kind === "claim" ? "Claim of an existing listing" : "New store"}: ${vals.name}, ${vals.area ? vals.area + ", " : ""}${vals.city}.\nStore phone: ${vals.phone}\n\nCall the store to check, then edit its row in the Bookstores tab (status "verified" gives it the badge). The details are in the Store claims tab.` });
+  } catch (e) { console.error("Store claim alert failed: " + e); }
+  return { ok: true, kind, id };
+}
+function storeReport_(d) {
+  if (String(d.website || "").trim()) return { ok: true };
+  const device = String(d.device || ""), text = storeText_(d.text, 600), id = String(d.id || "").slice(0, 40);
+  if (!/^[a-f0-9]{32}$/.test(device) || !text) return { ok: false, reason: "Tell us what's wrong." };
+  if (!storeLimit_(device, "report", 5)) return { ok: false, reason: "Thanks, we've had a few reports from this phone already." };
+  const r = storeRows_().rows.find(x => String(x[ST.id]) === id);
+  tab_("Store reports", STORE_REPORT_HEAD).appendRow([new Date(), id, r ? String(r[ST.name]) : "", text, device.slice(0, 8), "new"]);
+  return { ok: true };
 }
