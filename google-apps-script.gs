@@ -2349,18 +2349,37 @@ function poolKeep_(id, tok) {
  * listing to "pending" but changes none of its public fields; Nouveau checks by calling the store, then edits the row.
  * A new store stays out of the public list until Nouveau changes its status.
  * Tab "Store reports": "Report a problem" from the app.
+ * Online bookstores (owner, 26 Dec 08:31): type "online" (no shop to visit) or "both" (a shop that also delivers). delivers_to is a list of
+ * cities or "Nationwide"; Nationwide sellers show for every city, abroad included. order_link (https, Instagram or WhatsApp) shows only once
+ * the store is verified, so the directory can't carry spam links.
  * Members' locations never reach the script: the app asks for a city and sorts by distance on the phone.
  */
 const STORE_HEAD = ["id", "source", "osm_id", "name", "area", "city", "country", "lat", "lng", "status", "address", "phone_public", "hours", "sells",
-  "bookswap_point", "member_offer", "monthly_pick_in_stock", "photo_file_id", "owner_name", "owner_email", "verified_by", "verified_at", "notes"];
+  "bookswap_point", "member_offer", "monthly_pick_in_stock", "photo_file_id", "owner_name", "owner_email", "verified_by", "verified_at", "notes", "type", "delivers_to", "order_link"];
 const ST = STORE_HEAD.reduce((o, h, i) => (o[h] = i, o), {});
 const STORE_OSM_HEAD = ["osm_type", "osm_id", "name", "lat", "lng", "addr", "city", "phone", "opening_hours", "website", "fetched_at"];
 const STORE_CLAIM_HEAD = ["time", "kind", "store_id", "name", "area", "city", "country", "address", "phone_public", "hours", "sells",
-  "bookswap_point", "member_offer", "owner_name", "owner_email", "photo_file_id", "device", "status"];
+  "bookswap_point", "member_offer", "owner_name", "owner_email", "photo_file_id", "device", "status", "type", "delivers_to", "order_link"];
 const STORE_REPORT_HEAD = ["time", "store_id", "store_name", "text", "device", "status"];
 const STORE_CREDIT = "Map data © OpenStreetMap contributors";
 
 function storeRows_() { const t = tab_("Bookstores", STORE_HEAD); return { t, rows: t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, STORE_HEAD.length).getValues() }; }
+function storeType_(r) { const t = String(r[ST.type] || "").trim().toLowerCase(); return t === "online" || t === "both" ? t : "shop"; }
+/** An order link as https, from a URL, an Instagram handle or a WhatsApp number. Anything else is dropped. */
+function storeLink_(v) {
+  let s = String(v || "").trim(); if (!s) return "";
+  if (/^https:\/\/[^\s<>"']{4,200}$/i.test(s)) return s;
+  if (/^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s<>"']*)?$/i.test(s) && s.length <= 200) return "https://" + s.replace(/^www\./i, "www.");
+  const ig = /^(?:@|(?:https?:\/\/)?(?:www\.)?instagram\.com\/)([a-z0-9._]{2,30})\/?$/i.exec(s);
+  if (ig) return "https://instagram.com/" + ig[1];
+  const digits = s.replace(/[\s()-]/g, "");
+  if (/^\+?\d{10,15}$/.test(digits)) { let d = digits.replace(/^\+/, ""); if (/^0\d{10}$/.test(d)) d = "234" + d.slice(1); return "https://wa.me/" + d; }
+  return "";
+}
+function storeDelivers_(r, city) {
+  const list = String(r[ST.delivers_to] || "").split(/[,;|]/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  return list.includes("nationwide") || (city && list.includes(city));
+}
 function storeYes_(v) { return /^(y|yes|true)$/i.test(String(v || "").trim()); }
 function storeNum_(v) { const n = Number(v); return isFinite(n) && v !== "" && v !== null ? Math.round(n * 1e5) / 1e5 : null; }
 function storeCityKey_(c) { return String(c || "").trim().toLowerCase(); }
@@ -2378,7 +2397,8 @@ function storeCard_(r) {
     lat: storeNum_(r[ST.lat]), lng: storeNum_(r[ST.lng]), verified, address: String(r[ST.address]), phone: verified ? String(r[ST.phone_public]) : "",
     hours: String(r[ST.hours]), sells: String(r[ST.sells]), bookswap: verified && storeYes_(r[ST.bookswap_point]),
     offer: verified ? String(r[ST.member_offer]) : "", pick: verified ? storePick_(r[ST.monthly_pick_in_stock]) : "",
-    hasPhoto: verified && !!r[ST.photo_file_id], source: String(r[ST.source]) === "osm" ? "osm" : "nouveau" };
+    hasPhoto: verified && !!r[ST.photo_file_id], source: String(r[ST.source]) === "osm" ? "osm" : "nouveau",
+    type: storeType_(r), delivers: String(r[ST.delivers_to] || "").trim(), order: verified ? storeLink_(r[ST.order_link]) : "" };
 }
 /** Listed publicly: not removed, and a new store only once Nouveau has reviewed it (pending claims on existing listings stay listed). */
 function storeListed_(r) {
@@ -2388,11 +2408,14 @@ function storeListed_(r) {
   return true;
 }
 function storesPublic_(city) {
-  const c = storeCityKey_(city); if (!c) return { ok: false };
-  const cache = CacheService.getScriptCache(), ck = "stores-" + c.replace(/[^a-z0-9]/g, "").slice(0, 40), hit = cache.get(ck);
+  const c = storeCityKey_(city);
+  const cache = CacheService.getScriptCache(), ck = "stores-" + (c.replace(/[^a-z0-9]/g, "").slice(0, 40) || "none"), hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
-  const list = storeRows_().rows.filter(r => storeListed_(r) && storeCityKey_(r[ST.city]) === c).map(storeCard_);
-  const out = { ok: true, city: list.length ? list[0].city : String(city).trim().slice(0, 60), stores: list,
+  const rows = storeRows_().rows.filter(storeListed_);
+  const list = c ? rows.filter(r => storeType_(r) !== "online" && storeCityKey_(r[ST.city]) === c).map(storeCard_) : [];
+  const online = rows.filter(r => storeType_(r) === "online" || (storeType_(r) === "both" && storeCityKey_(r[ST.city]) !== c))
+    .filter(r => storeDelivers_(r, c)).map(storeCard_).sort((a, b) => (b.verified - a.verified) || a.name.localeCompare(b.name));
+  const out = { ok: true, city: list.length ? list[0].city : String(city || "").trim().slice(0, 60), stores: list, online,
     credit: list.some(x => x.source === "osm" && !x.verified) ? STORE_CREDIT : "" };
   try { cache.put(ck, JSON.stringify(out), 300); } catch (e) {}
   return out;
@@ -2408,7 +2431,7 @@ function storePublic_(id) {
 /** Cities with stores, each with its centre (the mean of its stores' points), so the phone can pick the nearest. */
 function storeCities_() {
   const by = {};
-  storeRows_().rows.filter(storeListed_).forEach(r => {
+  storeRows_().rows.filter(r => storeListed_(r) && storeType_(r) !== "online").forEach(r => {
     const k = storeCityKey_(r[ST.city]); if (!k) return;
     const x = by[k] || (by[k] = { city: String(r[ST.city]).trim(), country: String(r[ST.country]).trim(), n: 0, lat: 0, lng: 0, pts: 0 });
     x.n++; const la = storeNum_(r[ST.lat]), lo = storeNum_(r[ST.lng]);
@@ -2432,9 +2455,14 @@ function storeClaim_(d) {
   const device = String(d.device || "");
   if (!/^[a-f0-9]{32}$/.test(device)) return { ok: false, reason: "Please update the app and try again." };
   const name = storeText_(d.name, 80), city = storeText_(d.city, 60), address = storeText_(d.address, 160), phoneRaw = String(d.phone || "").replace(/\s+/g, " ").trim().slice(0, 30), phone = storeText_(phoneRaw, 30);
+  const type = d.storeType === "online" || d.storeType === "both" ? d.storeType : "shop";
+  const delivers = storeText_(d.delivers, 120), order = storeLink_(d.order);
   const owner = storeText_(d.ownerName, 60), email = String(d.ownerEmail || "").trim().toLowerCase().slice(0, 120);
   if (!name || name.length < 2) return { ok: false, reason: "Add the store's name." };
-  if (!address) return { ok: false, reason: "Add the street address." };
+  if (!address && type !== "online") return { ok: false, reason: "Add the street address." };
+  if (type !== "shop" && !delivers) return { ok: false, reason: "Add where you deliver (cities, or Nationwide)." };
+  if (type === "online" && !order) return { ok: false, reason: "Add your website, Instagram handle or WhatsApp number for orders." };
+  if (d.order && !order) return { ok: false, reason: "That order link didn't work. Use a website starting https://, an Instagram handle or a WhatsApp number." };
   if (!/^\+?[\d\s()-]{7,20}$/.test(phoneRaw)) return { ok: false, reason: "Add the store's phone number, with the country code." };
   if (!owner) return { ok: false, reason: "Add your name." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, reason: "Add your email." };
@@ -2444,11 +2472,11 @@ function storeClaim_(d) {
     i = rows.findIndex(r => String(r[ST.id]) === String(d.id) && !/^removed$/i.test(String(r[ST.status])));
     if (i < 0) return { ok: false, reason: "We couldn't find that listing. Add it as a new store instead." };
     kind = "claim";
-  } else if (!city) return { ok: false, reason: "Add the city." };
-  if (!/^data:image\/(jpeg|png);base64,/.test(String(d.photo || ""))) return { ok: false, reason: "Add a photo of your storefront (JPEG or PNG)." };
+  } else if (!city && type !== "online") return { ok: false, reason: "Add the city." };
+  if (!/^data:image\/(jpeg|png);base64,/.test(String(d.photo || ""))) return { ok: false, reason: "Add a photo of your storefront or logo (JPEG or PNG)." };
   if (!storeLimit_(device, "claim", 3)) return { ok: false, reason: "We've had a few requests from this phone. Please try again later." };
   const photo = d.photo ? savePhoto_(d.photo, "store-" + Utilities.getUuid().slice(0, 8)) : "";
-  if (!photo) return { ok: false, reason: "Add a photo of your storefront (JPEG or PNG)." };
+  if (!photo) return { ok: false, reason: "Add a photo of your storefront or logo (JPEG or PNG)." };
   const vals = { name, area: storeText_(d.area, 60), city: kind === "claim" ? String(rows[i][ST.city]) : city,
     country: kind === "claim" ? String(rows[i][ST.country]) : storeText_(d.country || "Nigeria", 60), address, phone, hours: storeText_(d.hours, 80),
     sells: storeText_(d.sells, 120), bookswap: d.bookswap ? "Y" : "N", offer: storeText_(d.offer, 120) };
@@ -2460,14 +2488,15 @@ function storeClaim_(d) {
     row[ST.id] = id; row[ST.source] = "owner"; row[ST.name] = vals.name; row[ST.area] = vals.area; row[ST.city] = vals.city; row[ST.country] = vals.country;
     row[ST.status] = "pending"; row[ST.address] = vals.address; row[ST.phone_public] = vals.phone; row[ST.hours] = vals.hours; row[ST.sells] = vals.sells;
     row[ST.bookswap_point] = vals.bookswap; row[ST.member_offer] = vals.offer; row[ST.photo_file_id] = photo; row[ST.owner_name] = owner; row[ST.owner_email] = email;
+    row[ST.type] = type; row[ST.delivers_to] = delivers; row[ST.order_link] = order;
     t.appendRow(row);
   }
   tab_("Store claims", STORE_CLAIM_HEAD).appendRow([new Date(), kind, id, vals.name, vals.area, vals.city, vals.country, vals.address, vals.phone, vals.hours,
-    vals.sells, vals.bookswap, vals.offer, owner, email, photo, device.slice(0, 8), "new"]);
+    vals.sells, vals.bookswap, vals.offer, owner, email, photo, device.slice(0, 8), "new", type, delivers, order]);
   try { CacheService.getScriptCache().remove("stores-" + storeCityKey_(vals.city).replace(/[^a-z0-9]/g, "").slice(0, 40)); } catch (e) {}
   try {
-    if (underHourlyCap_()) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), name: "Nouveau", subject: `New bookstore ${kind === "claim" ? "claim" : "listing"}: ${vals.name} (${vals.city})`,
-      body: `${kind === "claim" ? "Claim of an existing listing" : "New store"}: ${vals.name}, ${vals.area ? vals.area + ", " : ""}${vals.city}.\nStore phone: ${vals.phone}\n\nCall the store to check, then edit its row in the Bookstores tab (status "verified" gives it the badge). The details are in the Store claims tab.` });
+    if (underHourlyCap_()) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), name: "Nouveau", subject: `New bookstore ${kind === "claim" ? "claim" : "listing"}: ${vals.name} (${type === "online" ? "online" : vals.city})`,
+      body: `${kind === "claim" ? "Claim of an existing listing" : type === "online" ? "New online store" : "New store"}: ${vals.name}${vals.city ? ", " + (vals.area ? vals.area + ", " : "") + vals.city : ""}.${delivers ? "\nDelivers to: " + delivers : ""}${order ? "\nOrder link: " + order : ""}\nStore phone: ${vals.phone}\n\nCall the store to check, then edit its row in the Bookstores tab (status "verified" gives it the badge). The details are in the Store claims tab.` });
   } catch (e) { console.error("Store claim alert failed: " + e); }
   return { ok: true, kind, id };
 }
