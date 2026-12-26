@@ -1145,13 +1145,27 @@ function clubLeave_(d) {
 }
 
 /* League emails to the club's contact */
+/** The host guide PDF, attached to the sign-up email (owner, 26 Dec). Read from the site; if that fails, the email goes without it. */
+const HOST_GUIDE_PDF = "/guides/nouveau-host-guide.pdf", HOST_GUIDE_VIDEO = "/guides/nouveau-host-guide.mp4";
+function hostGuideBlob_() {
+  try {
+    const r = UrlFetchApp.fetch(SITE + HOST_GUIDE_PDF, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return null;
+    const b = r.getBlob();
+    return b.getBytes().length > 0 && b.getBytes().length < 3e6 ? b.setName("Nouveau host guide.pdf").setContentType("application/pdf") : null;
+  } catch (e) { console.error("Host guide fetch failed: " + e); return null; }
+}
 function sendLeagueReceived_(name, email, club) {
-  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `We've received the League sign-up for ${club}`,
-    body: `Hi ${first_(name)},\n\nThank you for signing up ${club} for the Nouveau League. We review every club and will email you shortly. Once approved, you'll get a link for your members to use the Nouveau app.${FOOT_TEXT}`,
+  const guide = hostGuideBlob_(), video = SITE + HOST_GUIDE_VIDEO, pdf = SITE + HOST_GUIDE_PDF;
+  const guideText = guide ? `\n\nYour host guide is attached: what happens next, from approval to your first read together. Prefer a video? ${video}` : `\n\nWhat happens next, from approval to your first read together: ${pdf} (or watch the 90-second video: ${video})`;
+  const guideHtml = guide ? `<p style="margin:14px 0 0">Your host guide is attached: what happens next, from approval to your first read together. Prefer a video? <a class="nv-lnk" href="${video}" style="color:${NAVY}">Watch the 90-second guide</a>.</p>`
+    : `<p style="margin:14px 0 0">What happens next, from approval to your first read together: <a class="nv-lnk" href="${pdf}" style="color:${NAVY}">read the host guide</a> or <a class="nv-lnk" href="${video}" style="color:${NAVY}">watch the 90-second video</a>.</p>`;
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `We've received the League sign-up for ${club}`, attachments: guide ? [guide] : [],
+    body: `Hi ${first_(name)},\n\nThank you for signing up ${club} for the Nouveau League. We review every club and will email you shortly. Once approved, you'll get a link for your members to use the Nouveau app.${guideText}${FOOT_TEXT}`,
     htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">Sign-up received</p>
 <p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
 <p style="margin:0 0 14px">Thank you for signing up <b>${esc_(club)}</b> for the Nouveau League. We review every club and will email you shortly.</p>
-<p style="margin:0">Once approved, you'll get a link your members can use to join the Nouveau app as ${esc_(club)}.</p>`) });
+<p style="margin:0">Once approved, you'll get a link your members can use to join the Nouveau app as ${esc_(club)}.</p>${guideHtml}`) });
 }
 function sendLeagueInvite_(name, email, club, link) {
   const code = (String(link).match(/#club=([A-Z2-9]{8})/) || [])[1] || "";
