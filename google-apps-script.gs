@@ -2445,6 +2445,7 @@ function storeClaim_(d) {
     if (i < 0) return { ok: false, reason: "We couldn't find that listing. Add it as a new store instead." };
     kind = "claim";
   } else if (!city) return { ok: false, reason: "Add the city." };
+  if (!/^data:image\/(jpeg|png);base64,/.test(String(d.photo || ""))) return { ok: false, reason: "Add a photo of your storefront (JPEG or PNG)." };
   if (!storeLimit_(device, "claim", 3)) return { ok: false, reason: "We've had a few requests from this phone. Please try again later." };
   const photo = d.photo ? savePhoto_(d.photo, "store-" + Utilities.getUuid().slice(0, 8)) : "";
   if (!photo) return { ok: false, reason: "Add a photo of your storefront (JPEG or PNG)." };
