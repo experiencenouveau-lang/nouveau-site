@@ -381,6 +381,7 @@ frame.addEventListener("load", () => {
       s.el.className = st === "done" ? "nv-done" : "";
       if (st === "done") last = s; else if (!next) next = s;
     });
+    if (last) lateTick(last, now);
     if (last) {
       var first = name(last).charAt(0).toUpperCase() + name(last).slice(1);
       note.textContent = next ? first + " is done, look forward to " + name(next).toLowerCase() + " " + when(next, now) + "." : first + " is done. See you at the next session.";
@@ -394,6 +395,18 @@ frame.addEventListener("load", () => {
       heroJoin.href = join.href;
       heroJoin.textContent = state(next, now) === "live" ? "On now: join on Clubhouse →" : "Join on Clubhouse →";
     }
+  }
+  /* Review 17: one anonymous tick per browser per session, within 48 hours after it ended. Counts only; the script picks the session. */
+  var ticked = false;
+  function lateTick(s, now) {
+    if (ticked) return;
+    var st = start(s), p = s.date.split("-").map(Number);
+    var end = st ? st.getTime() + 3600000 : new Date(p[0], p[1] - 1, p[2] + 1).getTime();
+    if (now - end > 48 * 3600000) return;
+    ticked = true;
+    var id = s.date + " " + s.label;
+    try { if (localStorage.getItem("nv-late") === id) return; localStorage.setItem("nv-late", id); } catch (e) { return; }
+    fetch(API.replace("action=content", "action=late")).catch(function () {});
   }
   var list = fromPage();
   draw(list, false);

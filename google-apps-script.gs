@@ -225,6 +225,7 @@ function doGet(e) {
     if (p.action === "nlstop") return nlStopPage_(nlStop_(String(p.i || ""), String(p.t || "")));
     if (p.action === "clubspace") return json_(clubSpace_(String(p.code || ""), String(p.device || "")));
     if (p.action === "opentable") return json_(openTable_());
+    if (p.action === "late") return json_(lateTick_());
     if (p.action === "quizbank") return json_(quizBank_(String(p.book || "")));
   } catch (err) {
     console.error("doGet failed: " + err);
@@ -243,7 +244,7 @@ function content_() {
     quizzes: quizzes_(),
     events: events_(),
     league: leagueClubs_(),
-    nextBook: s["Next book title"] ? { title: s["Next book title"], author: s["Next book author"] || "", chosenBy: s["Next book chosen by"] || "" } : null,
+    nextBook: s["Next book title"] ? { title: s["Next book title"], author: s["Next book author"] || "" } : null,
     leaderboardCloses: closeDate_(s),
     linkOpen: !!s["App link"],                                 // members can get their personal link by email (on from the announcement)
     clubsLive: clubsLive_()
@@ -523,6 +524,32 @@ function sessionDone_(row, now) {
   return !!d && now.getTime() >= d.getTime() + 86400000;
 }
 
+/** Review 17: one anonymous tick when someone opens the homepage or app within 48 hours after the latest session ended.
+ *  The script credits the latest finished session itself (the page sends nothing but the action), counts only,
+ *  and stops at 500 a session. The browser sends at most one tick a session. Read by the Monday digest. */
+const LATE_HEAD = ["Session", "Date", "Late views", "Last tick"], LATE_CAP = 500, LATE_WINDOW = 48 * 3600000;
+function lateTick_(now) {
+  now = now || new Date();
+  const done = settings_().sessions.filter(r => sessionDone_(r, now));
+  const row = done[done.length - 1];
+  if (!row) return { ok: false };
+  const start = sessionStart_(row), d = sheetDate_(row[0]);
+  const end = start ? start.getTime() + 3600000 : d ? d.getTime() + 86400000 : 0;
+  if (!end || now.getTime() - end > LATE_WINDOW) return { ok: false };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const t = tab_("Session stats", LATE_HEAD), date = isoDay_(d || start);
+    const vals = t.getLastRow() > 1 ? t.getRange(2, 1, t.getLastRow() - 1, 2).getDisplayValues() : [];
+    const i = vals.findIndex(([n, dt]) => n === row[1] && dt === date);
+    if (i < 0) { t.appendRow([row[1], date, 1, now]); return { ok: true }; }
+    const cell = t.getRange(i + 2, 3), n = Number(cell.getValue()) || 0;
+    if (n >= LATE_CAP) return { ok: false };
+    cell.setValue(n + 1); t.getRange(i + 2, 4).setValue(now);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
 function sheetDate_(text) {
   const m = String(text).match(/(\d{1,2})\s+([A-Za-z]{3})/);
   if (!m) return null;
@@ -588,7 +615,6 @@ function savePick_(d, m) {
   tab_("Picks", PICK_HEAD).appendRow([new Date(), d.key, name, crown, book, title, author]);
   setSetting_("Next book title", title);
   setSetting_("Next book author", author);
-  setSetting_("Next book chosen by", `${crown} ${name}`);
   try {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Next book chosen: ${title}`,
       `${crown} ${name} won the ${book} quiz and chose the next book:\n\n${title}${author ? " by " + author : ""}\n\nIt is now in the Settings tab as "Next book title". Move it to "Book title" when the new month starts.`);
