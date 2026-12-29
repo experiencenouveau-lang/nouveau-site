@@ -225,6 +225,7 @@ function doGet(e) {
     if (p.action === "nlstop") return nlStopPage_(nlStop_(String(p.i || ""), String(p.t || "")));
     if (p.action === "stores") return json_(storesPublic_(String(p.city || "")));
     if (p.action === "store") return json_(storePublic_(String(p.id || "")));
+    if (p.action === "storereview") return json_(storeReview_(String(p.t || "")));
     if (p.action === "cities") return json_(storeCities_());
   } catch (err) {
     console.error("doGet failed: " + err);
@@ -454,6 +455,10 @@ function appPost_(d) {
   if (d.type === "review") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return saveReview_(d); } finally { lock.releaseLock(); }
+  }
+  if (d.type === "storedecide") {
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try { return storeDecide_(String(d.t || ""), String(d.d || "")); } finally { lock.releaseLock(); }
   }
   if (d.type === "decide" || d.type === "clubjoin" || d.type === "clubleave") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -2359,7 +2364,8 @@ const STORE_HEAD = ["id", "source", "osm_id", "name", "area", "city", "country",
 const ST = STORE_HEAD.reduce((o, h, i) => (o[h] = i, o), {});
 const STORE_OSM_HEAD = ["osm_type", "osm_id", "name", "lat", "lng", "addr", "city", "phone", "opening_hours", "website", "fetched_at"];
 const STORE_CLAIM_HEAD = ["time", "kind", "store_id", "name", "area", "city", "country", "address", "phone_public", "hours", "sells",
-  "bookswap_point", "member_offer", "owner_name", "owner_email", "photo_file_id", "device", "status", "type", "delivers_to", "order_link"];
+  "bookswap_point", "member_offer", "owner_name", "owner_email", "photo_file_id", "device", "status", "type", "delivers_to", "order_link", "token", "decided_at"];
+const SC = STORE_CLAIM_HEAD.reduce((o, h, i) => (o[h] = i, o), {});
 const STORE_REPORT_HEAD = ["time", "store_id", "store_name", "text", "device", "status"];
 const STORE_CREDIT = "Map data © OpenStreetMap contributors";
 
@@ -2449,6 +2455,67 @@ function storeLimit_(device, kind, max) {
   return true;
 }
 function storeText_(v, max) { return cell_(String(v || "").replace(/[\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim(), max); }
+/* One-tap claim review (owner, 29 Dec): the "new claim" email links to store-review.html#t=<token>. The page shows the
+ * claim (and, for a claim on an existing listing, what the listing shows now) and two buttons. Verify copies the claimed
+ * details onto the listing and sets it "verified"; Reject sets a new store to "removed" and a claimed listing back to
+ * "unverified" (a listing that was already verified keeps its status). The token is the only key; it is never shown publicly.
+ * Safe to repeat: a decided claim is not decided again. Older claims without a token are still reviewed in the sheet. */
+function claimsTab_() {
+  const t = tab_("Store claims", STORE_CLAIM_HEAD);
+  if (String(t.getRange(1, STORE_CLAIM_HEAD.length).getValue()) !== "decided_at") t.getRange(1, 1, 1, STORE_CLAIM_HEAD.length).setValues([STORE_CLAIM_HEAD]).setFontWeight("bold");
+  return t;
+}
+function storeClaimFind_(token) {
+  if (!/^[a-f0-9]{40}$/.test(token)) return null;
+  const t = claimsTab_(), n = t.getLastRow() - 1;
+  if (n < 1) return null;
+  const rows = t.getRange(2, 1, n, STORE_CLAIM_HEAD.length).getValues();
+  const i = rows.findIndex(r => String(r[SC.token]) === token);
+  return i < 0 ? null : { t, row: i + 2, r: rows[i] };
+}
+function storeReview_(token) {
+  const f = storeClaimFind_(token);
+  if (!f) return { ok: false };
+  const r = f.r, { rows } = storeRows_(), L = rows.find(x => String(x[ST.id]) === String(r[SC.store_id]));
+  const status = /^(verified|rejected)$/i.test(String(r[SC.status])) ? String(r[SC.status]).toLowerCase() : "new";
+  const claim = { kind: String(r[SC.kind]), name: String(r[SC.name]), area: String(r[SC.area]), city: String(r[SC.city]), country: String(r[SC.country]),
+    address: String(r[SC.address]), phone: String(r[SC.phone_public]), hours: String(r[SC.hours]), sells: String(r[SC.sells]),
+    bookswap: storeYes_(r[SC.bookswap_point]), offer: String(r[SC.member_offer]), owner: String(r[SC.owner_name]), email: String(r[SC.owner_email]),
+    type: String(r[SC.type] || "shop"), delivers: String(r[SC.delivers_to]), order: String(r[SC.order_link]),
+    sent: r[SC.time] instanceof Date ? Utilities.formatDate(r[SC.time], TZ, "d MMM yyyy, h:mm a") : String(r[SC.time]) };
+  const out = { ok: true, status, claim, photo: status === "new" ? photoData_(String(r[SC.photo_file_id])) : "" };
+  if (L && claim.kind === "claim") out.listing = { name: String(L[ST.name]), area: String(L[ST.area]), address: String(L[ST.address]),
+    phone: String(L[ST.phone_public]), hours: String(L[ST.hours]), status: String(L[ST.status]) || "unverified" };
+  return out;
+}
+function storeDecide_(token, choice) {
+  if (choice !== "verify" && choice !== "reject") return { ok: false };
+  const f = storeClaimFind_(token);
+  if (!f) return { ok: false };
+  if (/^(verified|rejected)$/i.test(String(f.r[SC.status]))) return Object.assign(storeReview_(token), { already: true });
+  const r = f.r, { t, rows } = storeRows_(), i = rows.findIndex(x => String(x[ST.id]) === String(r[SC.store_id]));
+  if (i < 0) return { ok: false, reason: "The listing for this claim is no longer in the Bookstores tab." };
+  const row = rows[i].slice(), now = new Date();
+  if (choice === "verify") {
+    const set = { name: SC.name, area: SC.area, address: SC.address, phone_public: SC.phone_public, hours: SC.hours, sells: SC.sells,
+      bookswap_point: SC.bookswap_point, member_offer: SC.member_offer, owner_name: SC.owner_name, owner_email: SC.owner_email,
+      photo_file_id: SC.photo_file_id, type: SC.type, delivers_to: SC.delivers_to, order_link: SC.order_link };
+    const oldPhoto = String(row[ST.photo_file_id] || "");
+    Object.keys(set).forEach(k => { const v = r[set[k]]; if (v !== "" && v != null) row[ST[k]] = v; });
+    if (oldPhoto && oldPhoto !== String(row[ST.photo_file_id])) dropPhoto_(oldPhoto);
+    row[ST.status] = "verified"; row[ST.verified_by] = "Owner, one-tap review"; row[ST.verified_at] = now;
+  } else {
+    if (String(r[SC.kind]) === "new") row[ST.status] = "removed";
+    else if (!/^verified$/i.test(String(row[ST.status]))) row[ST.status] = "unverified";
+    if (String(r[SC.kind]) !== "new") dropPhoto_(String(r[SC.photo_file_id]));
+  }
+  t.getRange(i + 2, 1, 1, STORE_HEAD.length).setValues([row]);
+  f.t.getRange(f.row, SC.status + 1).setValue(choice === "verify" ? "verified" : "rejected");
+  f.t.getRange(f.row, SC.decided_at + 1).setValue(now);
+  try { CacheService.getScriptCache().removeAll(["stores-" + storeCityKey_(row[ST.city]).replace(/[^a-z0-9]/g, "").slice(0, 40)]); } catch (e) {}
+  return storeReview_(token);
+}
+
 /** Claim an existing listing (id) or ask to add a new store. Honeypot, per-device limit, length checks; never sets "verified". */
 function storeClaim_(d) {
   if (String(d.website || "").trim()) return { ok: true };                       // honeypot: look fine, keep nothing
@@ -2491,12 +2558,18 @@ function storeClaim_(d) {
     row[ST.type] = type; row[ST.delivers_to] = delivers; row[ST.order_link] = order;
     t.appendRow(row);
   }
-  tab_("Store claims", STORE_CLAIM_HEAD).appendRow([new Date(), kind, id, vals.name, vals.area, vals.city, vals.country, vals.address, vals.phone, vals.hours,
-    vals.sells, vals.bookswap, vals.offer, owner, email, photo, device.slice(0, 8), "new", type, delivers, order]);
+  const token = token_();
+  claimsTab_().appendRow([new Date(), kind, id, vals.name, vals.area, vals.city, vals.country, vals.address, vals.phone, vals.hours,
+    vals.sells, vals.bookswap, vals.offer, owner, email, photo, device.slice(0, 8), "new", type, delivers, order, token, ""]);
   try { CacheService.getScriptCache().remove("stores-" + storeCityKey_(vals.city).replace(/[^a-z0-9]/g, "").slice(0, 40)); } catch (e) {}
   try {
     if (underHourlyCap_()) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), name: "Nouveau", subject: `New bookstore ${kind === "claim" ? "claim" : "listing"}: ${vals.name} (${type === "online" ? "online" : vals.city})`,
-      body: `${kind === "claim" ? "Claim of an existing listing" : type === "online" ? "New online store" : "New store"}: ${vals.name}${vals.city ? ", " + (vals.area ? vals.area + ", " : "") + vals.city : ""}.${delivers ? "\nDelivers to: " + delivers : ""}${order ? "\nOrder link: " + order : ""}\nStore phone: ${vals.phone}\n\nCall the store to check, then edit its row in the Bookstores tab (status "verified" gives it the badge). The details are in the Store claims tab.` });
+      body: `${kind === "claim" ? "Claim of an existing listing" : type === "online" ? "New online store" : "New store"}: ${vals.name}${vals.city ? ", " + (vals.area ? vals.area + ", " : "") + vals.city : ""}.${delivers ? "\nDelivers to: " + delivers : ""}${order ? "\nOrder link: " + order : ""}\nStore phone: ${vals.phone}\n\nCall the store to check, then open the review page and tap Verify or Reject:\n${site_()}/store-review.html#t=${token}\n\nThe details are also in the Store claims tab.`,
+      htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 24px/1.3 Arial,sans-serif;color:${NAVY}">New bookstore ${kind === "claim" ? "claim" : "listing"}</p>
+<p style="margin:0 0 6px"><b>${esc_(vals.name)}</b>${vals.city ? ", " + esc_(vals.city) : type === "online" ? " (online)" : ""}</p>
+<p style="margin:0 0 24px">Store phone: ${esc_(vals.phone)}</p>
+<p style="margin:0 0 28px">${button_(`${site_()}/store-review.html#t=${token}`, "Review the claim")}</p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Call the store first. Verifying puts these details on the listing with the verified badge.</p>`) });
   } catch (e) { console.error("Store claim alert failed: " + e); }
   return { ok: true, kind, id };
 }

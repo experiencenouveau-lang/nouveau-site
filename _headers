@@ -5,6 +5,8 @@
   X-Robots-Tag: noindex
 /league-review*
   X-Robots-Tag: noindex
+/store-review*
+  X-Robots-Tag: noindex
 /checkin*
   X-Robots-Tag: noindex
 /stats*
