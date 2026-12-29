@@ -382,7 +382,8 @@ const LEAGUE_HEAD = ["Time", "Club", "Country", "City", "Members", "Current titl
   "Host code", "Tagline", "Accent", "Logo", "Book title", "Book author", "Book cover", "Book starts", "Book ends", "League visible", "Updated", "Book id", "Club format"];
 const LG = { club: 2, country: 3, city: 4, members: 5, title: 6, points: 7, contact: 8, email: 9, social: 10, format: 11, status: 12, code: 13, token: 14, invited: 15, decided: 16,
   host: 17, tagline: 18, accent: 19, logo: 20, bookTitle: 21, bookAuthor: 22, bookCover: 23, bookStarts: 24, bookEnds: 25, visible: 26, updated: 27, bookId: 28, clubFormat: 29 };
-const CLUB_MEMBER_HEAD = ["Joined", "Club code", "Club", "Device", "Name"];
+const CLUB_MEMBER_HEAD = ["Joined", "Club code", "Club", "Device", "Name", "Email"];   // Email: optional, for the club's own updates (owner, 29 Dec)
+const EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[A-Za-z]{2,}$/;
 const JOINS_PER_DAY = 20;            // new members per club per day
 
 function tab_(name, head) {
@@ -462,9 +463,13 @@ function appPost_(d) {
     try { return saveReview_(d); } finally { lock.releaseLock(); }
   }
   if (d.type === "clubscore") return clubPost_(d);              // no lock: appends only (trivia nights)
-  if (/^(hostget|clubsave|clubevent|clubquiz|clubmember|clubprogress|clubshelf)$/.test(d.type || "")) {
+  if (/^(hostget|clubsave|clubevent|clubquiz|clubmember|clubprogress|clubshelf|hostemails|cohostadd|cohostremove)$/.test(d.type || "")) {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return clubPost_(d); } finally { lock.releaseLock(); }
+  }
+  if (d.type === "clubemail") {
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try { return clubEmail_(d); } finally { lock.releaseLock(); }
   }
   if (d.type === "decide" || d.type === "clubjoin" || d.type === "clubleave") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -1005,7 +1010,15 @@ function leagueClubs_() {
   return t.getRange(2, 1, t.getLastRow() - 1, LEAGUE_HEAD.length).getDisplayValues()
     .filter(r => /^approved$/i.test(r[LG.status - 1]) && r[LG.club - 1])
     .map(r => ({ club: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, social: r[9], format: meetLabel_(r[10]),
-      joined: joined[r[LG.code - 1]] || 0 }));
+      joined: joined[r[LG.code - 1]] || 0, lid: leagueId_(r[LG.code - 1]) }));
+}
+/** A club's public id for "Your club" tags: a salted hash of the club code, so the code itself (the join link) stays private. */
+function leagueId_(code) {
+  if (!code) return "";
+  const p = PropertiesService.getScriptProperties();
+  let salt = p.getProperty("LG_SALT");
+  if (!salt) { salt = Utilities.getUuid(); try { p.setProperty("LG_SALT", salt); } catch (e) {} }
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + "|" + code)).slice(0, 12);
 }
 
 /** One key per club: name, city and country with case, accents, a leading The/A/An and punctuation ignored.
@@ -1150,7 +1163,7 @@ function clubInfo_(code) {
   if (!r) return { ok: false };
   const brand = clubsLive_() ? { tagline: r[LG.tagline - 1] || "", accent: /^#[0-9A-Fa-f]{6}$/.test(r[LG.accent - 1]) ? r[LG.accent - 1] : "", logo: r[LG.logo - 1] || "",
     format: /^own/i.test(r[LG.clubFormat - 1] || "") ? "own" : "shared" } : {};
-  return { ok: true, club: Object.assign({ code, name: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, joined: joinedCounts_()[code] || 0 }, brand) };
+  return { ok: true, club: Object.assign({ code, name: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, joined: joinedCounts_()[code] || 0, lid: leagueId_(code) }, brand) };
 }
 
 /** A device joins a club (one club per device; joining another moves it). */
@@ -1164,10 +1177,25 @@ function clubJoin_(d) {
   const same = i >= 0 && rows[i][1] === info.club.code;
   if (!same && clubsLive_() && rows.filter(r => r[1] === info.club.code && within_(r[0], 1)).length >= JOINS_PER_DAY)
     return { ok: false, reason: "busy" };                                      // many new devices at once: likely padding the League
-  const rec = [same ? rows[i][0] : new Date(), info.club.code, cell_(info.club.name, 80), device, cell_(d.name, 40)];
+  const email = String(d.email || "").trim().toLowerCase().slice(0, 120);
+  if (email && !EMAIL_RE.test(email)) return { ok: false, reason: "email" };
+  const rec = [same ? rows[i][0] : new Date(), info.club.code, cell_(info.club.name, 80), device, cell_(d.name, 40), email ? cell_(email, 120) : (same ? rows[i][5] || "" : "")];
   if (i < 0) t.appendRow(rec);
-  else if (rows[i][1] !== info.club.code || rows[i][4] !== rec[4]) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
+  else if (rows[i][1] !== info.club.code || rows[i][4] !== rec[4] || rows[i][5] !== rec[5]) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
   return clubInfo_(info.club.code);
+}
+/** A member adds, changes or removes the email their club's hosts can use (blank removes it). */
+function clubEmail_(d) {
+  const device = String(d.device || ""), code = String(d.code || "").toUpperCase();
+  if (!/^[a-f0-9]{32}$/.test(device)) return { ok: false };
+  const email = String(d.email || "").trim().toLowerCase().slice(0, 120);
+  if (email && !EMAIL_RE.test(email)) return { ok: false, reason: "email" };
+  const t = book_().getSheetByName("Club members");
+  if (!t) return { ok: false, reason: "not a member" };
+  const rows = rows_(t, CLUB_MEMBER_HEAD.length), i = rows.findIndex(r => r[1] === code && r[3] === device);
+  if (i < 0) return { ok: false, reason: "not a member" };
+  t.getRange(i + 2, 6).setValue(email ? cell_(email, 120) : "");
+  return { ok: true, email };
 }
 function clubLeave_(d) {
   const device = String(d.device || "");
@@ -1206,6 +1234,8 @@ function setupClubSpaces() {
   leagueTab_();
   tab_("Club events", CLUB_EVENT_HEAD); tab_("Club quizzes", CLUB_QUIZ_HEAD);
   tab_("Club progress", CLUB_PROGRESS_HEAD); tab_("Club scores", CLUB_SCORE_HEAD); tab_("Club books", CLUB_BOOKS_HEAD); tab_("Club shelf", CLUB_SHELF_HEAD);
+  tab_("Club members", CLUB_MEMBER_HEAD).getRange(1, 1, 1, CLUB_MEMBER_HEAD.length).setValues([CLUB_MEMBER_HEAD]).setFontWeight("bold");   // adds "Email" to an older tab
+  tab_("Club co-hosts", COHOST_HEAD); tab_("Club host log", HOSTLOG_HEAD);
   const { t, rows } = leagueRows_();
   rows.forEach((r, i) => { if (/^approved$/i.test(r[LG.status - 1])) hostCodeFor_(t, i + 2); });
   console.log("Club tabs ready; approved clubs have host codes.");
@@ -1446,7 +1476,7 @@ function openTable_() {
   const table = rows.filter(r => /^approved$/i.test(r[LG.status - 1]) && visible_(r) && stat[r[LG.code - 1]]).map(r => {
     const x = stat[r[LG.code - 1]], readers = Object.keys(x.readers).length;
     return { name: r[LG.club - 1], city: r[LG.city - 1], country: r[LG.country - 1], accent: clubBrand_(r).accent, logo: "",
-      readers, quizzes: x.quizzes, events: x.events, points: readers + x.quizzes + 2 * x.events, joined: joined[r[LG.code - 1]] || 0 };
+      readers, quizzes: x.quizzes, events: x.events, points: readers + x.quizzes + 2 * x.events, joined: joined[r[LG.code - 1]] || 0, lid: leagueId_(r[LG.code - 1]) };
   });
   const sc = book_().getSheetByName("Scores"), nq = sc ? rows_(sc, SCORE_HEAD.length).filter(r => within_(r[0], OPEN_DAYS)) : [];
   const nr = {}; nq.forEach(r => nr[r[1]] = 1);
@@ -1499,9 +1529,35 @@ function clubPost_(d) {
     return { ok: true };
   }
 
-  const c = byHost_(d.host);
-  if (!c) return { ok: false, reason: "unknown host code" };
-  const code = c.r[LG.code - 1], today = isoDay_(new Date());
+  const who = hostAuth_(d.host);
+  if (!who) return { ok: false, reason: "unknown host code" };
+  const c = who.c, code = c.r[LG.code - 1], today = isoDay_(new Date());
+  const log = (what) => hostLog_(code, who, what);
+  if (d.type === "hostemails") {                                        // members who gave an email, for the host's own club updates
+    const m = book_().getSheetByName("Club members");
+    const list = m ? rows_(m, CLUB_MEMBER_HEAD.length).filter(x => x[1] === code && x[5]).map(x => ({ name: x[4] || "Member", email: x[5], joined: x[0] instanceof Date ? isoDay_(x[0]) : String(x[0]).slice(0, 10) })) : [];
+    log(`Exported member emails (${list.length})`);
+    return { ok: true, list };
+  }
+  if (d.type === "cohostadd" || d.type === "cohostremove") {
+    if (!who.main) return { ok: false, reason: "only the main host can manage co-hosts" };
+    const t = tab_("Club co-hosts", COHOST_HEAD), rows = rows_(t, COHOST_HEAD.length);
+    if (d.type === "cohostadd") {
+      const name = cell_(d.name, 40);
+      if (!name) return { ok: false, reason: "add the co-host's name" };
+      if (rows.filter(r => r[0] === code && !r[4]).length >= COHOST_MAX) return { ok: false, reason: `a club can have up to ${COHOST_MAX} co-hosts` };
+      if (rows.filter(r => r[0] === code && within_(r[3], 1)).length >= 6) return { ok: false, reason: "too many co-hosts added today; try again tomorrow" };
+      const newCode = newHostCode_(code + name);
+      t.appendRow([code, name, newCode, new Date(), ""]);
+      log(`Added co-host ${name}`);
+      return Object.assign(hostView_(c, who), { newCode, newName: name });
+    }
+    const i = rows.findIndex(r => r[0] === code && !r[4] && hash_(r[2]) === String(d.id || ""));
+    if (i < 0) return { ok: false, reason: "co-host not found" };
+    t.getRange(i + 2, 5).setValue(new Date());
+    log(`Removed co-host ${rows[i][1]}`);
+    return hostView_(c, who);
+  }
   if (d.type === "clubsave") {
     const f = d.fields || {}, set = (col, v) => c.t.getRange(c.row, col).setValue(v);
     if ("logo" in f) {
@@ -1539,7 +1595,8 @@ function clubPost_(d) {
       const nx = clubNext_(code);
       if (!nx) return { ok: false, reason: "no book is up next" };
       promoteNext_(c, Object.assign({}, nx, { starts: today }));
-      return hostView_(byHost_(d.host));
+      log(`Started the next book: ${nx.title}`);
+      return hostView_(byCode_(code), who);
     }
     if ("bookTitle" in f) {
       const title = cell_(f.bookTitle, 120);
@@ -1554,6 +1611,7 @@ function clubPost_(d) {
     if ("bookEnds" in f) set(LG.bookEnds, ends ? "'" + ends : "");
     if ("visible" in f) set(LG.visible, f.visible === false ? "No" : "Yes");
     set(LG.updated, new Date());
+    log(hostSaveText_(f));
   } else if (d.type === "clubevent") {
     const t = tab_("Club events", CLUB_EVENT_HEAD), rows = rows_(t, CLUB_EVENT_HEAD.length);
     const i = d.id ? rows.findIndex(r => r[0] === d.id && r[1] === code) : -1;
@@ -1569,6 +1627,7 @@ function clubPost_(d) {
       if (d.op === "update") { if (i < 0) return { ok: false, reason: "event not found" }; t.getRange(i + 2, 1, 1, rec.length).setValues([rec]); }
       else t.appendRow(rec);
     }
+    log(d.op === "delete" ? `Deleted an event${i >= 0 ? ": " + rows[i][4] : ""}` : `${d.op === "update" ? "Edited" : "Added"} event: ${cell_((d.event || {}).title, 80)}`);
   } else if (d.type === "clubquiz") {
     const t = tab_("Club quizzes", CLUB_QUIZ_HEAD), book = clubBook_(c.r);
     if (!book) return { ok: false, reason: "set your book first" };
@@ -1599,18 +1658,19 @@ function clubPost_(d) {
         String(q.answer).toUpperCase(), cell_(q.explanation, 300), d.shared === false ? "No" : "Yes", "", new Date(), book.id]));
     }
     CacheService.getScriptCache().remove("qb-" + hash_(book.title.toLowerCase()));
+    log(d.op === "delete" ? `Deleted quiz: ${cell_(d.set, 60)}` : d.op === "use" ? `Added a shared quiz: ${String(d.id || "").split("|").pop()}` : `${d.op === "update" ? "Edited" : "Added"} quiz: ${cell_(d.set, 60)}`);
   } else if (d.type === "clubmember") {
     if (d.op !== "remove" || !d.id) return { ok: false };
     const m = book_().getSheetByName("Club members");
-    if (m) { const rows = rows_(m, CLUB_MEMBER_HEAD.length); for (let i = rows.length - 1; i >= 0; i--) if (rows[i][1] === code && hash_(rows[i][3]) === d.id) m.deleteRow(i + 2); }
+    if (m) { const rows = rows_(m, CLUB_MEMBER_HEAD.length); for (let i = rows.length - 1; i >= 0; i--) if (rows[i][1] === code && hash_(rows[i][3]) === d.id) { log(`Removed member ${rows[i][4] || "Member"}`); m.deleteRow(i + 2); } }
   } else if (d.type !== "hostget") return { ok: false };
   if (d.type !== "hostget") clearClubCache_(code);
-  return hostView_(byHost_(d.host));
+  return hostView_(byCode_(code), who);
 }
 
 /** The host's view: everything in the club space plus members' progress, every event and the quiz questions (for preview). */
-function hostView_(c) {
-  if (rolloverClub_(c.r[LG.code - 1], true)) c = byHost_(c.r[LG.host - 1]);   // callers hold the script lock
+function hostView_(c, who) {
+  if (rolloverClub_(c.r[LG.code - 1], true)) c = byCode_(c.r[LG.code - 1]);   // callers hold the script lock
   const r = c.r, code = r[LG.code - 1], book = clubBook_(r), s = settings_();
   const m = book_().getSheetByName("Club members"), p = book_().getSheetByName("Club progress");
   const prog = {};
@@ -1623,7 +1683,54 @@ function hostView_(c) {
   Object.keys(sets).forEach(k => sets[k].questions = sets[k].items.length);
   return { ok: true, host: true, club: clubBrand_(r), book, next: clubNext_(code), past: clubPast_(code), events: clubEvents_(code, true, true), quizSets: Object.keys(sets).map(k => sets[k]),
     members, leaderboard: book ? clubBoard_(code, book.id) : [], memberLink: clubLink_(s, code) || `${SITE}/app/#club=${code}`,
-    shelf: clubShelf_(code, true).shelf, totals: clubShelf_(code, true).totals };
+    shelf: clubShelf_(code, true).shelf, totals: clubShelf_(code, true).totals,
+    me: { name: who ? who.name : "", main: !who || who.main }, emails: m ? rows_(m, CLUB_MEMBER_HEAD.length).filter(x => x[1] === code && x[5]).length : 0,
+    cohosts: !who || who.main ? cohosts_(code).map(x => ({ id: hash_(x[2]), name: x[1], added: x[3] instanceof Date ? isoDay_(x[3]) : "" })) : [],
+    recent: !who || who.main ? hostLogFor_(code, 15) : [] };
+}
+
+/* ---------- Co-hosts (owner, 29 Dec): the club's host code is the main host; up to 4 co-hosts with their own codes.
+ * Co-hosts have every host tool except managing co-hosts (and the main code is reset only from the editor).
+ * Every host action is written to "Club host log" with the host's name; the main host sees "Recent changes". */
+const COHOST_HEAD = ["Club code", "Name", "Code", "Added", "Removed"];
+const HOSTLOG_HEAD = ["Time", "Club code", "Host", "Role", "Action"];
+const COHOST_MAX = 4;
+function cohosts_(code) { const t = book_().getSheetByName("Club co-hosts"); return t ? rows_(t, COHOST_HEAD.length).filter(r => r[0] === code && !r[4]) : []; }
+/** Main host or an active co-host: { c, name, main }. */
+function hostAuth_(host) {
+  host = String(host || "").toUpperCase();
+  if (!HOST_RE.test(host)) return null;
+  const c = byHost_(host);
+  if (c) return { c, name: first_(c.r[LG.contact - 1]) || "Main host", main: true };
+  const t = book_().getSheetByName("Club co-hosts");
+  const r = t ? rows_(t, COHOST_HEAD.length).find(x => x[2] === host && !x[4]) : null;
+  const club = r ? byCode_(r[0]) : null;
+  return club ? { c: club, name: r[1], main: false } : null;
+}
+function newHostCode_(seed) {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Date.now() + seed);
+  let code = ""; for (let i = 0; i < 12; i++) code += A[(b[i] + 256) % A.length];
+  return code;
+}
+function hostLog_(code, who, what) {
+  try { tab_("Club host log", HOSTLOG_HEAD).appendRow([new Date(), code, cell_(who.name, 40), who.main ? "Main host" : "Co-host", cell_(what, 200)]); } catch (e) { console.error("Host log failed: " + e); }
+}
+function hostLogFor_(code, n) {
+  const t = book_().getSheetByName("Club host log");
+  if (!t || t.getLastRow() < 2) return [];
+  return rows_(t, HOSTLOG_HEAD.length).filter(r => r[1] === code).slice(-n).reverse()
+    .map(r => ({ at: r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]) || 0, by: r[2], role: r[3], what: r[4] }));
+}
+function hostSaveText_(f) {
+  const out = [];
+  if ("bookTitle" in f) out.push(`${f.newBook ? "Set a new book" : "Edited the book"}: ${cell_(f.bookTitle, 80)}`);
+  else if ("bookAuthor" in f || "bookCover" in f || "bookStarts" in f || "bookEnds" in f) out.push("Edited the book details");
+  if ("next" in f) out.push(f.next ? `Set the next book: ${cell_(f.next.title, 80)}` : "Removed the next book");
+  if ("clubFormat" in f) out.push(`Changed how the club reads (${f.clubFormat === "own" ? "everyone reads their own" : "one book together"})`);
+  if ("tagline" in f || "accent" in f || "logo" in f) out.push("Changed the club's look");
+  if ("visible" in f) out.push(f.visible === false ? "Hid the club from the Open League" : "Showed the club in the Open League");
+  return out.join("; ") || "Saved club settings";
 }
 
 /* League emails to the club's contact */
