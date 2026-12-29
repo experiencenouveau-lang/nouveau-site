@@ -223,6 +223,9 @@ function doGet(e) {
     if (p.action === "swapkeep") { const ok = poolKeep_(String(p.i || ""), String(p.t || "")); return ContentService.createTextOutput(ok ? "Thanks. Your book stays on the BookSwap shelf." : "That link has expired. You can list the book again in the app."); }
     if (p.action === "event") return json_(eventPublic_());
     if (p.action === "nlstop") return nlStopPage_(nlStop_(String(p.i || ""), String(p.t || "")));
+    if (p.action === "clubspace") return json_(clubSpace_(String(p.code || ""), String(p.device || "")));
+    if (p.action === "opentable") return json_(openTable_());
+    if (p.action === "quizbank") return json_(quizBank_(String(p.book || "")));
   } catch (err) {
     console.error("doGet failed: " + err);
   }
@@ -242,7 +245,8 @@ function content_() {
     league: leagueClubs_(),
     nextBook: s["Next book title"] ? { title: s["Next book title"], author: s["Next book author"] || "", chosenBy: s["Next book chosen by"] || "" } : null,
     leaderboardCloses: closeDate_(s),
-    linkOpen: !!s["App link"]                                  // members can get their personal link by email (on from the announcement)
+    linkOpen: !!s["App link"],                                 // members can get their personal link by email (on from the announcement)
+    clubsLive: clubsLive_()
   };
 }
 
@@ -374,20 +378,29 @@ const SCORE_HEAD = ["Time", "App key", "Name", "City", "Book", "Set", "Score", "
 const PICK_HEAD = ["Time", "App key", "Name", "Title", "Won with", "Next book", "Next author"];
 const EVENT_HEAD = ["Date", "Time", "Title", "Chapter", "Venue", "Details", "Link", "Status"];
 const LEAGUE_HEAD = ["Time", "Club", "Country", "City", "Members", "Current title", "Points", "Contact name", "Contact email", "Social", "Format", "Status",
-  "Club code", "Review token", "Invite sent", "Decided"];
-const LG = { club: 2, country: 3, city: 4, members: 5, title: 6, points: 7, contact: 8, email: 9, social: 10, format: 11, status: 12, code: 13, token: 14, invited: 15, decided: 16 };
+  "Club code", "Review token", "Invite sent", "Decided",
+  "Host code", "Tagline", "Accent", "Logo", "Book title", "Book author", "Book cover", "Book starts", "Book ends", "League visible", "Updated", "Book id", "Club format"];
+const LG = { club: 2, country: 3, city: 4, members: 5, title: 6, points: 7, contact: 8, email: 9, social: 10, format: 11, status: 12, code: 13, token: 14, invited: 15, decided: 16,
+  host: 17, tagline: 18, accent: 19, logo: 20, bookTitle: 21, bookAuthor: 22, bookCover: 23, bookStarts: 24, bookEnds: 25, visible: 26, updated: 27, bookId: 28, clubFormat: 29 };
 const CLUB_MEMBER_HEAD = ["Joined", "Club code", "Club", "Device", "Name"];
+const JOINS_PER_DAY = 20;            // new members per club per day
 
 function tab_(name, head) {
   const b = book_();
   let t = b.getSheetByName(name);
   if (!t) {
     t = b.insertSheet(name);
+    widen_(t, head.length);
     t.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold");
     t.setFrozenRows(1);
   }
+  widen_(t, head.length);
   return t;
 }
+/** New tabs have 26 columns; a wider header (League clubs has 28) needs room before any read or write. */
+function widen_(t, n) { const m = t.getMaxColumns(); if (m < n) t.insertColumnsAfter(m, n - m); }
+/** Nouveau for clubs is switched on in the Settings tab ("Clubs live" = Yes). Until then no host codes, host emails or club endpoints. */
+function clubsLive_() { return /^yes$/i.test(String(settings_()["Clubs live"] || "").trim()); }
 function rows_(t, n) { return t.getLastRow() < 2 ? [] : t.getRange(2, 1, t.getLastRow() - 1, n).getValues(); }
 function cell_(v, max) { const s = String(v == null ? "" : v).trim().slice(0, max || 200); return /^[=+\-@]/.test(s) ? "'" + s : s; }
 
@@ -447,6 +460,11 @@ function appPost_(d) {
   if (d.type === "review") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { return saveReview_(d); } finally { lock.releaseLock(); }
+  }
+  if (d.type === "clubscore") return clubPost_(d);              // no lock: appends only (trivia nights)
+  if (/^(hostget|clubsave|clubevent|clubquiz|clubmember|clubprogress|clubshelf)$/.test(d.type || "")) {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { return clubPost_(d); } finally { lock.releaseLock(); }
   }
   if (d.type === "decide" || d.type === "clubjoin" || d.type === "clubleave") {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -958,7 +976,7 @@ function saveReview_(d) {
  */
 function leagueTab_() {
   const t = tab_("League clubs", LEAGUE_HEAD);
-  if (String(t.getRange(1, LG.code).getValue()) !== "Club code")
+  if (String(t.getRange(1, LG.bookId).getValue()) !== "Book id")       // older sheets: add the newer columns to the header
     t.getRange(1, 1, 1, LEAGUE_HEAD.length).setValues([LEAGUE_HEAD]).setFontWeight("bold");
   return t;
 }
@@ -980,8 +998,9 @@ function joinedCounts_() {
 }
 
 function leagueClubs_() {
-  const t = book_().getSheetByName("League clubs");
-  if (!t || t.getLastRow() < 2) return [];
+  if (!book_().getSheetByName("League clubs")) return [];
+  const t = leagueTab_();
+  if (t.getLastRow() < 2) return [];
   const joined = joinedCounts_();
   return t.getRange(2, 1, t.getLastRow() - 1, LEAGUE_HEAD.length).getDisplayValues()
     .filter(r => /^approved$/i.test(r[LG.status - 1]) && r[LG.club - 1])
@@ -1041,6 +1060,13 @@ function leagueSignup_(p) {
   t.appendRow([new Date(), cell_(p.club, 80), cell_(p.country, 60), cell_(p.city, 60), cell_(p.members, 20), cell_(p.title, 80), 0,
     cell_(p.contact_name, 60), cell_(email, 120), cell_(p.social, 120), cell_(clubFormatText_(p), 120), "Pending", "", token, "", ""]);
   const club = String(p.club).trim(), where = (p.city ? p.city + ", " : "") + p.country;
+  if (autoApproveOn_(rows)) {                                    // past the review threshold: approve straight away
+    const row = t.getLastRow();
+    t.getRange(row, LG.status).setValue("Approved"); t.getRange(row, LG.decided).setValue(new Date());
+    try { approveRow_(t, row, rows.map(x => x[LG.code - 1]), settings_()); } catch (err) { console.error("Auto-approve failed: " + err); }
+    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `League club auto-approved: ${club}`, `${club} (${where}) joined the League and was approved automatically (review threshold reached). Contact: ${p.contact_name || ""} <${email}>.`); } catch (err) { /* best effort */ }
+    return;
+  }
   if (!underHourlyCap_()) return;
   try { sendLeagueReceived_(String(p.contact_name || ""), email, club); } catch (err) { console.error("League received email failed: " + err); }
   try {
@@ -1094,9 +1120,13 @@ function decide_(token, choice) {
 function approveRow_(t, row, taken, s) {
   let code = String(t.getRange(row, LG.code).getValue());
   if (!code) { code = clubCode_(taken); t.getRange(row, LG.code).setValue(code); taken.push(code); }
+  const host = clubsLive_() ? hostCodeFor_(t, row) : "";           // host tools only once clubs are live
+  // A club that said it reads its own books on the sign-up form starts in that format (the host can change it).
+  if (!t.getRange(row, LG.clubFormat).getValue() && /Reads: own books/.test(String(t.getRange(row, LG.format).getValue())))
+    t.getRange(row, LG.clubFormat).setValue("Own books");
   if (t.getRange(row, LG.invited).getValue() || !s["App link"]) return;
   const v = t.getRange(row, 1, 1, LEAGUE_HEAD.length).getDisplayValues()[0];
-  sendLeagueInvite_(v[LG.contact - 1], v[LG.email - 1], v[LG.club - 1], clubLink_(s, code));
+  sendLeagueInvite_(v[LG.contact - 1], v[LG.email - 1], v[LG.club - 1], clubLink_(s, code), host, s);
   t.getRange(row, LG.invited).setValue(new Date());
 }
 
@@ -1118,7 +1148,9 @@ function clubInfo_(code) {
   const { rows } = leagueRows_();
   const r = rows.find(x => x[LG.code - 1] === code && /^approved$/i.test(x[LG.status - 1]));
   if (!r) return { ok: false };
-  return { ok: true, club: { code, name: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, joined: joinedCounts_()[code] || 0 } };
+  const brand = clubsLive_() ? { tagline: r[LG.tagline - 1] || "", accent: /^#[0-9A-Fa-f]{6}$/.test(r[LG.accent - 1]) ? r[LG.accent - 1] : "", logo: r[LG.logo - 1] || "",
+    format: /^own/i.test(r[LG.clubFormat - 1] || "") ? "own" : "shared" } : {};
+  return { ok: true, club: Object.assign({ code, name: r[1], country: r[2], city: r[3], members: r[4], title: r[5], points: Number(r[6]) || 0, joined: joinedCounts_()[code] || 0 }, brand) };
 }
 
 /** A device joins a club (one club per device; joining another moves it). */
@@ -1129,7 +1161,10 @@ function clubJoin_(d) {
   const t = tab_("Club members", CLUB_MEMBER_HEAD);
   const rows = rows_(t, CLUB_MEMBER_HEAD.length);
   const i = rows.findIndex(r => r[3] === device);
-  const rec = [new Date(), info.club.code, cell_(info.club.name, 80), device, cell_(d.name, 40)];
+  const same = i >= 0 && rows[i][1] === info.club.code;
+  if (!same && clubsLive_() && rows.filter(r => r[1] === info.club.code && within_(r[0], 1)).length >= JOINS_PER_DAY)
+    return { ok: false, reason: "busy" };                                      // many new devices at once: likely padding the League
+  const rec = [same ? rows[i][0] : new Date(), info.club.code, cell_(info.club.name, 80), device, cell_(d.name, 40)];
   if (i < 0) t.appendRow(rec);
   else if (rows[i][1] !== info.club.code || rows[i][4] !== rec[4]) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
   return clubInfo_(info.club.code);
@@ -1142,6 +1177,453 @@ function clubLeave_(d) {
   const rows = rows_(t, CLUB_MEMBER_HEAD.length);
   for (let i = rows.length - 1; i >= 0; i--) if (rows[i][3] === device) t.deleteRow(i + 2);
   return { ok: true };
+}
+
+/* ---------- Nouveau for clubs: club spaces, host tools, Open League ----------
+ * Every approved League club gets a club space in the app: its own name, tagline, colour and logo (with
+ * Nouveau's elements kept), a book of the month (title, author, cover, dates: never a book file), events,
+ * quizzes and a club leaderboard. The host runs it from the app with a private 12-character host code
+ * (emailed with the approval; link "<App link>#host=<code>"). Nothing here runs until Settings "Clubs live" = Yes.
+ * Tabs: "Club events", "Club quizzes", "Club progress", "Club scores". Settings: "Auto-approve clubs after"
+ * (default 25): until that many clubs are approved, every new club waits for the owner's review.
+ * Each book of the month has a Book id, so fixing a typo in the title keeps the month's progress, quizzes and scores.
+ * Open League: clubs active in the last 28 days, unless the host hides the club ("League visible" = No).
+ */
+const CLUB_EVENT_HEAD = ["Id", "Club code", "Date", "Time", "Title", "Venue", "Details", "Link", "Added"];
+const CLUB_QUIZ_HEAD = ["Club code", "Book", "Set", "Unlocks at %", "Question", "A", "B", "C", "D", "Answer", "Explanation", "Shared", "From", "Added", "Book id"];
+const CLUB_PROGRESS_HEAD = ["Club code", "Device", "Name", "Book id", "Progress", "Updated"];
+/** A club's reading list besides the current book: one "Up next" book (starts on its own) and the books already "Read". */
+const CLUB_BOOKS_HEAD = ["Club code", "Book id", "Title", "Author", "Cover", "Starts", "Ends", "State", "Saved"];
+/** "Read your own" clubs: what each member is reading and their reading this month (one row per member device). */
+const CLUB_SHELF_HEAD = ["Club code", "Device", "Name", "Title", "Author", "Progress", "Minutes", "Finished", "Month", "Updated"];
+const CLUB_SCORE_HEAD = ["Time", "Club code", "Device", "Name", "Book id", "Set", "Score", "Total"];
+const HOST_RE = /^[A-HJ-NP-Z2-9]{12}$/;
+const OPEN_DAYS = 28;
+const OFF = { ok: false, reason: "clubs off" };
+
+/** Run once (safe to repeat): creates the club tabs and the League clubs columns; gives approved clubs host codes. */
+function setupClubSpaces() {
+  leagueTab_();
+  tab_("Club events", CLUB_EVENT_HEAD); tab_("Club quizzes", CLUB_QUIZ_HEAD);
+  tab_("Club progress", CLUB_PROGRESS_HEAD); tab_("Club scores", CLUB_SCORE_HEAD); tab_("Club books", CLUB_BOOKS_HEAD); tab_("Club shelf", CLUB_SHELF_HEAD);
+  const { t, rows } = leagueRows_();
+  rows.forEach((r, i) => { if (/^approved$/i.test(r[LG.status - 1])) hostCodeFor_(t, i + 2); });
+  console.log("Club tabs ready; approved clubs have host codes.");
+}
+
+/** Run once at launch: emails the host link to clubs approved before clubs went live. */
+function sendHostLinks() {
+  if (!clubsLive_()) { console.log('Set "Clubs live" to Yes in Settings first.'); return; }
+  const { t, rows } = leagueRows_(), s = settings_();
+  let n = 0;
+  rows.forEach((r, i) => {
+    if (!/^approved$/i.test(r[LG.status - 1]) || !r[LG.email - 1] || MailApp.getRemainingDailyQuota() < 5) return;
+    const host = hostCodeFor_(t, i + 2);
+    sendHostLink_(r[LG.contact - 1], r[LG.email - 1], r[LG.club - 1], host, s); n++;
+  });
+  console.log("Host links sent: " + n);
+}
+
+/** Run from the editor if a host code leaks: issues a new code and emails it to the club's contact. Pass the club name. */
+function resetHostCode(clubName) {
+  const { t, rows } = leagueRows_();
+  const i = rows.findIndex(r => String(r[LG.club - 1]).toLowerCase() === String(clubName || "").toLowerCase());
+  if (i < 0) { console.log("No club named " + clubName); return; }
+  t.getRange(i + 2, LG.host).setValue("");
+  const host = hostCodeFor_(t, i + 2);
+  clearClubCache_(rows[i][LG.code - 1]);
+  if (clubsLive_()) sendHostLink_(rows[i][LG.contact - 1], rows[i][LG.email - 1], rows[i][LG.club - 1], host, settings_());
+  console.log(`${rows[i][LG.club - 1]}: new host code ${host}; the old one stops working now.`);
+}
+function sendHostLink_(name, email, club, host, s) {
+  const url = s["App link"] ? `${s["App link"]}#host=${host}` : "";
+  MailApp.sendEmail({ to: email, name: "Nouveau", subject: `Run ${club} in the Nouveau app`,
+    body: `Hi ${first_(name)},\n\nYour host tools for ${club} are ready. Set your book of the month, events and quizzes, add your logo and colour, and see your members' progress.\n\n${url}\nHost code: ${host} (in the app: Settings > Run a club). Keep it private.${FOOT_TEXT}`,
+    htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">Run ${esc_(club)} in the app</p>
+<p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
+<p style="margin:0 0 20px">Your host tools are ready: set your book of the month, events and quizzes, add your logo and colour, and see your members' progress.</p>
+${url ? `<p style="margin:0 0 12px">${button_(url, "Open your host tools")}</p>` : ""}
+<p style="margin:0 0 14px">Host code: <b style="letter-spacing:2px">${esc_(host)}</b> (in the app: Settings &gt; Run a club).</p>
+<p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">This code is for you as host only. If it is shared by mistake, reply to this email and we'll issue a new one.</p>`) });
+}
+
+function hostCodeFor_(t, row) {
+  let host = String(t.getRange(row, LG.host).getValue() || "");
+  if (HOST_RE.test(host)) return host;
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Date.now() + row);
+  host = ""; for (let i = 0; i < 12; i++) host += A[(b[i] + 256) % A.length];
+  t.getRange(row, LG.host).setValue(host);
+  return host;
+}
+
+function autoApproveOn_(rows) {
+  const limit = Number(settings_()["Auto-approve clubs after"]) || 25;
+  return rows.filter(r => /^approved$/i.test(r[LG.status - 1])).length >= limit;
+}
+
+function approvedClub_(pred) {
+  const { t, rows } = leagueRows_();
+  const i = rows.findIndex(r => /^approved$/i.test(r[LG.status - 1]) && pred(r));
+  return i < 0 ? null : { t, row: i + 2, r: rows[i] };
+}
+function byCode_(code) { code = String(code || "").toUpperCase(); return /^[A-Z2-9]{8}$/.test(code) ? approvedClub_(r => r[LG.code - 1] === code) : null; }
+function byHost_(host) { host = String(host || "").toUpperCase(); return HOST_RE.test(host) ? approvedClub_(r => r[LG.host - 1] === host) : null; }
+function visible_(r) { return !/^no$/i.test(String(r[LG.visible - 1]).trim()); }
+function isoDay_(d) { return Utilities.formatDate(d, TZ, "yyyy-MM-dd"); }
+function dayShift_(n) { return isoDay_(new Date(Date.now() + n * 864e5)); }
+function within_(v, days) {
+  const t = v instanceof Date ? v.getTime() : Date.parse(v);
+  return !isNaN(t) && Date.now() - t <= days * 864e5 && t <= Date.now() + 864e5;
+}
+function clearClubCache_(code) { const c = CacheService.getScriptCache(); c.removeAll(["cs-" + code + "-1", "cs-" + code + "-0", "opentable"]); }
+
+function clubBrand_(r) {
+  return { code: r[LG.code - 1], name: r[LG.club - 1], city: r[LG.city - 1], country: r[LG.country - 1], tagline: r[LG.tagline - 1] || "",
+    accent: /^#[0-9A-Fa-f]{6}$/.test(r[LG.accent - 1]) ? r[LG.accent - 1] : "", logo: r[LG.logo - 1] || "", visible: visible_(r),
+    format: /^own/i.test(r[LG.clubFormat - 1] || "") ? "own" : "shared", formatSet: !!r[LG.clubFormat - 1] };
+}
+function clubBook_(r) {
+  const title = r[LG.bookTitle - 1] || "";
+  return title ? { id: r[LG.bookId - 1] || "", title, author: r[LG.bookAuthor - 1] || "", cover: r[LG.bookCover - 1] || "", starts: r[LG.bookStarts - 1] || "", ends: r[LG.bookEnds - 1] || "" } : null;
+}
+/** Events; members see venue, details and link, others only the date and title. */
+function clubEvents_(code, all, full) {
+  const t = book_().getSheetByName("Club events"), today = isoDay_(new Date());
+  if (!t || t.getLastRow() < 2) return [];
+  return t.getRange(2, 1, t.getLastRow() - 1, CLUB_EVENT_HEAD.length).getDisplayValues()
+    .filter(r => r[1] === code && (all || r[2] >= today))
+    .map(r => full ? { id: r[0], date: r[2], time: r[3], title: r[4], venue: r[5], details: r[6], link: r[7] } : { id: r[0], date: r[2], time: r[3], title: r[4], venue: "", details: "", link: "", membersOnly: true })
+    .sort((a, b) => a.date < b.date ? -1 : 1);
+}
+function clubQuizzes_(code, bookId) {
+  const t = book_().getSheetByName("Club quizzes");
+  if (!t || t.getLastRow() < 2 || !bookId) return [];
+  return t.getRange(2, 1, t.getLastRow() - 1, CLUB_QUIZ_HEAD.length).getDisplayValues()
+    .filter(r => r[0] === code && r[4] && r[14] === bookId)
+    .map(r => ({ book: r[1], set: r[2], unlock: String(r[3]).replace("%", ""), q: r[4], a: r[5], b: r[6], c: r[7], d: r[8], answer: r[9], explanation: r[10], status: "Approved", shared: r[11], from: r[12] }));
+}
+function clubBoard_(code, bookId) {
+  const t = book_().getSheetByName("Club scores"), firsts = {};
+  if (t && bookId) rows_(t, CLUB_SCORE_HEAD.length).filter(r => r[1] === code && r[4] === bookId).forEach(r => {
+    const f = r[2] + "|" + r[5], at = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]) || 0;
+    if (!firsts[f] || at < firsts[f].at) firsts[f] = { at, r };                 // first attempt per member and set
+  });
+  const by = {};
+  Object.keys(firsts).forEach(f => { const { at, r } = firsts[f];
+    const x = by[r[2]] || (by[r[2]] = { name: r[3], score: 0, total: 0, sets: 0, at: 0 });
+    x.name = r[3] || x.name; x.score += Number(r[6]) || 0; x.total += Number(r[7]) || 0; x.sets++; x.at = Math.max(x.at, at); });
+  return Object.keys(by).map(k => Object.assign({ device: k }, by[k])).sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 10)
+    .map((x, i) => ({ rank: i + 1, name: x.name, score: x.score, total: x.total, sets: x.sets, keyHash: hash_(x.device) }));
+}
+
+/* ---------- Read your own: the club shelf ---------- */
+const monthKey_ = d => Utilities.formatDate(d || new Date(), TZ, "yyyy-MM");
+/** Members' shelf and this month's totals. Names and titles only for members; outsiders see totals. */
+function clubShelf_(code, member) {
+  const t = book_().getSheetByName("Club shelf"), month = monthKey_();
+  const rows = t ? rows_(t, CLUB_SHELF_HEAD.length).filter(r => r[0] === code && within_(r[9], 45)) : [];
+  const cur = rows.filter(r => r[8] === month);
+  const totals = { reading: rows.filter(r => r[3] || Number(r[6]) > 0).length, minutes: Math.round(cur.reduce((a, r) => a + (Number(r[6]) || 0), 0)),
+    finished: cur.reduce((a, r) => a + (Number(r[7]) || 0), 0), month };
+  const shelf = !member ? [] : rows.sort((a, b) => (b[9] instanceof Date ? b[9].getTime() : 0) - (a[9] instanceof Date ? a[9].getTime() : 0))
+    .map(r => ({ id: hash_(r[1]), name: r[2] || "Member", title: r[3] || "", author: r[4] || "", progress: Number(r[5]) || 0,
+      active: r[8] === month && (Number(r[6]) > 0 || Number(r[7]) > 0) }));      // minutes stay private: totals only
+  return { shelf, totals };
+}
+
+/* ---------- Monthly reads: up next, rollover, past reads ---------- */
+const bookRec_ = r => ({ id: String(r[1]), title: String(r[2]), author: String(r[3] || ""), cover: String(r[4] || ""), starts: String(r[5] || ""), ends: String(r[6] || "") });
+function clubBookRows_(code) { const t = book_().getSheetByName("Club books"); return t ? rows_(t, CLUB_BOOKS_HEAD.length).filter(r => r[0] === code) : []; }
+function clubNext_(code) { const r = clubBookRows_(code).find(x => x[7] === "Up next"); return r ? bookRec_(r) : null; }
+function clubPast_(code) {
+  return clubBookRows_(code).filter(x => x[7] === "Read").map(bookRec_).sort((a, b) => (b.ends || "") < (a.ends || "") ? -1 : 1).slice(0, 24);
+}
+/** The current book moves to the club's past reads. */
+function archiveBook_(code, book) {
+  if (!book || !book.title) return;
+  tab_("Club books", CLUB_BOOKS_HEAD).appendRow([code, book.id, cell_(book.title, 120), cell_(book.author, 80), String(book.cover || "").slice(0, 500),
+    book.starts ? "'" + book.starts : "", "'" + (book.ends && book.ends <= isoDay_(new Date()) ? book.ends : isoDay_(new Date())), "Read", new Date()]);
+}
+/** The up-next book becomes the book of the month (fresh progress, quizzes and leaderboard: its own Book id). */
+function promoteNext_(c, next) {
+  const code = c.r[LG.code - 1], today = isoDay_(new Date()), set = (col, v) => c.t.getRange(c.row, col).setValue(v);
+  archiveBook_(code, clubBook_(c.r));
+  set(LG.bookTitle, next.title); set(LG.bookAuthor, next.author); set(LG.bookCover, next.cover);
+  set(LG.bookStarts, "'" + (next.starts && next.starts > today ? next.starts : (next.starts || today)));
+  set(LG.bookEnds, next.ends ? "'" + next.ends : ""); set(LG.bookId, next.id); set(LG.updated, new Date());
+  const t = book_().getSheetByName("Club books"), rows = rows_(t, CLUB_BOOKS_HEAD.length);
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i][0] === code && rows[i][7] === "Up next") t.deleteRow(i + 2);
+  clearClubCache_(code);
+}
+/** Due when its start date has come, or (no start date) once the current book's end date has passed, or when there is no current book. */
+function nextDue_(book, next, today) { return !!next && (!book || (next.starts ? next.starts <= today : !!book.ends && book.ends < today)); }
+/** Rolls a club on to its up-next book when due. Takes the script lock unless the caller holds it. */
+function rolloverClub_(code, locked) {
+  const c = byCode_(code); if (!c) return false;
+  const cc = c.r[LG.code - 1], next = clubNext_(cc);
+  if (!nextDue_(clubBook_(c.r), next, isoDay_(new Date()))) return false;
+  const lock = locked ? null : LockService.getScriptLock();
+  if (lock && !lock.tryLock(5000)) return false;
+  try {
+    const fresh = byCode_(cc), nx = clubNext_(cc);                    // re-read under the lock
+    if (!fresh || !nextDue_(clubBook_(fresh.r), nx, isoDay_(new Date()))) return false;
+    promoteNext_(fresh, nx);
+    return true;
+  } finally { if (lock) lock.releaseLock(); }
+}
+/** Daily run: every club whose up-next book is due moves on. */
+function rolloverClubs_() {
+  if (!clubsLive_()) return;
+  const codes = clubBookRowsAll_().filter(r => r[7] === "Up next").map(r => r[0]);
+  codes.forEach(code => { try { rolloverClub_(code); } catch (err) { console.error("Rollover failed for " + code + ": " + err); } });
+}
+function clubBookRowsAll_() { const t = book_().getSheetByName("Club books"); return t ? rows_(t, CLUB_BOOKS_HEAD.length) : []; }
+
+/** Members' view of a club. Venue, details and links only for joined members (device id); never contact details. Cached 3 minutes. */
+function clubSpace_(code, device) {
+  if (!clubsLive_()) return OFF;
+  let c = byCode_(code);
+  if (!c) return { ok: false };
+  const cc = c.r[LG.code - 1], member = /^[a-f0-9]{32}$/.test(device) && isMember_(cc, device);
+  const cache = CacheService.getScriptCache(), ck = "cs-" + cc + "-" + (member ? 1 : 0), hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  if (rolloverClub_(cc)) c = byCode_(cc);                               // the up-next book is due: move on first
+  const book = clubBook_(c.r), next = clubNext_(cc);
+  const out = { ok: true, member, club: Object.assign(clubBrand_(c.r), { joined: joinedCounts_()[cc] || 0, points: Number(c.r[LG.points - 1]) || 0 }),
+    book, next: next ? { id: next.id, title: next.title, author: next.author, cover: next.cover, starts: next.starts, ends: next.ends } : null, past: clubPast_(cc),
+    events: clubEvents_(cc, false, member), quizzes: book ? clubQuizzes_(cc, book.id) : [], leaderboard: book ? clubBoard_(cc, book.id) : [] };
+  if (out.club.format === "own") Object.assign(out, clubShelf_(cc, member));
+  try { cache.put(ck, JSON.stringify(out), 180); } catch (err) { /* over the cache size limit: serve uncached */ }
+  return out;
+}
+
+/** Quiz sets anyone can use for a book: Nouveau's approved sets and clubs' shared sets. Titles and counts only. Cached 10 minutes. */
+function quizBank_(book) {
+  if (!clubsLive_()) return OFF;
+  book = String(book || "").trim().toLowerCase();
+  if (!book) return { ok: false };
+  const cache = CacheService.getScriptCache(), ck = "qb-" + hash_(book), hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  const sets = {};
+  quizzes_().filter(q => q.book.toLowerCase() === book).forEach(q => {
+    const k = "nouveau|" + q.set; (sets[k] = sets[k] || { id: k, set: q.set, by: "Nouveau", questions: 0, unlock: q.unlock }).questions++;
+  });
+  const t = book_().getSheetByName("Club quizzes"), names = {};
+  leagueRows_().rows.forEach(r => names[r[LG.code - 1]] = r[LG.club - 1]);
+  if (t && t.getLastRow() > 1) t.getRange(2, 1, t.getLastRow() - 1, CLUB_QUIZ_HEAD.length).getDisplayValues()
+    .filter(r => r[1].toLowerCase() === book && /^yes$/i.test(r[11]) && !r[12])            // shared originals, not copies
+    .forEach(r => { const k = r[0] + "|" + r[14] + "|" + r[2]; (sets[k] = sets[k] || { id: k, set: r[2], by: names[r[0]] || "A League club", questions: 0, unlock: String(r[3]).replace("%", "") }).questions++; });
+  const out = { ok: true, sets: Object.keys(sets).map(k => sets[k]) };
+  cache.put(ck, JSON.stringify(out), 600);
+  return out;
+}
+
+/** The Open League: activity in the last 28 days. Members reading 1, quizzes played 1, club events held 2.
+ *  An event only counts if it was added before its day (no backdating) and has happened. Cached 10 minutes; no logos (light on data). */
+function openTable_() {
+  if (!clubsLive_()) return OFF;
+  const cache = CacheService.getScriptCache(), hit = cache.get("opentable");
+  if (hit) return JSON.parse(hit);
+  const { rows } = leagueRows_(), stat = {};
+  const settled = {};                                                // devices that joined more than 24 hours ago
+  const cm = book_().getSheetByName("Club members");
+  if (cm) rows_(cm, CLUB_MEMBER_HEAD.length).forEach(r => { const t = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]); if (t && Date.now() - t > 864e5) settled[r[3]] = 1; });
+  const add = (code, k, n) => { if (k === "r" && !settled[n]) return; const s = stat[code] || (stat[code] = { readers: {}, quizzes: 0, events: 0 }); if (k === "r") s.readers[n] = 1; else s[k] += n; };
+  const p = book_().getSheetByName("Club progress");
+  if (p) rows_(p, CLUB_PROGRESS_HEAD.length).forEach(r => { if (within_(r[5], OPEN_DAYS)) add(r[0], "r", r[1]); });
+  const sh = book_().getSheetByName("Club shelf");
+  if (sh) rows_(sh, CLUB_SHELF_HEAD.length).forEach(r => { if (within_(r[9], OPEN_DAYS) && (Number(r[6]) > 0 || Number(r[5]) > 0)) add(r[0], "r", r[1]); });
+  const s = book_().getSheetByName("Club scores");
+  if (s) rows_(s, CLUB_SCORE_HEAD.length).forEach(r => { if (within_(r[0], OPEN_DAYS)) add(r[1], "quizzes", 1); });
+  const e = book_().getSheetByName("Club events"), today = isoDay_(new Date());
+  if (e && e.getLastRow() > 1) {
+    const vals = e.getRange(2, 1, e.getLastRow() - 1, CLUB_EVENT_HEAD.length).getValues(), disp = e.getRange(2, 1, e.getLastRow() - 1, CLUB_EVENT_HEAD.length).getDisplayValues();
+    disp.forEach((r, i) => { const added = vals[i][8] instanceof Date ? isoDay_(vals[i][8]) : "";
+      if (within_(r[2], OPEN_DAYS) && r[2] <= today && added && added < r[2]) add(r[1], "events", 1); });
+  }
+  const joined = joinedCounts_();
+  const table = rows.filter(r => /^approved$/i.test(r[LG.status - 1]) && visible_(r) && stat[r[LG.code - 1]]).map(r => {
+    const x = stat[r[LG.code - 1]], readers = Object.keys(x.readers).length;
+    return { name: r[LG.club - 1], city: r[LG.city - 1], country: r[LG.country - 1], accent: clubBrand_(r).accent, logo: "",
+      readers, quizzes: x.quizzes, events: x.events, points: readers + x.quizzes + 2 * x.events, joined: joined[r[LG.code - 1]] || 0 };
+  });
+  const sc = book_().getSheetByName("Scores"), nq = sc ? rows_(sc, SCORE_HEAD.length).filter(r => within_(r[0], OPEN_DAYS)) : [];
+  const nr = {}; nq.forEach(r => nr[r[1]] = 1);
+  const ne = events_().filter(ev => within_(ev.date, OPEN_DAYS)).length;
+  if (nq.length || ne) table.push({ name: "Nouveau", city: "Abuja", country: "Nigeria", accent: ACCENT, logo: "", nouveau: true,
+    readers: Object.keys(nr).length, quizzes: nq.length, events: ne, points: Object.keys(nr).length + nq.length + 2 * ne, joined: 0 });
+  table.sort((a, b) => b.points - a.points || b.readers - a.readers);
+  const out = { ok: true, days: OPEN_DAYS, table: table.map((x, i) => Object.assign({ rank: i + 1 }, x)) };
+  cache.put("opentable", JSON.stringify(out), 600);
+  return out;
+}
+
+function isMember_(code, device) {
+  const t = book_().getSheetByName("Club members");
+  return !!t && rows_(t, CLUB_MEMBER_HEAD.length).some(r => r[1] === code && r[3] === device);
+}
+
+/** Club posts from the app (under the script lock, except scores). Members: clubprogress, clubscore. Host: hostget, clubsave, clubevent, clubquiz, clubmember. */
+function clubPost_(d) {
+  if (!clubsLive_()) return OFF;
+  if (d.type === "clubshelf") {                                         // Read your own clubs: what I'm reading, my month
+    const c = byCode_(d.code), device = String(d.device || "");
+    if (!c || !/^[a-f0-9]{32}$/.test(device) || !isMember_(c.r[LG.code - 1], device)) return { ok: false, reason: "not a member" };
+    const code = c.r[LG.code - 1], t = tab_("Club shelf", CLUB_SHELF_HEAD), rows = rows_(t, CLUB_SHELF_HEAD.length);
+    const num = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+    const rec = [code, device, cell_(d.name, 40), cell_(d.title, 120), cell_(d.author, 80), Math.round(num(d.progress, 1) * 100) / 100,
+      Math.round(num(d.minutes, 20000)), Math.floor(num(d.finished, 100)), monthKey_(), new Date()];
+    const i = rows.findIndex(r => r[0] === code && r[1] === device);
+    if (i < 0) t.appendRow(rec); else t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
+    clearClubCache_(code);
+    return { ok: true };
+  }
+  if (d.type === "clubprogress" || d.type === "clubscore") {
+    const c = byCode_(d.code), device = String(d.device || "");
+    if (!c || !/^[a-f0-9]{32}$/.test(device) || !isMember_(c.r[LG.code - 1], device)) return { ok: false, reason: "not a member" };
+    const code = c.r[LG.code - 1], book = clubBook_(c.r);
+    if (!book || String(d.bookId || "") !== book.id) return { ok: false, reason: "book changed" };
+    if (d.type === "clubprogress") {
+      const t = tab_("Club progress", CLUB_PROGRESS_HEAD), rows = rows_(t, CLUB_PROGRESS_HEAD.length);
+      const pr = Math.max(0, Math.min(1, Number(d.progress) || 0));
+      const rec = [code, device, cell_(d.name, 40), book.id, Math.round(pr * 1000) / 1000, new Date()];
+      const i = rows.findIndex(r => r[0] === code && r[1] === device && r[3] === book.id);
+      if (i < 0) t.appendRow(rec); else t.getRange(i + 2, 1, 1, rec.length).setValues([rec]);
+      return { ok: true };
+    }
+    const set = cell_(d.set, 80);
+    const total = Math.max(1, Math.min(50, Math.floor(Number(d.total) || 0))), score = Math.max(0, Math.min(total, Math.floor(Number(d.score) || 0)));
+    tab_("Club scores", CLUB_SCORE_HEAD).appendRow([new Date(), code, device, cell_(d.name, 40), book.id, set, score, total]);   // first attempts enforced when read
+    clearClubCache_(code);
+    return { ok: true };
+  }
+
+  const c = byHost_(d.host);
+  if (!c) return { ok: false, reason: "unknown host code" };
+  const code = c.r[LG.code - 1], today = isoDay_(new Date());
+  if (d.type === "clubsave") {
+    const f = d.fields || {}, set = (col, v) => c.t.getRange(c.row, col).setValue(v);
+    if ("logo" in f) {
+      const logo = String(f.logo || "");
+      if (logo && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo)) return { ok: false, reason: "upload the logo from your phone (links to images aren't allowed)" };
+      if (logo.length > 40000) return { ok: false, reason: "that logo is too large" };
+    }
+    if ("bookCover" in f && f.bookCover && !/^https:\/\/\S+$/.test(f.bookCover)) return { ok: false, reason: "the cover link must start with https://" };
+    const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "";
+    const starts = "bookStarts" in f ? iso(f.bookStarts) : String(c.r[LG.bookStarts - 1] || ""), ends = "bookEnds" in f ? iso(f.bookEnds) : String(c.r[LG.bookEnds - 1] || "");
+    if (starts && ends && ends < starts) return { ok: false, reason: "the end date is before the start date" };
+    if ("clubFormat" in f) {
+      if (!/^(shared|own)$/.test(f.clubFormat)) return { ok: false, reason: "choose how your club reads" };
+      set(LG.clubFormat, f.clubFormat === "own" ? "Own books" : "One book");
+    }
+    if ("tagline" in f) set(LG.tagline, cell_(f.tagline, 90));
+    if ("accent" in f) set(LG.accent, /^#[0-9A-Fa-f]{6}$/.test(f.accent) ? f.accent : "");
+    if ("logo" in f) set(LG.logo, String(f.logo || ""));
+    if ("next" in f) {                                                // the up-next book (one at a time)
+      const t = tab_("Club books", CLUB_BOOKS_HEAD), rows = rows_(t, CLUB_BOOKS_HEAD.length);
+      const i = rows.findIndex(r => r[0] === code && r[7] === "Up next"), n = f.next;
+      if (!n) { if (i >= 0) t.deleteRow(i + 2); }
+      else {
+        const title = cell_(n.title, 120), ns = iso(n.starts), ne = iso(n.ends);
+        if (!title) return { ok: false, reason: "the next book needs a title" };
+        if (n.cover && !/^https:\/\/\S+$/.test(n.cover)) return { ok: false, reason: "the cover link must start with https://" };
+        if (ns && ne && ne < ns) return { ok: false, reason: "the next book's end date is before its start date" };
+        if (ns && ns < today) return { ok: false, reason: "the next book can't start in the past; use Start it now" };
+        const rec = [code, i >= 0 ? rows[i][1] : Utilities.getUuid().replace(/-/g, "").slice(0, 10), title, cell_(n.author, 80), n.cover ? String(n.cover).slice(0, 500) : "",
+          ns ? "'" + ns : "", ne ? "'" + ne : "", "Up next", new Date()];
+        if (i >= 0) t.getRange(i + 2, 1, 1, rec.length).setValues([rec]); else t.appendRow(rec);
+      }
+    }
+    if (f.startNext) {                                                 // start the up-next book today
+      const nx = clubNext_(code);
+      if (!nx) return { ok: false, reason: "no book is up next" };
+      promoteNext_(c, Object.assign({}, nx, { starts: today }));
+      return hostView_(byHost_(d.host));
+    }
+    if ("bookTitle" in f) {
+      const title = cell_(f.bookTitle, 120);
+      if (!title) return { ok: false, reason: "the book needs a title" };
+      if (f.newBook) archiveBook_(code, clubBook_(c.r));                 // the finished month goes to past reads
+      set(LG.bookTitle, title);
+      if (f.newBook || !c.r[LG.bookId - 1]) set(LG.bookId, Utilities.getUuid().replace(/-/g, "").slice(0, 10));   // a new month; a typo fix keeps the id
+    }
+    if ("bookAuthor" in f) set(LG.bookAuthor, cell_(f.bookAuthor, 80));
+    if ("bookCover" in f) set(LG.bookCover, f.bookCover ? String(f.bookCover).slice(0, 500) : "");
+    if ("bookStarts" in f) set(LG.bookStarts, starts ? "'" + starts : "");
+    if ("bookEnds" in f) set(LG.bookEnds, ends ? "'" + ends : "");
+    if ("visible" in f) set(LG.visible, f.visible === false ? "No" : "Yes");
+    set(LG.updated, new Date());
+  } else if (d.type === "clubevent") {
+    const t = tab_("Club events", CLUB_EVENT_HEAD), rows = rows_(t, CLUB_EVENT_HEAD.length);
+    const i = d.id ? rows.findIndex(r => r[0] === d.id && r[1] === code) : -1;
+    if (d.op === "delete") { if (i >= 0) t.deleteRow(i + 2); }
+    else {
+      const e = d.event || {};
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date || "") || !cell_(e.title, 80)) return { ok: false, reason: "a date and a title are needed" };
+      if (e.date < dayShift_(-1)) return { ok: false, reason: "events can't be added for past dates" };
+      const recent = rows.filter(r => r[1] === code && isoDay_(r[2] instanceof Date ? r[2] : new Date(String(r[2]))) >= dayShift_(-60)).length;
+      if (d.op !== "update" && recent >= 20) return { ok: false, reason: "you have 20 events already; remove some first" };
+      const rec = [i >= 0 ? rows[i][0] : Utilities.getUuid().slice(0, 8), code, "'" + e.date, cell_(e.time, 30), cell_(e.title, 80), cell_(e.venue, 120), cell_(e.details, 500),
+        /^https:\/\/\S+$/.test(e.link || "") ? String(e.link).slice(0, 300) : "", i >= 0 ? rows[i][8] : new Date()];
+      if (d.op === "update") { if (i < 0) return { ok: false, reason: "event not found" }; t.getRange(i + 2, 1, 1, rec.length).setValues([rec]); }
+      else t.appendRow(rec);
+    }
+  } else if (d.type === "clubquiz") {
+    const t = tab_("Club quizzes", CLUB_QUIZ_HEAD), book = clubBook_(c.r);
+    if (!book) return { ok: false, reason: "set your book first" };
+    if (d.op === "delete") {
+      const rows = rows_(t, CLUB_QUIZ_HEAD.length);
+      for (let i = rows.length - 1; i >= 0; i--) if (rows[i][0] === code && rows[i][2] === d.set && rows[i][14] === book.id) t.deleteRow(i + 2);
+    } else if (d.op === "use") {
+      const parts = String(d.id || "").split("|"), src = parts[0], set = parts[parts.length - 1], srcBook = parts.length === 3 ? parts[1] : "";
+      let qs = [];
+      if (src === "nouveau") qs = quizzes_().filter(q => q.set === set && q.book.toLowerCase() === book.title.toLowerCase())
+        .map(q => [q.unlock, q.q, q.a, q.b, q.c, q.d, q.answer, q.explanation]);
+      else qs = rows_(t, CLUB_QUIZ_HEAD.length).filter(r => r[0] === src && r[2] === set && r[14] === srcBook && /^yes$/i.test(r[11]) && String(r[1]).toLowerCase() === book.title.toLowerCase())
+        .map(r => [r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]]);
+      if (!qs.length) return { ok: false, reason: "set not found" };
+      if (clubQuizzes_(code, book.id).some(q => q.set === set)) return { ok: false, reason: "you already have a set with that name" };
+      qs.forEach(q => t.appendRow([code, book.title, set].concat(q.map(v => cell_(v, 300))).concat(["No", src, new Date(), book.id])));
+    } else {
+      const set = cell_(d.set, 60), qs = Array.isArray(d.questions) ? d.questions.slice(0, 15) : [];
+      const unlock = Math.max(0, Math.min(100, Math.round(Number(d.unlock) || 0)));
+      if (!set || !qs.length) return { ok: false, reason: "a name and questions are needed" };
+      if (d.op !== "update" && clubQuizzes_(code, book.id).some(q => q.set === set)) return { ok: false, reason: "you already have a set with that name" };
+      for (const q of qs) {
+        const ans = String(q.answer || "").toUpperCase();
+        if (!cell_(q.q, 300) || !q.a || !q.b || !/^[ABCD]$/.test(ans) || !String(q[ans.toLowerCase()] || "").trim()) return { ok: false, reason: "each question needs text, options A and B, and an answer that isn't blank" };
+      }
+      if (d.op === "update") { const rows = rows_(t, CLUB_QUIZ_HEAD.length); for (let i = rows.length - 1; i >= 0; i--) if (rows[i][0] === code && rows[i][2] === set && rows[i][14] === book.id) t.deleteRow(i + 2); }
+      qs.forEach(q => t.appendRow([code, book.title, set, unlock, cell_(q.q, 300), cell_(q.a, 150), cell_(q.b, 150), cell_(q.c, 150), cell_(q.d, 150),
+        String(q.answer).toUpperCase(), cell_(q.explanation, 300), d.shared === false ? "No" : "Yes", "", new Date(), book.id]));
+    }
+    CacheService.getScriptCache().remove("qb-" + hash_(book.title.toLowerCase()));
+  } else if (d.type === "clubmember") {
+    if (d.op !== "remove" || !d.id) return { ok: false };
+    const m = book_().getSheetByName("Club members");
+    if (m) { const rows = rows_(m, CLUB_MEMBER_HEAD.length); for (let i = rows.length - 1; i >= 0; i--) if (rows[i][1] === code && hash_(rows[i][3]) === d.id) m.deleteRow(i + 2); }
+  } else if (d.type !== "hostget") return { ok: false };
+  if (d.type !== "hostget") clearClubCache_(code);
+  return hostView_(byHost_(d.host));
+}
+
+/** The host's view: everything in the club space plus members' progress, every event and the quiz questions (for preview). */
+function hostView_(c) {
+  if (rolloverClub_(c.r[LG.code - 1], true)) c = byHost_(c.r[LG.host - 1]);   // callers hold the script lock
+  const r = c.r, code = r[LG.code - 1], book = clubBook_(r), s = settings_();
+  const m = book_().getSheetByName("Club members"), p = book_().getSheetByName("Club progress");
+  const prog = {};
+  if (p && book) rows_(p, CLUB_PROGRESS_HEAD.length).filter(x => x[0] === code && x[3] === book.id)
+    .forEach(x => prog[x[1]] = { progress: Number(x[4]) || 0, updated: x[5] instanceof Date ? x[5].getTime() : Date.parse(x[5]) || 0 });
+  const members = m ? rows_(m, CLUB_MEMBER_HEAD.length).filter(x => x[1] === code)
+    .map(x => ({ id: hash_(x[3]), name: x[4] || "Member", joined: x[0] instanceof Date ? x[0].getTime() : Date.parse(x[0]) || 0, progress: prog[x[3]] ? prog[x[3]].progress : null, updated: prog[x[3]] ? prog[x[3]].updated : null })) : [];
+  const quizzes = book ? clubQuizzes_(code, book.id) : [];
+  const sets = {}; quizzes.forEach(q => (sets[q.set] = sets[q.set] || { set: q.set, unlock: q.unlock, questions: 0, shared: /^yes$/i.test(q.shared), from: q.from, items: [] }).items.push({ q: q.q, a: q.a, b: q.b, c: q.c, d: q.d, answer: q.answer, explanation: q.explanation }));
+  Object.keys(sets).forEach(k => sets[k].questions = sets[k].items.length);
+  return { ok: true, host: true, club: clubBrand_(r), book, next: clubNext_(code), past: clubPast_(code), events: clubEvents_(code, true, true), quizSets: Object.keys(sets).map(k => sets[k]),
+    members, leaderboard: book ? clubBoard_(code, book.id) : [], memberLink: clubLink_(s, code) || `${SITE}/app/#club=${code}`,
+    shelf: clubShelf_(code, true).shelf, totals: clubShelf_(code, true).totals };
 }
 
 /* League emails to the club's contact */
@@ -1167,11 +1649,12 @@ function sendLeagueReceived_(name, email, club) {
 <p style="margin:0 0 14px">Thank you for signing up <b>${esc_(club)}</b> for the Nouveau League. We review every club and will email you shortly.</p>
 <p style="margin:0">Once approved, you'll get a link your members can use to join the Nouveau app as ${esc_(club)}.</p>${guideHtml}`) });
 }
-function sendLeagueInvite_(name, email, club, link) {
+function sendLeagueInvite_(name, email, club, link, host, s) {
   const code = (String(link).match(/#club=([A-Z2-9]{8})/) || [])[1] || "";
+  const hostUrl = host && s && s["App link"] ? `${s["App link"]}#host=${host}` : "";
   const share = `${club} is in the Nouveau League. Read with us in the Nouveau app: ${link} . Using the app from your Home Screen? Go to Library > League and enter club code ${code}.`;
   MailApp.sendEmail({ to: email, name: "Nouveau", subject: `${club} is in the Nouveau League`,
-    body: `Hi ${first_(name)},\n\n${club} is approved and now appears in the League table in the Nouveau app.\n\nYour members' link:\n${link}\nClub code: ${code} (members using the Home Screen app enter it in Library > League)\n\nShare it in your club's group chat. Each member opens it, adds their name, and they're in as ${club}. Best on iPhone: add Nouveau to the Home Screen first (Share, then "Add to Home Screen"), open it from there and enter the club code in Library > League. Step-by-step guide: ${SITE}/guide.html\n\nMessage you can paste:\n${share}\n\nIn the app: the League table, reading tools and reminders, with quarterly trivia between clubs coming soon.${FOOT_TEXT}`,
+    body: `Hi ${first_(name)},\n\n${club} is approved and now appears in the League table in the Nouveau app.\n\nYour members' link:\n${link}\nClub code: ${code} (members using the Home Screen app enter it in Library > League)\n\nShare it in your club's group chat. Each member opens it, adds their name, and they're in as ${club}. Best on iPhone: add Nouveau to the Home Screen first (Share, then "Add to Home Screen"), open it from there and enter the club code in Library > League. Step-by-step guide: ${SITE}/guide.html\n\nMessage you can paste:\n${share}${hostUrl ? `\n\nRun your club in the app (for you as host only, keep it private):\n${hostUrl}\nHost code: ${host} (in the app: Settings > Run a club). Set your book of the month, events and quizzes, add your logo and colour, and see your members' progress.` : ""}\n\nIn the app: your club page, the League table, reading tools and reminders.${FOOT_TEXT}`,
     htmlBody: shell_(`<p class="nv-h" style="margin:0 0 16px;font:300 26px/1.3 Arial,sans-serif;color:${NAVY}">${esc_(club)} is in the League</p>
 <p style="margin:0 0 14px">Hi ${esc_(first_(name))},</p>
 <p style="margin:0 0 14px"><b>${esc_(club)}</b> is approved and now appears in the League table in the Nouveau app.</p>
@@ -1181,8 +1664,12 @@ function sendLeagueInvite_(name, email, club, link) {
 <p style="margin:0 0 24px">Club code: <b style="letter-spacing:2px">${esc_(code)}</b>. Members who use Nouveau from their Home Screen enter it in Library &gt; League, because a link always opens in the browser.</p>
 <p style="margin:0 0 8px"><b>Message you can paste</b></p>
 <p class="nv-panel" style="margin:0 0 24px;padding:16px 18px;border-radius:10px;background:#EEF0F8;color:${NAVY}">${esc_(share)}</p>
+${hostUrl ? `<p style="margin:0 0 8px"><b>Run your club in the app</b></p>
+<p style="margin:0 0 16px">This link is for you as host only, so keep it private. Set your book of the month, events and quizzes, add your logo and colour, and see your members' progress.</p>
+<p style="margin:0 0 12px">${button_(hostUrl, "Open your host tools")}</p>
+<p style="margin:0 0 24px">Host code: <b style="letter-spacing:2px">${esc_(host)}</b> (in the app: Settings &gt; Run a club).</p>` : ""}
 <p style="margin:0 0 8px"><b>In the app</b></p>
-<p style="margin:0 0 14px">The League table, reading tools and reminders, with quarterly trivia between clubs coming soon.</p>
+<p style="margin:0 0 14px">Your club page, the League table, reading tools and reminders.</p>
 <p style="margin:0 0 14px">Best on iPhone: add Nouveau to the Home Screen first (Share, then "Add to Home Screen"), open it from there and enter the club code in Library &gt; League. <a class="nv-lnk" href="${SITE}/guide.html" style="color:${NAVY}">Step-by-step guide</a>.</p>
 <p class="nv-m" style="margin:0;font-size:14px;color:${MUTED}">Keep this link within your club. If it is shared too widely, reply to this email and we'll issue a new one.</p>`) });
 }
@@ -1299,6 +1786,7 @@ function sendConfirmations() {
   try { sendLeagueInvites_(); } catch (err) { console.error("League invites failed: " + err); }
   try { drawSwaps_(); } catch (err) { console.error("BookSwap draw failed: " + err); }
   try { poolDaily_(); } catch (err) { console.error("BookSwap pool failed: " + err); }
+  try { rolloverClubs_(); } catch (err) { console.error("Club rollover failed: " + err); }
   const sh = sheet_(), s = settings_();
   const n = sh.getLastRow() - 1;
   if (n < 1) return;
