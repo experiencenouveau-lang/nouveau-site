@@ -2454,17 +2454,37 @@ function nlReading_(key, since) {
   } catch (e) { return ""; }
 }
 
+/** The newsletter's book is always the Next book rows (owner, 29 Dec): Next book title / author / cover URL. */
+function nlBook_(s) {
+  return { title: String(s["Next book title"] || "").trim(), author: String(s["Next book author"] || "").trim(),
+           cover: String(s["Next book cover URL"] || "").trim() };
+}
+/** Sessions still to come: rows whose date ("Sun 10 Jan", "10 January 2027") is today or later. Undated rows are kept. */
+function nlUpcoming_(sessions, now) {
+  const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const t = now ? new Date(now) : new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  return (sessions || []).filter(x => {
+    if (x[0] instanceof Date) return x[0] >= today;
+    const m = String(x[0] || "").match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?(?:\s+(\d{4}))?/);
+    if (!m || !(m[2].toLowerCase() in MON)) return true;
+    const mo = MON[m[2].toLowerCase()];
+    let y = m[3] ? +m[3] : today.getFullYear();
+    if (!m[3] && mo < today.getMonth() - 5) y++;          // "10 Jan" read in December means next January
+    return new Date(y, mo, +m[1]) >= today;
+  });
+}
 function nlHtml_(s, m) {
+  const bk = nlBook_(s);
   const sec = (k, h, body, bg) => `<tr><td style="padding:28px 36px;border-top:1px solid #D9DCEA;background:${bg || "#FBFAF7"}"><p style="margin:0;font:500 11px Arial,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:#1E5F85">${k}</p><p class="nv-h" style="margin:6px 0 0;font:300 26px/1.15 Arial,sans-serif;color:${NAVY}">${h}</p>${body}</td></tr>`;
   const p = t => `<p style="margin:10px 0 0;font:300 16px/1.6 Arial,sans-serif;color:${BODY}">${t}</p>`;
-  const rows = (s.sessions || []).map(x => `<tr><td style="padding:10px 0;border-bottom:1px solid #EEF0F6;font:500 15px Arial,sans-serif;color:${NAVY}">${esc_(x[1])}</td><td align="right" style="padding:10px 0;border-bottom:1px solid #EEF0F6;font:300 15px Arial,sans-serif;color:${MUTED}">${esc_(x[0])} · ${esc_(x[2])}</td></tr>`).join("");
+  const rows = nlUpcoming_(s.sessions).map(x => `<tr><td style="padding:10px 0;border-bottom:1px solid #EEF0F6;font:500 15px Arial,sans-serif;color:${NAVY}">${esc_(x[1])}</td><td align="right" style="padding:10px 0;border-bottom:1px solid #EEF0F6;font:300 15px Arial,sans-serif;color:${MUTED}">${esc_(x[0])} · ${esc_(x[2])}</td></tr>`).join("");
   const ev = s["Event name"] ? sec("What's coming", esc_(s["Event name"]), p(esc_([s["Event date"], s["Event time"]].filter(Boolean).join(", "))) + `<p style="margin:16px 0 0">${button_(SITE + "/event", "RSVP")}</p>`, "#FFFFFF") : "";
   const cityLine = m.city && s["Newsletter " + m.city];
   const photo = m.city && /^https:\/\/\S+$/.test(s["Newsletter " + m.city + " photo"] || "") ? s["Newsletter " + m.city + " photo"] : "";
   const near = cityLine
     ? sec("Near you · " + esc_(m.city), `${esc_(m.city)} readers`, (photo ? `<img src="${esc_(photo)}" width="488" alt="A Nouveau meetup in ${esc_(m.city)}" style="display:block;width:100%;max-width:488px;height:auto;border-radius:10px;margin-top:14px">` : "") + p(esc_(cityLine)), "#FFFFFF")
     : sec("Near you", "Read along from anywhere", p("Every session is online, so you never miss out. Would you like a meetup in your city? Reply and tell us."), "#FFFFFF");
-  const cover = /^https:\/\/\S+$/.test(s["Book cover URL"] || "") ? `<img src="${esc_(s["Book cover URL"])}" width="140" alt="Cover of ${esc_(s["Book title"])}" style="display:block;width:140px;height:auto;border-radius:3px;margin:16px 0 0">` : "";
+  const cover = /^https:\/\/\S+$/.test(bk.cover) ? `<img src="${esc_(bk.cover)}" width="140" alt="Cover of ${esc_(bk.title)}" style="display:block;width:140px;height:auto;border-radius:3px;margin:16px 0 0">` : "";
   const stop = m.stopUrl ? ` <a class="nv-lnk" href="${m.stopUrl}" style="color:${MUTED}">Unsubscribe</a> ·` : "";
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:0;background:#EEF0F6">
 <div style="padding:24px 12px"><table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:560px;background:#FBFAF7;border-collapse:collapse">
@@ -2472,9 +2492,9 @@ function nlHtml_(s, m) {
 <tr><td style="padding:16px 36px 0"><table role="presentation" width="100%" style="border-top:1px solid ${NAVY};border-bottom:1px solid #D9DCEA"><tr><td style="padding:8px 0;font:italic 400 15px Georgia,serif;color:${NAVY}">La sélection du mois</td><td align="right" style="padding:8px 0;font:500 11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:${ACCENT}">${esc_(s["Newsletter issue"] || "")}</td></tr></table></td></tr>
 <tr><td style="padding:26px 36px 30px"><p style="margin:0;font:300 15px Arial,sans-serif;color:${MUTED}">Hi ${esc_(m.first)},</p>
 <p style="margin:10px 0 0;font:300 24px/1.1 Arial,sans-serif;color:${NAVY}">This month, if you'd like:</p>
-<p style="margin:4px 0 0;font:italic 300 40px/1.05 Georgia,serif;color:${NAVY}">${esc_(s["Book title"] || "")}</p>
+<p style="margin:4px 0 0;font:italic 300 40px/1.05 Georgia,serif;color:${NAVY}">${esc_(bk.title)}</p>
 <div style="width:120px;height:3px;margin:10px 0 0;background:${ACCENT};border-radius:3px"></div>
-${cover}${p(esc_([s["Book author"] ? "by " + s["Book author"] + "." : "", s["Newsletter lead"] || "Read it, or read your own book. Any book counts."].filter(Boolean).join(" ")))}</td></tr>
+${cover}${p(esc_([bk.author ? "by " + bk.author + "." : "", s["Newsletter lead"] || "Read it, or read your own book. Any book counts."].filter(Boolean).join(" ")))}</td></tr>
 ${sec("Your month at a glance", "Drop in <i style=\"font-family:Georgia,serif\">when you can.</i>", `<table role="presentation" width="100%" style="margin-top:12px">${rows}</table>`, "#FFFFFF")}
 ${m.reading ? sec("Your reading", "A good month", p(m.reading) + `<p style="margin:10px 0 0;font:300 12px Arial,sans-serif;color:${MUTED}">Only you see this. Turn it off in the app: Settings &gt; Privacy &gt; Reading in my newsletter.</p>`) : ""}
 ${near}
@@ -2503,7 +2523,7 @@ function nlBoardHtml_(s, sec, p) {
     `<table role="presentation" width="100%" style="margin-top:12px">${rows}</table>` + (s["Newsletter leaderboard note"] ? p(esc_(s["Newsletter leaderboard note"])) : ""), "#FFFFFF");
 }
 function nlNew_(s) {
-  return String(s["Newsletter new"] || "").split("|").map(x => x.trim()).filter(String).slice(0, 8).map(x => {
+  return String(s["Newsletter new"] || "").split(/\s*\|\s*|\n+/).map(x => x.trim()).filter(String).slice(0, 8).map(x => {
     const i = x.indexOf(":"); return i > 0 ? { t: x.slice(0, i).trim(), d: x.slice(i + 1).trim() } : { t: x, d: "" };
   });
 }
@@ -2515,8 +2535,8 @@ function nlNewHtml_(s, sec) {
 }
 
 function nlText_(s, m) {
-  const ses = (s.sessions || []).map(x => `- ${x[1]}: ${x[0]}, ${x[2]}`).join("\n");
-  return [`La sélection du mois · ${s["Newsletter issue"] || ""}`, ``, `Hi ${m.first},`, ``, `This month, if you'd like: ${s["Book title"]}${s["Book author"] ? " by " + s["Book author"] : ""}.`, s["Newsletter lead"] || "",
+  const bk = nlBook_(s), ses = nlUpcoming_(s.sessions).map(x => `- ${x[1]}: ${x[0]}, ${x[2]}`).join("\n");
+  return [`La sélection du mois · ${s["Newsletter issue"] || ""}`, ``, `Hi ${m.first},`, ``, `This month, if you'd like: ${bk.title}${bk.author ? " by " + bk.author : ""}.`, s["Newsletter lead"] || "",
     ``, `Your month at a glance:`, ses, m.reading ? `\nYour reading: ${m.reading.replace(/<[^>]+>/g, "")}` : "",
     m.city && s["Newsletter " + m.city] ? `\nNear you, ${m.city}: ${s["Newsletter " + m.city]}` : "",
     s["Newsletter last month"] ? `\nLast month: ${s["Newsletter last month"]}` : "", (b => b ? `\n${s["Newsletter crown"] || "Top reader"}: ${b.top[0].name}. Leaderboard, ${b.book}:\n` + b.top.map(x => `${x.rank}. ${x.name} (${x.city}) ${x.score}/${x.total}`).join("\n") + (s["Newsletter leaderboard note"] ? `\n${s["Newsletter leaderboard note"]}` : "") : "")(nlBoard_(s)),
@@ -2531,7 +2551,7 @@ function nlMember_(row, key, since, s) {
            stopUrl: url ? `${url}?action=nlstop&i=${nlId_(key)}&t=${nlTok_(key)}` : "" };
 }
 function nlSend_(to, s, m, isTest) {
-  MailApp.sendEmail({ to, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}La sélection du mois · ${s["Book title"] || "this month"}`,
+  MailApp.sendEmail({ to, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}La sélection du mois · ${nlBook_(s).title || "this month"}`,
     htmlBody: nlHtml_(s, m), body: nlText_(s, m) });
 }
 
@@ -2565,6 +2585,14 @@ function newsletterDaily_() {
     catch (err) { console.error("Newsletter failed for row: " + err); }
   }
   return count;
+}
+
+/** Editor helper (owner's yes only): run today's newsletter step now instead of waiting for the 7 AM run.
+ *  Same rules as the daily run: needs "Newsletter send" = Members (or Test), one email per address, keeps NL_RESERVE back. */
+function sendNewsletterNow() {
+  const n = newsletterDaily_();
+  console.log("Newsletter emails sent now: " + n);
+  return n;
 }
 
 /** Editor helper: email this month's issue to the owner now, whatever the Settings say. */
