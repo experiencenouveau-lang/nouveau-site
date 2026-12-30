@@ -2550,8 +2550,8 @@ function nlMember_(row, key, since, s) {
   return { first: first_(row[1]), city: chapterOf_(row[3]), reading: nlReading_(key, since),
            stopUrl: url ? `${url}?action=nlstop&i=${nlId_(key)}&t=${nlTok_(key)}` : "" };
 }
-function nlSend_(to, s, m, isTest) {
-  MailApp.sendEmail({ to, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}La sélection du mois · ${nlBook_(s).title || "this month"}`,
+function nlSend_(to, s, m, isTest, flag) {
+  MailApp.sendEmail({ to, name: "Nouveau", subject: `${isTest ? "[TEST] " : ""}${flag || ""}La sélection du mois · ${nlBook_(s).title || "this month"}`,
     htmlBody: nlHtml_(s, m), body: nlText_(s, m) });
 }
 
@@ -2566,8 +2566,8 @@ function newsletterDaily_() {
   const props = PropertiesService.getScriptProperties();
   if (mode === "test") {
     if (props.getProperty("NL_TEST_SENT") === issue) return 0;
-    const owner = Session.getEffectiveUser().getEmail(), mine = rows.find(r => String(r[2]).toLowerCase() === String(owner).toLowerCase()) || rows[0];
-    nlSend_(owner, s, nlMember_(mine, String(mine[KEY_COL - 1]), since, s), true);
+    const t = nlTestTarget_(rows);
+    nlSend_(t.to, s, nlMember_(t.row, String(t.row[KEY_COL - 1]), since, s), true, t.flag);
     props.setProperty("NL_TEST_SENT", issue);
     return 1;
   }
@@ -2597,10 +2597,22 @@ function sendNewsletterNow() {
 
 /** Editor helper: email this month's issue to the owner now, whatever the Settings say. */
 function testNewsletter() {
-  const s = settings_(), owner = Session.getEffectiveUser().getEmail(), sh = sheet_();
+  const s = settings_(), sh = sheet_();
   const rows = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), KEY_COL).getValues();
-  const mine = rows.find(r => String(r[2]).toLowerCase() === String(owner).toLowerCase()) || rows[0];
-  nlSend_(owner, s, nlMember_(mine, String(mine[KEY_COL - 1]), Date.now() - 45 * 864e5, s), true);
+  const t = nlTestTarget_(rows);
+  nlSend_(t.to, s, nlMember_(t.row, String(t.row[KEY_COL - 1]), Date.now() - 45 * 864e5, s), true, t.flag);
+}
+
+/** Review 25 (30 Dec 2026): where test copies go. Script property NEWSLETTER_TEST_TO holds the owner's own address
+ *  (set in the editor's Script properties, never in code or the project). The test uses that member's own row, so the
+ *  greeting, city block and unsubscribe link are the owner's, and no other member's details reach a test inbox.
+ *  If the property is empty or matches no member row: the old behaviour (script account, its row or row 1), flagged. */
+function nlTestTarget_(rows) {
+  const to = String(PropertiesService.getScriptProperties().getProperty("NEWSLETTER_TEST_TO") || "").trim();
+  const row = to ? rows.find(r => String(r[2] || "").trim().toLowerCase() === to.toLowerCase()) : null;
+  if (row) return { to, row, flag: "" };
+  const owner = Session.getEffectiveUser().getEmail();
+  return { to: owner, row: rows.find(r => String(r[2]).toLowerCase() === String(owner).toLowerCase()) || rows[0], flag: "[no test row] " };
 }
 
 /* ---------- BookSwap pool (Reviews 5 and 5A, owner approved 15 Dec; built 24 Dec) ----------
