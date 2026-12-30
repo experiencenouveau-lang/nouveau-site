@@ -25,10 +25,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300;1,9..144,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-<style>
-body{margin:0;background:#FFFFFF}
-a{color:#28326F}a:hover{color:#1A2150}
-</style>
+
 <style>#league select{appearance:none;-webkit-appearance:none;background:#FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2328326F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 22px center/12px 8px;padding-right:48px!important;text-overflow:ellipsis}#league select:disabled{background-color:#E4E6EF;color:#5A6190}</style>
 <style>html{scroll-behavior:smooth} *{box-sizing:border-box} button:disabled{opacity:.7;cursor:default} input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}</style>
 <style>
@@ -57,83 +54,154 @@ a{color:#28326F}a:hover{color:#1A2150}
   #how .m-sec > div { gap: 32px !important; margin-top: 32px !important; }
 }
 </style>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#FBFAF7;color:#28326F;font-family:Outfit,system-ui,sans-serif;font-weight:300}
+a{color:#28326F}a:hover{color:#1A2150}
+a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}
+.lbl{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190}
+.top,.foot,main.ed{max-width:1200px;margin-left:auto;margin-right:auto;padding-left:20px;padding-right:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:16px;padding-bottom:16px;border-bottom:1px solid #DADCE6;position:relative}
+.top::after{content:"";position:absolute;left:20px;right:20px;bottom:-1px;border-bottom:1px solid #DADCE6}
+.top{border-bottom:0}
+.top nav{display:flex;align-items:center;gap:26px}
+.top nav .lbl{text-decoration:none;display:none}
+.top nav .lbl[aria-current="page"]{color:#28326F}
+.joinbtn{font-size:13px;font-weight:500;color:#FFFFFF;background:#28326F;text-decoration:none;padding:0 16px;min-height:40px;display:inline-flex;align-items:center;border-radius:999px;font-family:Outfit,system-ui,sans-serif}
+.joinbtn:hover{color:#FFFFFF;background:#1A2150}
+.joinbtn .long{display:none}
+.foot{margin-top:36px;padding-top:18px;padding-bottom:32px;display:flex;flex-wrap:wrap;gap:0 18px;position:relative}
+.foot::before{content:"";position:absolute;left:20px;right:20px;top:0;border-top:1px solid #DADCE6}
+.foot a{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;font-family:Outfit,system-ui,sans-serif}
+.foot a:hover{color:#28326F}
+.chip{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid #DADCE6;border-radius:3px;font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;text-decoration:none}
+a.chip:hover{color:#28326F;border-color:#28326F}
+@media (min-width:900px){
+ .top,.foot,main.ed{padding-left:40px;padding-right:40px}
+ .top::after,.foot::before{left:40px;right:40px}
+ .top{padding-top:20px;padding-bottom:20px}
+ .top nav .lbl{display:inline}
+ .joinbtn .short{display:none}.joinbtn .long{display:inline}
+ .foot{margin-top:64px;padding-top:22px;padding-bottom:40px;gap:0 26px}
+}
+
+main.ed{padding-top:20px;padding-bottom:24px}
+main.ed section{position:relative;max-width:720px}
+main.ed section>.chip{margin-bottom:18px}
+main.ed .m-hero>p:first-of-type{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;margin:0 0 6px}
+main.ed h1{margin:10px 0 14px;font-weight:300;font-size:38px;line-height:1.08;letter-spacing:-.8px;color:#28326F}
+main.ed h1 span{font:inherit;font-style:normal}
+main.ed h1 svg{display:none}
+main.ed p{margin:0 0 14px;font-size:17px;line-height:1.75;color:#3E4360}
+main.ed #ev-when{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;font-size:12px;color:#28326F;margin:0 0 10px}
+main.ed #ev-going{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;min-height:0}
+main.ed #ev-going:empty{display:none}
+main.ed .m-hero>p:nth-of-type(2):not(#ev-when){font-family:Fraunces,Georgia,serif;font-style:italic;font-size:18px;line-height:1.5;color:#5A6190}
+main.ed .m-hero p a[href="#rsvp"],main.ed .m-hero p a[href="#signup"]{font-size:14px;font-weight:500;color:#FFFFFF;background:#28326F;text-decoration:none;padding:0 20px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px}
+main.ed h2{margin:44px 0 12px;padding-top:18px;border-top:1px solid #DADCE6;font-weight:300;font-size:26px;line-height:1.15;color:#28326F}
+main.ed ol,main.ed ul{list-style:none;margin:8px 0 16px;padding:0;counter-reset:n}
+main.ed ol>li,main.ed ul>li{counter-increment:n;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;padding:16px 0;border-top:1px solid #DADCE6}
+main.ed ol>li:last-child,main.ed ul>li:last-child{border-bottom:1px solid #DADCE6}
+main.ed ol>li::before,main.ed ul>li::before{content:counter(n,decimal-leading-zero);grid-row:span 2;font-size:13px;font-weight:500;letter-spacing:1px;color:#B4581C;padding-top:4px}
+main.ed li>span:first-child{font-size:19px;font-weight:400;color:#28326F}
+main.ed li>span:last-child{font-size:16px;line-height:1.6;color:#3E4360}
+main.ed #ev-venues{color:#28326F}
+main.ed p a{color:#28326F;text-decoration:none;border-bottom:1px solid #E07A2E}
+main.ed .m-stripe{display:none}
+main.ed section#rsvp,main.ed section#signup{margin-top:44px;padding:24px 0 8px;border-top:1px solid #28326F}
+main.ed section#rsvp h2,main.ed section#signup h2{margin-top:0;padding-top:0;border-top:0}
+main.ed iframe[name$="-target"]{display:none}
+main.ed input[name="website"]{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+main.ed form{display:flex;flex-direction:column;gap:8px;margin-top:20px;max-width:520px}
+main.ed form label,main.ed form legend{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;color:#28326F;margin-top:10px}
+main.ed form fieldset{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:10px}
+main.ed form fieldset label{display:flex;gap:10px;align-items:center;font-size:16px;font-weight:300;letter-spacing:0;text-transform:none;color:#3E4360;margin:0;min-height:36px}
+main.ed form input[type=text],main.ed form input[type=email],main.ed form input[type=number],main.ed form select{font:inherit;font-size:16px;font-weight:300;color:#28326F;background:#FFFFFF;border:1px solid #DADCE6;border-radius:3px;padding:0 14px;min-height:48px;width:100%}
+main.ed form input:focus,main.ed form select:focus{outline:2px solid #E07A2E;outline-offset:1px;border-color:#28326F}
+main.ed form input[type=radio]{width:18px;height:18px;margin:0;accent-color:#28326F}
+main.ed form>div:not(.ts-slot):not(.cf-turnstile){display:grid;grid-template-columns:1fr;gap:8px}
+main.ed form>div>div{display:flex;flex-direction:column;gap:8px}
+main.ed form button{margin-top:12px;align-self:flex-start;font:inherit;font-size:15px;font-weight:500;color:#FFFFFF;background:#28326F;border:0;border-radius:999px;padding:0 28px;min-height:48px;cursor:pointer}
+main.ed form button:disabled{opacity:.6;cursor:default}
+main.ed form p{font-size:14px;line-height:1.55;color:#5A6190;margin:2px 0 0}
+main.ed form p[role=status]{font-size:15px;color:#28326F;min-height:22px}
+main.ed #club-note{margin:0}
+@media (min-width:900px){
+ main.ed{padding-top:56px}
+ main.ed section{margin-left:168px}
+ main.ed section>.chip{position:absolute;left:-168px;top:6px;margin:0}
+ main.ed h1{font-size:60px;line-height:1.04;letter-spacing:-1.4px}
+ main.ed h2{font-size:32px}
+ main.ed .m-hero>p:nth-of-type(2):not(#ev-when){font-size:21px}
+ main.ed section#rsvp>div,main.ed section#signup>div{display:grid;grid-template-columns:1fr;gap:8px}
+ main.ed form>div:not(.ts-slot):not(.cf-turnstile){grid-template-columns:1fr 1fr;gap:16px}
+}
+</style>
 </head>
 <body>
-<div style="background: #FFFFFF; color: #28326F; font-family: Outfit, system-ui, sans-serif; min-height: 100vh">
+<header class="top"><a href="/" aria-label="Nouveau home" style="display:inline-flex;min-height:44px;align-items:center"><svg aria-hidden="true" style="height: 22px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5606.679465776294 700"><g fill="#28326F"><path d="M76 700V0H156L191 132V700ZM561 700 142 153 156 0 575 547ZM561 700 526 577V0H641V700Z"/><path d="M1215 710Q1140 710 1075.0 682.0Q1010 654 961.0 604.5Q912 555 884.5 489.5Q857 424 857 349Q857 274 884.5 209.0Q912 144 960.5 94.5Q1009 45 1073.5 17.5Q1138 -10 1213 -10Q1288 -10 1352.5 17.5Q1417 45 1466.0 94.5Q1515 144 1542.5 209.5Q1570 275 1570 350Q1570 425 1542.5 490.5Q1515 556 1466.5 605.0Q1418 654 1353.5 682.0Q1289 710 1215 710ZM1213 600Q1284 600 1337.5 568.0Q1391 536 1421.5 479.5Q1452 423 1452 349Q1452 294 1434.5 248.5Q1417 203 1385.0 169.5Q1353 136 1309.5 118.0Q1266 100 1213 100Q1143 100 1089.5 131.5Q1036 163 1005.5 219.0Q975 275 975 349Q975 404 992.5 450.5Q1010 497 1041.5 530.0Q1073 563 1117.0 581.5Q1161 600 1213 600Z"/><path d="M2057 710Q1978 710 1915.0 674.0Q1852 638 1815.5 575.5Q1779 513 1779 434V0H1894V433Q1894 484 1915.5 521.5Q1937 559 1974.0 579.5Q2011 600 2057 600Q2104 600 2140.0 579.5Q2176 559 2197.0 521.5Q2218 484 2218 434V0H2333V435Q2333 514 2297.0 576.0Q2261 638 2199.0 674.0Q2137 710 2057 710Z"/><path d="M2808 700 2525 0H2650L2871 567H2827L3050 0H3173L2888 700Z"/><g transform="translate(3367 0) scale(11.686143572621035) translate(-0.0 5.899999999999999)"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g><path d="M4138.679465776294 700 4426.679465776294 0H4506.679465776294L4792.679465776294 700H4668.679465776294L4444.679465776294 133H4486.679465776294L4260.679465776294 700ZM4280.679465776294 565V465H4651.679465776294V565Z"/><path d="M5262.679465776294 710Q5183.679465776294 710 5120.679465776294 674.0Q5057.679465776294 638 5021.179465776294 575.5Q4984.679465776294 513 4984.679465776294 434V0H5099.679465776294V433Q5099.679465776294 484 5121.179465776294 521.5Q5142.679465776294 559 5179.679465776294 579.5Q5216.679465776294 600 5262.679465776294 600Q5309.679465776294 600 5345.679465776294 579.5Q5381.679465776294 559 5402.679465776294 521.5Q5423.679465776294 484 5423.679465776294 434V0H5538.679465776294V435Q5538.679465776294 514 5502.679465776294 576.0Q5466.679465776294 638 5404.679465776294 674.0Q5342.679465776294 710 5262.679465776294 710Z"/></g></svg></a><nav aria-label="Main"><a class="lbl" href="/books">Books</a><a class="lbl" href="/journal">Journal</a><a class="lbl" href="/event">Next event</a><a class="lbl" href="/league" aria-current="page">For book clubs</a><a class="joinbtn" href="/#join"><span class="short">Join</span><span class="long">Join Nouveau</span></a></nav></header>
+<main class="ed">
 
-<header class="m-header" style="max-width: 1200px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
-<a href="./" aria-label="Nouveau home" style="display: flex; align-items: center; gap: 14px; text-decoration: none; color: #28326F">
-<svg aria-hidden="true" style="height: 24px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5606.679465776294 700"><g fill="#28326F"><path d="M76 700V0H156L191 132V700ZM561 700 142 153 156 0 575 547ZM561 700 526 577V0H641V700Z"/><path d="M1215 710Q1140 710 1075.0 682.0Q1010 654 961.0 604.5Q912 555 884.5 489.5Q857 424 857 349Q857 274 884.5 209.0Q912 144 960.5 94.5Q1009 45 1073.5 17.5Q1138 -10 1213 -10Q1288 -10 1352.5 17.5Q1417 45 1466.0 94.5Q1515 144 1542.5 209.5Q1570 275 1570 350Q1570 425 1542.5 490.5Q1515 556 1466.5 605.0Q1418 654 1353.5 682.0Q1289 710 1215 710ZM1213 600Q1284 600 1337.5 568.0Q1391 536 1421.5 479.5Q1452 423 1452 349Q1452 294 1434.5 248.5Q1417 203 1385.0 169.5Q1353 136 1309.5 118.0Q1266 100 1213 100Q1143 100 1089.5 131.5Q1036 163 1005.5 219.0Q975 275 975 349Q975 404 992.5 450.5Q1010 497 1041.5 530.0Q1073 563 1117.0 581.5Q1161 600 1213 600Z"/><path d="M2057 710Q1978 710 1915.0 674.0Q1852 638 1815.5 575.5Q1779 513 1779 434V0H1894V433Q1894 484 1915.5 521.5Q1937 559 1974.0 579.5Q2011 600 2057 600Q2104 600 2140.0 579.5Q2176 559 2197.0 521.5Q2218 484 2218 434V0H2333V435Q2333 514 2297.0 576.0Q2261 638 2199.0 674.0Q2137 710 2057 710Z"/><path d="M2808 700 2525 0H2650L2871 567H2827L3050 0H3173L2888 700Z"/><g transform="translate(3367 0) scale(11.686143572621035) translate(-0.0 5.899999999999999)"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g><path d="M4138.679465776294 700 4426.679465776294 0H4506.679465776294L4792.679465776294 700H4668.679465776294L4444.679465776294 133H4486.679465776294L4260.679465776294 700ZM4280.679465776294 565V465H4651.679465776294V565Z"/><path d="M5262.679465776294 710Q5183.679465776294 710 5120.679465776294 674.0Q5057.679465776294 638 5021.179465776294 575.5Q4984.679465776294 513 4984.679465776294 434V0H5099.679465776294V433Q5099.679465776294 484 5121.179465776294 521.5Q5142.679465776294 559 5179.679465776294 579.5Q5216.679465776294 600 5262.679465776294 600Q5309.679465776294 600 5345.679465776294 579.5Q5381.679465776294 559 5402.679465776294 521.5Q5423.679465776294 484 5423.679465776294 434V0H5538.679465776294V435Q5538.679465776294 514 5502.679465776294 576.0Q5466.679465776294 638 5404.679465776294 674.0Q5342.679465776294 710 5262.679465776294 710Z"/></g></svg>
-</a>
-<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 32px; font-size: 15px; font-weight: 400">
-<a class="m-hide" href="./#league" style="text-decoration: none">About the League</a>
-<a href="#signup" style="text-decoration: none; font-weight: 500; border-bottom: 1.5px solid #E07A2E; padding-bottom: 2px">Sign up</a>
-</nav>
-</header>
+<section class="m-hero"><span class="chip">For book clubs</span>
+<p>Nouveau for clubs</p>
 
-<section class="m-hero" style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 88px">
-<p style="margin: 0 0 24px; font-size: 14px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: #5A6190">Nouveau for clubs</p>
-<div style="margin-bottom: 28px"><nav aria-label="Breadcrumb" class="nv-crumbs"><ol style="margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;font-size:14px;color:#5A6190"><li><a href="/" style="color:#5A6190;text-decoration:none">Home</a><span aria-hidden="true" style="margin:0 8px">/</span></li><li aria-current="page">Nouveau League</li></ol></nav></div>
-<h1 style="margin: 0; font-weight: 300; color: #28326F; font-size: clamp(36px, 5vw, 64px); line-height: 1.05; letter-spacing: -1.5px; max-width: 900px">Your book club, in one <span style="position: relative; display: inline-block; font-family: Fraunces, serif; font-style: italic; font-weight: 300">free app.<svg aria-hidden="true" viewBox="0 0 400 24" preserveAspectRatio="none" style="position: absolute; left: 3%; bottom: -0.05em; width: 96%; height: 0.18em"><path d="M6 22 C 70 9, 120 27, 190 17 S 320 6, 372 15 S 452 24, 474 11" fill="none" stroke="#E07A2E" stroke-width="5" stroke-linecap="round" transform="scale(0.833 0.7)"></path></svg></span></h1>
-<p style="margin: 28px 0 0; max-width: 560px; font-size: 18px; font-weight: 300; line-height: 1.65; color: #4A4F68">Every club gets its own page in the Nouveau app, with your name, logo and colour. Read one book together with a book of the month and quizzes, or each read your own with sessions, a reading timer and a shelf of what everyone is on. We're opening to clubs in small groups from January.</p>
-<p style="margin: 40px 0 0; font-size: 14px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: #5A6190">The Nouveau League (optional)</p>
-<p style="margin: 12px 0 0; max-width: 560px; font-size: 18px; font-weight: 300; line-height: 1.65; color: #4A4F68">For clubs that like a little rivalry: read one shared book each round, meet a twin club in another country and score points every week, starting with a six-week Founders&#39; Cup.</p>
-<ul style="margin: 24px 0 0; padding: 0; list-style: none; max-width: 760px; font-size: 17px; font-weight: 300; line-height: 1.5">
-<li style="display: flex; gap: 24px; padding: 18px 0; border-bottom: 1px solid #E4E6EF"><span style="min-width: 130px; font-weight: 500">Founders' Cup</span><span>Six weeks to kick off, as soon as three clubs are in. Founding clubs keep the badge for good.</span></li>
-<li style="display: flex; gap: 24px; padding: 18px 0; border-bottom: 1px solid #E4E6EF"><span style="min-width: 130px; font-weight: 500">Each round</span><span>One shared League Read, a joint session with your twin club in another country, and a head-to-head match.</span></li>
-<li style="display: flex; gap: 24px; padding: 18px 0; border-bottom: 1px solid #E4E6EF"><span style="min-width: 130px; font-weight: 500">Every week</span><span>Points for reading, turning up and playing the quiz in the Nouveau app. Play your joker to double one round.</span></li>
-<li style="display: flex; gap: 24px; padding: 18px 0; border-bottom: 1px solid #E4E6EF"><span style="min-width: 130px; font-weight: 500">December</span><span>The Grand Final. The champion picks next season&#39;s opening read.</span></li>
+<h1>Your book club, in one free app.</h1>
+<p>Every club gets its own page in the Nouveau app, with your name, logo and colour. Read one book together with a book of the month and quizzes, or each read your own with sessions, a reading timer and a shelf of what everyone is on. We're opening to clubs in small groups from January.</p>
+<p>The Nouveau League (optional)</p>
+<p>For clubs that like a little rivalry: read one shared book each round, meet a twin club in another country and score points every week, starting with a six-week Founders&#39; Cup.</p>
+<ul>
+<li><span>Founders' Cup</span><span>Six weeks to kick off, as soon as three clubs are in. Founding clubs keep the badge for good.</span></li>
+<li><span>Each round</span><span>One shared League Read, a joint session with your twin club in another country, and a head-to-head match.</span></li>
+<li><span>Every week</span><span>Points for reading, turning up and playing the quiz in the Nouveau app. Play your joker to double one round.</span></li>
+<li><span>December</span><span>The Grand Final. The champion picks next season&#39;s opening read.</span></li>
 </ul>
 </section>
 
-<section id="signup" style="background: #28326F; color: #FFFFFF; position: relative; overflow: hidden">
-<div class="m-stripe" aria-hidden="true" style="position: absolute; right: 60px; top: -60%; width: 90px; height: 220%; background: #E07A2E; transform: rotate(28deg)"></div>
-<div class="m-sec m-join" style="position: relative; max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
-<div style="flex: 1 1 380px; min-width: 0">
-<h2 class="m-h2j" style="margin: 0; font-weight: 300; font-size: 48px; line-height: 1.08">Sign up your club.</h2>
-<p style="margin: 20px 0 0; max-width: 420px; font-size: 17px; font-weight: 300; line-height: 1.65; color: #D4D8EC">Tell us about your book club. Every club gets its own page in the free Nouveau app, whether you read one book together or each read your own. We're opening to clubs in small groups from January; the League is optional. We review every sign-up and reply by email.</p>
-<p style="margin: 14px 0 0; max-width: 420px; font-size: 15px; font-weight: 300; line-height: 1.6; color: #D4D8EC">How it works for hosts: <a href="/guides/nouveau-host-guide.pdf" style="color: #FFFFFF">read the guide (PDF)</a> or <a href="/guides/nouveau-host-guide.mp4" style="color: #FFFFFF">watch the 2-minute video</a>.</p>
+<section id="signup">
+<div class="m-stripe" aria-hidden="true"></div>
+<div class="m-sec m-join">
+<div>
+<h2 class="m-h2j">Sign up your club.</h2>
+<p>Tell us about your book club. Every club gets its own page in the free Nouveau app, whether you read one book together or each read your own. We're opening to clubs in small groups from January; the League is optional. We review every sign-up and reply by email.</p>
+<p>How it works for hosts: <a href="/guides/nouveau-host-guide.pdf">read the guide (PDF)</a> or <a href="/guides/nouveau-host-guide.mp4">watch the 2-minute video</a>.</p>
 </div>
-<iframe name="league-target" title="League sign-up submission" tabindex="-1" aria-hidden="true" style="display: none"></iframe>
-<form id="league" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="league-target" style="flex: 1 1 380px; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<iframe name="league-target" title="League sign-up submission" tabindex="-1" aria-hidden="true"></iframe>
+<form id="league" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="league-target">
 <input type="hidden" name="action" value="league">
-<label for="club" style="font-size: 14px">Club name</label>
-<p id="club-note" style="margin: -6px 0 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">You can't change your club name after registration, so check the spelling.</p>
-<input id="club" name="club" type="text" required maxlength="80" autocomplete="off" aria-describedby="club-note club-taken" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
-<p id="club-taken" role="status" aria-live="polite" style="margin: -4px 0 0; font-size: 14px; line-height: 1.5; color: #FFD2B0" hidden></p>
-<div style="display: flex; gap: 12px; flex-wrap: wrap">
-<div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 12px"><label for="country" style="font-size: 14px">Country</label><select id="country" name="country" required autocomplete="country-name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%; min-height: 52px"><option value="">Choose a country</option></select></div>
-<div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 12px"><label id="lcity-label" for="lcity" style="font-size: 14px">City</label><select id="lcity" name="city" required disabled style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%; min-height: 52px"><option value="">Choose a country first</option></select><input id="lcity-other" type="text" maxlength="60" autocomplete="address-level2" placeholder="Type your city" aria-label="Your city" hidden style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
+<label for="club">Club name</label>
+<p id="club-note">You can't change your club name after registration, so check the spelling.</p>
+<input id="club" name="club" type="text" required maxlength="80" autocomplete="off" aria-describedby="club-note club-taken">
+<p id="club-taken" role="status" aria-live="polite" hidden></p>
+<div>
+<div><label for="country">Country</label><select id="country" name="country" required autocomplete="country-name"><option value="">Choose a country</option></select></div>
+<div><label id="lcity-label" for="lcity">City</label><select id="lcity" name="city" required disabled><option value="">Choose a country first</option></select><input id="lcity-other" type="text" maxlength="60" autocomplete="address-level2" placeholder="Type your city" aria-label="Your city" hidden></div>
 </div>
-<div style="display: flex; gap: 12px; flex-wrap: wrap">
-<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"><label for="members" style="font-size: 14px">Number of members</label><input id="members" name="members" type="number" min="1" max="100000" inputmode="numeric" required style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"></div>
-<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"><label for="format" style="font-size: 14px">How you meet</label><select id="format" name="format" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"><option>Virtual</option><option>In person</option><option>Virtual &amp; in-person</option></select></div>
+<div>
+<div><label for="members">Number of members</label><input id="members" name="members" type="number" min="1" max="100000" inputmode="numeric" required></div>
+<div><label for="format">How you meet</label><select id="format" name="format"><option>Virtual</option><option>In person</option><option>Virtual &amp; in-person</option></select></div>
 </div>
-<label for="reads" style="font-size: 14px">How your club reads</label>
-<select id="reads" name="reads" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"><option value="shared">One book together</option><option value="own">Everyone reads their own (e.g. silent reading)</option><option value="mix">A mix</option></select>
-<label for="leaguewant" style="font-size: 14px">The Nouveau League (optional)</label>
-<select id="leaguewant" name="league" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%"><option value="later">Not now, just the app</option><option value="yes">Yes, enter us in the Founders' Cup</option></select>
-<label for="cname" style="font-size: 14px">Your name</label>
-<input id="cname" name="contact_name" type="text" required autocomplete="name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
-<label for="cemail" style="font-size: 14px">Your email</label>
-<input id="cemail" name="contact_email" type="email" required autocomplete="email" placeholder="you@example.com" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
-<label for="social" style="font-size: 14px">Instagram or website (optional)</label>
-<input id="social" name="social" type="text" maxlength="120" placeholder="@yourclub" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F; width: 100%">
-<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px">
-<div class="ts-slot"></div>
-<button type="submit" style="margin-top: 6px; font: inherit; font-weight: 500; font-size: 16px; padding: 15px; border-radius: 999px; border: none; background: #FFFFFF; color: #28326F; cursor: pointer">Sign up our club</button>
-<p style="margin: 2px 0 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">Your contact details stay private. Only the club name, location and member count are shown. See our <a href="/privacy" style="color: #FFFFFF">privacy notice</a>.</p>
-<p id="league-status" role="status" aria-live="polite" style="margin: 4px 0 0; min-height: 22px; font-size: 15px; font-weight: 300; color: #FFFFFF"></p>
+<label for="reads">How your club reads</label>
+<select id="reads" name="reads"><option value="shared">One book together</option><option value="own">Everyone reads their own (e.g. silent reading)</option><option value="mix">A mix</option></select>
+<label for="leaguewant">The Nouveau League (optional)</label>
+<select id="leaguewant" name="league"><option value="later">Not now, just the app</option><option value="yes">Yes, enter us in the Founders' Cup</option></select>
+<label for="cname">Your name</label>
+<input id="cname" name="contact_name" type="text" required autocomplete="name">
+<label for="cemail">Your email</label>
+<input id="cemail" name="contact_email" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="social">Instagram or website (optional)</label>
+<input id="social" name="social" type="text" maxlength="120" placeholder="@yourclub">
+<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="ts-slot" data-theme="light"></div>
+<button type="submit">Sign up our club</button>
+<p>Your contact details stay private. Only the club name, location and member count are shown. See our <a href="/privacy">privacy notice</a>.</p>
+<p id="league-status" role="status" aria-live="polite"></p>
 </form>
 </div>
 </section>
 
-<footer style="max-width: 1200px; margin: 0 auto; padding: 40px 32px; display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: center; font-size: 14px; color: #5A6190">
-<svg role="img" aria-label="Nouveau" style="height: 48px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0.00 -5.90 52.00 59.90"><g fill="#28326F"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g></svg>
-<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center"><a href="mailto:experiencenouveau@gmail.com" style="text-decoration: none; color: #5A6190">experiencenouveau@gmail.com</a><a href="/guide" style="text-decoration: none; color: #5A6190">Help</a><a href="/privacy" style="text-decoration: none; color: #5A6190">Privacy</a><div style="display: flex; gap: 4px; align-items: center"><a href="https://instagram.com/experiencenouveau" aria-label="Nouveau on Instagram" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; color: #28326F"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"></circle></svg></a><a href="https://wa.me/2349048112669" aria-label="Chat with Nouveau on WhatsApp" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; color: #28326F"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path><path d="M9 8.6c0 3.3 2.9 6.4 6.3 6.6l1.1-1.4-1.9-1-1 .9c-1.2-.5-2.2-1.5-2.7-2.7l.9-1-1-1.9z" fill="currentColor" stroke="none"></path></svg></a></div>
-</div>
-</footer>
-</div>
+</main>
+<footer class="foot"><a href="/books">Books</a><a href="/journal">Journal</a><a href="/event">Next event</a><a href="/about">About</a><a href="/ilorin">Ilorin</a><a href="/kaduna">Kaduna</a><a href="/league">For book clubs</a><a href="/guide">Help</a><a href="/privacy">Privacy</a><a href="https://instagram.com/experiencenouveau">Instagram</a><a href="https://wa.me/2349048112669">WhatsApp</a></footer>
 <script>
 /* Posts to the Google Apps Script web app through a hidden frame (works on iPhone Safari). */
 const form = document.getElementById("league");
