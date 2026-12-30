@@ -54,7 +54,16 @@ footer a{color:#5A6190;text-decoration:none;min-height:44px;display:inline-flex;
 .eyebrow{margin:0 0 8px;font-size:13px;font-weight:500;letter-spacing:1.4px;text-transform:uppercase;color:#B4581C}
 .card-navy{display:flex;gap:18px;align-items:center;background:#28326F;border-radius:20px;padding:20px;text-decoration:none}
 .card-navy:hover{background:#1F2860}
-.bookmark{flex:none;width:84px;aspect-ratio:2/3;border-radius:8px;background:#3B4585;color:#F2B27D;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:13px;line-height:1.25;display:flex;align-items:flex-end;padding:10px}
+.cover{display:block;width:84px;height:auto;border-radius:6px;box-shadow:0 6px 18px rgba(20,26,70,.28)}
+.card-navy picture{flex:none}
+.book-hero{display:flex;gap:20px;align-items:flex-end;margin-top:24px}
+.book-hero .cover{width:132px}
+.book-hero h1{margin:0}
+.past{display:flex;gap:14px;align-items:center}
+.past .cover{width:56px;box-shadow:0 3px 10px rgba(20,26,70,.2)}
+.quote{margin:28px 0 0;padding:20px 22px;background:#F6F7FB;border-radius:18px}
+.quote p{margin:0;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:300;font-size:21px;line-height:1.5;color:#28326F}
+.quote footer{margin-top:10px;font-size:15px;color:#5A6190}
 .list{margin:12px 0 0;padding:0;list-style:none}
 .list li{border-top:1px solid #E4E6EF;padding:16px 0}
 .list li:last-child{border-bottom:1px solid #E4E6EF}
@@ -84,12 +93,12 @@ blockquote.pull{margin:32px 0 0;text-align:center;font-family:Fraunces,Georgia,s
 <h1>What we&#39;re <span class="nv-brush"><em>reading</em></span></h1>
 <p class="lead">One book a month, read at whatever pace suits you. Bring your own book any time.</p>
 <h2>This month</h2>
-<a class="card-navy" href="/books/the-lion-women-of-tehran"><span class="bookmark" aria-hidden="true">The Lion Women of Tehran</span><span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;font-weight:500;letter-spacing:1.2px;text-transform:uppercase;color:#F2B27D">January 2027</span><span style="font-size:22px;color:#FFFFFF;line-height:1.25">The Lion Women of Tehran</span><span style="font-size:16px;color:#D6D9EC">Marjan Kamali</span></span></a>
+<a class="card-navy" href="/books/the-lion-women-of-tehran"><picture><source srcset="/covers/the-lion-women-of-tehran.webp" type="image/webp"><img src="/covers/the-lion-women-of-tehran.jpg" width="387" height="589" alt="Cover of The Lion Women of Tehran by Marjan Kamali" class="cover" loading="lazy"></picture><span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;font-weight:500;letter-spacing:1.2px;text-transform:uppercase;color:#F2B27D">January 2027</span><span style="font-size:22px;color:#FFFFFF;line-height:1.25">The Lion Women of Tehran</span><span style="font-size:16px;color:#D6D9EC">Marjan Kamali</span></span></a>
 <h2>Books we&#39;ve read</h2>
 <ul class="list">
-<li><span style="font-size:19px;font-weight:400">The Secret Lives of Baba Segi&#39;s Wives</span><span class="meta">Lola Shoneyin · December 2026</span></li>
+<li class="past"><picture><source srcset="/baba-segi-cover.webp" type="image/webp"><img src="/baba-segi-cover.jpg" width="708" height="999" alt="Cover of The Secret Lives of Baba Segi&#39;s Wives by Lola Shoneyin" class="cover" loading="lazy"></picture><span><span style="font-size:19px;font-weight:400">The Secret Lives of Baba Segi&#39;s Wives</span><span class="meta">Lola Shoneyin · December 2026</span></span></li>
 </ul>
-<p style="margin-top:20px">How do we choose? The top reader on each month&#39;s leaderboard picks the next book. <a href="/about">More about Nouveau</a>.</p>
+<p style="margin-top:20px">How do we choose? The top reader on each month&#39;s leaderboard gets the pick. December&#39;s winner put six books to a members&#39; vote, and <em>The Lion Women of Tehran</em> won. <a href="/about">More about Nouveau</a>.</p>
 <div class="cta"><p>Read with us this month, or bring your own book. Free to join.</p><a href="/#join">Join Nouveau</a></div>
 
 </main>

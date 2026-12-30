@@ -54,7 +54,16 @@ footer a{color:#5A6190;text-decoration:none;min-height:44px;display:inline-flex;
 .eyebrow{margin:0 0 8px;font-size:13px;font-weight:500;letter-spacing:1.4px;text-transform:uppercase;color:#B4581C}
 .card-navy{display:flex;gap:18px;align-items:center;background:#28326F;border-radius:20px;padding:20px;text-decoration:none}
 .card-navy:hover{background:#1F2860}
-.bookmark{flex:none;width:84px;aspect-ratio:2/3;border-radius:8px;background:#3B4585;color:#F2B27D;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:13px;line-height:1.25;display:flex;align-items:flex-end;padding:10px}
+.cover{display:block;width:84px;height:auto;border-radius:6px;box-shadow:0 6px 18px rgba(20,26,70,.28)}
+.card-navy picture{flex:none}
+.book-hero{display:flex;gap:20px;align-items:flex-end;margin-top:24px}
+.book-hero .cover{width:132px}
+.book-hero h1{margin:0}
+.past{display:flex;gap:14px;align-items:center}
+.past .cover{width:56px;box-shadow:0 3px 10px rgba(20,26,70,.2)}
+.quote{margin:28px 0 0;padding:20px 22px;background:#F6F7FB;border-radius:18px}
+.quote p{margin:0;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:300;font-size:21px;line-height:1.5;color:#28326F}
+.quote footer{margin-top:10px;font-size:15px;color:#5A6190}
 .list{margin:12px 0 0;padding:0;list-style:none}
 .list li{border-top:1px solid #E4E6EF;padding:16px 0}
 .list li:last-child{border-bottom:1px solid #E4E6EF}
@@ -81,14 +90,16 @@ blockquote.pull{margin:32px 0 0;text-align:center;font-family:Fraunces,Georgia,s
 <nav class="nv-sections" aria-label="Sections"><a href="/books" aria-current="page">Books</a><a href="/journal">Journal</a><a href="/event">Next event</a><a href="/league">For book clubs</a></nav>
 <main>
 <nav aria-label="Breadcrumb" class="nv-crumbs"><ol style="margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;font-size:14px;color:#5A6190"><li><a href="/" style="color:#5A6190;text-decoration:none">Home</a><span aria-hidden="true" style="margin:0 8px">/</span></li><li><a href="/books" style="color:#5A6190;text-decoration:none">Books</a><span aria-hidden="true" style="margin:0 8px">/</span></li><li aria-current="page">The Lion Women of Tehran</li></ol></nav>
-<p class="eyebrow" style="margin-top:28px">Book of the month · January 2027</p>
-<h1 style="margin-top:0">The Lion Women of <span class="nv-brush"><em>Tehran</em></span></h1>
+<div class="book-hero"><picture><source srcset="/covers/the-lion-women-of-tehran.webp" type="image/webp"><img src="/covers/the-lion-women-of-tehran.jpg" width="387" height="589" alt="Cover of The Lion Women of Tehran by Marjan Kamali" class="cover" fetchpriority="high"></picture><div><p class="eyebrow">Book of the month · January 2027</p>
+<h1>The Lion Women of <span class="nv-brush"><em>Tehran</em></span></h1></div></div>
 <p class="lead">by Marjan Kamali. Our book for January. Read it at your own pace, come to any session, finished or not.</p>
 <h2>About the book</h2>
 <p>Tehran, 1950. Ellie and Homa meet as girls from very different homes and grow up dreaming of becoming &ldquo;lion women&rdquo;. The novel follows their friendship from childhood through the years leading to the 1979 revolution, and on to Ellie&#39;s life in New York decades later.</p>
+<h2>Why we picked it</h2>
+<blockquote class="quote"><p>&ldquo;To share my win with the members, because I&#39;m new here, I put out a list of six amazing books for everyone to vote on. I&#39;m glad The Lion Women of Tehran won: I&#39;ve seen good reviews and I&#39;ve been wanting to read it. I&#39;m glad I can finally read it, and I can&#39;t wait to discuss it with the group.&rdquo;</p><footer>December&#39;s leaderboard winner</footer></blockquote>
 <h2>Why it&#39;s a good club read</h2>
 <p>It&#39;s a story about the friends who shape us when we&#39;re young, and what we owe them later. There&#39;s plenty to talk about: class, ambition, loyalty, and how politics reaches into ordinary lives. Its themes travel well beyond Iran, which makes it an easy book to discuss whatever you bring to it.</p>
-<p class="todo" style="border-style:solid;color:#4A4F68" role="note"><b style="color:#28326F;font-weight:500">A note before you start:</b> the novel includes scenes of sexual violence and pregnancy loss. Read at your own pace, and skip a session if you need to.</p>
+<p class="todo" style="border-style:solid;color:#4A4F68"><b style="color:#28326F;font-weight:500">A note before you start:</b> the novel includes scenes of sexual violence and pregnancy loss. Read at your own pace, and skip a session if you need to.</p>
 <h2>Read it with us</h2>
 <p>Online sessions at 8:15 PM WAT.</p>
 <div class="sessions">
@@ -109,7 +120,7 @@ blockquote.pull{margin:32px 0 0;text-align:center;font-family:Fraunces,Georgia,s
 <h2>Where to get it</h2>
 <ul class="list">
 <li><span style="font-size:18px">Ebook and audiobook</span><span class="meta">Widely available</span></li>
-<li><span style="font-size:18px">Paperback</span><span class="meta">Published by Gallery Books (US) and Simon &amp; Schuster (UK). In Nigeria, ask your bookstore to order it, and tell us where you found it so we can share it with other members.</span></li>
+<li><span style="font-size:18px">Paperback in Nigeria</span><span class="meta"><a href="https://rhbooks.com.ng/product/the-lion-women-of-tehran/" rel="noopener">Roving Heights</a> stocks it. Found it somewhere else? Tell us and we&#39;ll add it.</span></li>
 </ul>
 <h2>Books we&#39;ve read</h2>
 <p><a href="/books">See all our books</a>, or read our guide: <a href="/journal/too-busy-to-finish-the-book">too busy to finish the book?</a></p>
