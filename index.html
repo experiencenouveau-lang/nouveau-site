@@ -25,256 +25,285 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300;1,9..144,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+
+
 <style>
-body{margin:0;background:#FFFFFF}
+*{box-sizing:border-box}
+body{margin:0;background:#FBFAF7;color:#28326F;font-family:Outfit,system-ui,sans-serif;font-weight:300}
 a{color:#28326F}a:hover{color:#1A2150}
-</style>
-<style>html{scroll-behavior:smooth} *{box-sizing:border-box} button:disabled{opacity:.7;cursor:default} input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}</style>
-<style>
-.nv-link{display:inline-flex;align-items:center;min-height:44px}
-.nv-phone{display:none}
-.nv-footer{align-items:flex-end}
-.nv-dates{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.nv-dates dt{font-size:13px;color:#5A6190}
-.nv-dates dd{margin:2px 0 0;font-size:17px;font-weight:500}
-.nv-dates dd span{display:block;margin-top:2px;font-size:14px;font-weight:400;color:#4A4F68}
-.nv-dates .s-details{font-size:13px}
-.nv-done{opacity:.5}
-.nv-wide{display:inline}
-.nv-pains li{background:#FFFFFF;border-radius:999px;padding:10px 16px;font-size:16px;font-weight:500}
-.nv-chip{background:#E8F4FB;color:#1E5F85;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500}
-.nv-cities summary{cursor:pointer;font-weight:500;color:#28326F;list-style:none}
-.nv-cities summary::-webkit-details-marker{display:none}
-.nv-cities summary::after{content:"+";margin-left:8px;font-weight:400}
-.nv-cities[open] summary::after{content:"\2212"}
-.nv-steps li{display:flex;gap:14px;align-items:baseline;border-top:2px solid #E07A2E;padding-top:16px;color:#D6D9EC;font-weight:300;font-size:17px}
-.nv-steps b{color:#FFFFFF;font-weight:500}
-.nv-num{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:32px;color:#F2A66B;line-height:1}
-.nv-ways li{border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 14px;font-size:14px;color:#FFFFFF}
-.nv-done dt,.nv-done dd,.nv-done dd span{text-decoration:line-through}
-@media (max-width:640px){
-  .nv-cover,.nv-nav,.nv-done{display:none!important}
-  .nv-phone{display:inline-flex}
-  .nv-sec{padding-top:48px!important;padding-bottom:48px!important}
-  .nv-card{padding:22px!important}
-  .nv-h2s{font-size:26px!important}
-  .nv-footer{align-items:flex-start}
-  .nv-wide{display:none}
-  .nv-logo{height:20px!important}
-  .nv-head{padding:16px 20px!important}
-  .nv-headjoin{padding:10px 18px!important}
+a:focus-visible{outline:2px solid #E07A2E;outline-offset:3px}
+.lbl{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190}
+main.ed{max-width:1200px;margin-left:auto;margin-right:auto;padding-left:20px;padding-right:20px}
+.chip{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid #DADCE6;border-radius:3px;font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;text-decoration:none}
+a.chip:hover{color:#28326F;border-color:#28326F}
+@media (min-width:900px){main.ed{padding-left:40px;padding-right:40px}}
+
+[hidden]{display:none!important}
+.etop,.secrow,.foot{max-width:1200px;margin-left:auto;margin-right:auto;padding-left:20px;padding-right:20px;font-family:Outfit,system-ui,sans-serif}
+.etop{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:12px;padding-bottom:12px;border:0;position:relative}
+.etop .home{display:inline-flex;min-height:44px;align-items:center}
+.etop nav{display:flex;align-items:center;gap:26px}
+.etop nav .lbl{display:none;text-decoration:none;font-size:12px;min-height:44px;align-items:center}
+.etop nav .lbl[aria-current="page"]{color:#28326F}
+.etop nav .lbl:hover{color:#28326F}
+.joinbtn{font-size:13px;font-weight:500;color:#FFFFFF;background:#28326F;text-decoration:none;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px}
+.joinbtn:hover{color:#FFFFFF;background:#1A2150}
+.joinbtn .long{display:none}
+.secrow{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #DADCE6;border-bottom:1px solid #DADCE6;background-clip:content-box}
+.secrow::-webkit-scrollbar{display:none}
+.secrow a{flex:none;font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;border-bottom:2px solid transparent;margin-bottom:-1px}
+.secrow a[aria-current="page"]{color:#28326F;border-bottom-color:#E07A2E}
+.chip{position:relative}
+.chip::before{content:"";position:absolute;left:-4px;right:-4px;top:-6px;bottom:-6px}
+/* footer */
+.foot{margin-top:56px;padding-top:0;padding-bottom:28px;display:block;color:#28326F;border:0;gap:0}
+.foot a{color:#28326F;text-transform:none;letter-spacing:0;font-weight:300;min-height:0}
+.ftop{display:grid;gap:24px;padding:28px 0;border-top:1px solid #28326F;border-bottom:1px solid #DADCE6}
+.fbrand .home{display:inline-flex;min-height:44px;align-items:center}
+.fbrand .home svg{height:20px!important;width:auto}
+.fbrand p{margin:8px 0 0;max-width:360px;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:300;font-size:17px;line-height:1.5;color:#5A6190}
+.fjoin{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.fjoin .lbl{margin:0;color:#28326F}
+.fjoin p{margin:0;font-size:15px;line-height:1.55;color:#3E4360}
+.foot .fbtn{margin-top:6px;font-size:14px;font-weight:500;color:#FFFFFF!important;background:#28326F;text-decoration:none;padding:0 20px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px}
+.foot .fbtn:hover{background:#1A2150}
+.fcols{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;padding:24px 0;border-bottom:1px solid #DADCE6}
+.fcol .lbl{margin:0 0 4px;color:#28326F}
+.fcol ul{list-style:none;margin:0;padding:0}
+.fcol a{display:inline-flex;align-items:center;min-height:40px;font-size:15px;font-weight:300;color:#3E4360;text-decoration:none;word-break:break-word}
+.fcol a:hover{color:#28326F;text-decoration:underline;text-decoration-color:#E07A2E;text-underline-offset:4px}
+.fcol:last-child{grid-column:1 / -1}
+.fbase{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:18px}
+.fbase p{margin:0;font-size:12px;letter-spacing:.4px;color:#5A6190}
+.social{display:flex;gap:8px;margin-left:auto}
+.social a{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #DADCE6;border-radius:50%;color:#28326F}
+.social a:hover{border-color:#28326F;background:#FFFFFF}
+@media (min-width:900px){
+ .etop,.secrow,.foot{padding-left:40px;padding-right:40px}
+ .etop{padding-top:16px;padding-bottom:16px}
+ .etop::after{content:"";position:absolute;left:40px;right:40px;bottom:0;border-bottom:1px solid #DADCE6}
+ .etop nav .lbl{display:inline-flex}
+ .joinbtn .short{display:none}.joinbtn .long{display:inline}
+ .secrow{display:none}
+ .foot{margin-top:80px;padding-bottom:40px}
+ .ftop{grid-template-columns:1.2fr 1fr;align-items:end;padding:40px 0}
+ .fjoin{justify-self:end;align-items:flex-start;max-width:360px}
+ .fcols{grid-template-columns:repeat(3,1fr);padding:28px 0}
+ .fcol:last-child{grid-column:auto}
 }
-.nv-brush{position:relative;display:inline-block;white-space:nowrap}.nv-brush::after{content:"";position:absolute;left:2%;right:2%;bottom:-.12em;height:.22em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20480%2034%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M6%2022%20C%2070%209%2C%20120%2027%2C%20190%2017%20S%20320%206%2C%20372%2015%20S%20452%2024%2C%20474%2011%22%20fill%3D%22none%22%20stroke%3D%22%23E07A2E%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
-.nv-dark{background:#1E2558;color:#FFFFFF;position:relative;overflow:hidden}
-.nv-dark .nv-logo>g{fill:#FFFFFF}
-.nv-dark .nv-nav{color:#D6D9EC}
-.nv-dark .nv-headjoin{background:#FFFFFF!important;color:#1E2558!important}
-.nv-dark a:not(.nv-btn):not(.nv-headjoin){color:#FFFFFF}
-.nv-dark a:hover{color:#F2A66B}
-.nv-pile{position:absolute;right:-120px;top:-40px;width:760px;height:880px;opacity:.03;pointer-events:none}
-.nv-glow{position:absolute;right:8%;top:160px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(242,166,107,.36) 0%,rgba(224,122,46,.12) 38%,rgba(30,37,88,0) 70%);pointer-events:none}
-.nv-hero-h1{margin:0;font-weight:300;font-size:clamp(36px,5.2vw,64px);line-height:1.04;letter-spacing:-1.6px}
-.nv-reading{position:relative;display:inline-block;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:300;font-size:2.05em;line-height:1;letter-spacing:-.03em;color:#F7E9D7;text-shadow:0 0 48px rgba(242,166,107,.35);margin-left:-.04em;white-space:nowrap}
-.nv-reading svg{position:absolute;left:2%;width:94%;bottom:-.11em;height:.2em;overflow:visible}
-@keyframes nv-brush{from{stroke-dashoffset:520}}
-@keyframes nv-rise{from{opacity:0;transform:translateY(18px)}}
-.nv-anim{animation:nv-rise .9s ease-out both}
-.nv-reading path{stroke-dasharray:520;animation:nv-brush 1.3s .8s cubic-bezier(.6,0,.2,1) both}
-.nv-car{position:relative;width:100%;max-width:440px;height:380px;touch-action:pan-y;user-select:none}
-.nv-book{position:absolute;top:18px;left:50%;width:236px;height:333px;margin-left:-118px;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .55s,filter .55s}
-.nv-book img,.nv-book .nv-textcover{width:100%;height:100%;object-fit:cover;border-radius:4px;box-shadow:0 30px 60px rgba(0,0,0,.45)}
-.nv-textcover{box-sizing:border-box;background:#F7E9D7;color:#1E2558;padding:22px 18px;display:flex;flex-direction:column;justify-content:space-between}
-.nv-textcover b{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:400;font-size:26px;line-height:1.1}
-.nv-arrow{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:transparent;color:#FFFFFF;font:inherit;font-size:20px;cursor:pointer}
-.nv-arrow:disabled{opacity:.3;cursor:default}
-.nv-steps li{border-top:0!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20480%2034%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M6%2022%20C%2070%209%2C%20120%2027%2C%20190%2017%20S%20320%206%2C%20372%2015%20S%20452%2024%2C%20474%2011%22%20fill%3D%22none%22%20stroke%3D%22%23E07A2E%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22/%3E%3C/svg%3E") top left/100% 8px no-repeat;padding-top:20px!important}
-.nv-meet{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:0;padding:0;list-style:none}
-.nv-meet figure{margin:0;display:flex;flex-direction:column;gap:8px}
-.nv-meet img{width:100%;height:240px;object-fit:cover;border-radius:12px;display:block}
-.nv-meet figcaption{font-size:14px;color:#5A6190}
-.nv-meet figcaption b{display:block;color:#28326F;font-weight:500;font-size:15px}
-@media (prefers-reduced-motion:reduce){.nv-anim,.nv-reading path{animation:none!important}.nv-book{transition:none!important}}
-@media (max-width:640px){.nv-pile{display:none}.nv-reading{font-size:1.75em}#top p:first-child{letter-spacing:2px!important;font-size:12px!important}.nv-glow{left:10%;right:auto;top:auto;bottom:40px;width:320px;height:320px}.nv-car{height:250px;max-width:342px}.nv-book{width:150px;height:212px;margin-left:-75px;top:10px}.nv-textcover{padding:14px 12px}.nv-textcover b{font-size:18px}}
+
+.home{padding-top:4px;padding-bottom:8px}
+.home .issue{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #DADCE6}
+.hhero{display:grid;gap:32px;padding:28px 0 8px}
+.hhero h1{margin:0 0 14px;font-weight:300;font-size:44px;line-height:1.04;letter-spacing:-1px;color:#28326F}
+.home .stand{margin:0;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:300;font-size:18px;line-height:1.5;color:#5A6190}
+.ctas{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:24px}
+.btn{font-size:14px;font-weight:500;color:#FFFFFF;background:#28326F;text-decoration:none;padding:0 22px;min-height:48px;display:inline-flex;align-items:center;border-radius:999px}
+.btn:hover{color:#FFFFFF;background:#1A2150}
+.tl{font-size:15px;font-weight:400;text-decoration:none;color:#28326F;border-bottom:1px solid #E07A2E;min-height:32px;display:inline-flex;align-items:center}
+.meta3{display:flex;margin:28px -12px 0;padding:14px 0;border-top:1px solid #DADCE6;border-bottom:1px solid #DADCE6}
+.meta3 div{display:flex;flex-direction:column;gap:4px;padding:0 12px;border-left:1px solid #DADCE6}
+.meta3 div:first-child{border-left:0}
+.meta3 dt{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190}.meta3 dd{margin:0;font-size:15px;font-weight:400;color:#28326F}
+.founding{margin:14px 0 0}
+.hbook{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:end;text-decoration:none}
+.hbook img{display:block;width:120px;height:auto;border-radius:3px;box-shadow:0 10px 28px rgba(20,26,70,.22)}
+.hbook .t,.row .t{display:flex;flex-direction:column;gap:6px}
+.hbook .h{font-size:24px;font-weight:300;line-height:1.15;color:#28326F}
+.hbook .x,.row .x{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:15px;line-height:1.45;color:#5A6190}
+#hero-next{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:20px;padding:14px 0;border-top:1px solid #DADCE6;border-bottom:1px solid #DADCE6}
+#hero-next p{margin:0;font-size:15px;color:#28326F}
+#hero-next a{font-size:15px;font-weight:500;text-decoration:none;color:#28326F;border-bottom:1px solid #E07A2E}
+.hsec{margin-top:48px;padding-top:20px;border-top:1px solid #DADCE6}
+.hsec h2{margin:0 0 16px;font-weight:300;font-size:28px;line-height:1.12;letter-spacing:-.4px;color:#28326F}
+.hsec p{margin:0 0 14px;font-size:17px;line-height:1.7;color:#3E4360}
+.hsec p a,.cities summary{color:#28326F;text-decoration:none;border-bottom:1px solid #E07A2E}
+.rows{list-style:none;margin:0 0 20px;padding:0;counter-reset:n}
+.rows li{counter-increment:n;display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 14px;padding:16px 0;border-top:1px solid #DADCE6}
+.rows li:last-child{border-bottom:1px solid #DADCE6}
+.rows li::before{content:counter(n,decimal-leading-zero);grid-row:span 2;font-size:28px;font-weight:300;line-height:1;color:#28326F}
+.rows li span:first-child{font-size:19px;font-weight:400;color:#28326F;line-height:1.3;padding-top:3px}
+.rows li span+span{font-size:16px;line-height:1.55;color:#3E4360}
+.meta3.wide{margin:4px -12px 18px}
+.cities summary{cursor:pointer;font-size:16px;font-weight:400;list-style:none;display:inline-flex;min-height:44px;align-items:center;border:0}
+.cities summary::after{content:" +";color:#B4581C}
+.cities[open] summary::after{content:" −"}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0 18px}
+.grid4 figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.grid4 img{display:block;width:100%;height:190px;object-fit:cover;border-radius:4px}
+.grid4 figcaption{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;line-height:1.55}
+.grid4 figcaption b{display:block;color:#28326F;font-weight:500}
+.ways{display:flex;flex-wrap:wrap;gap:8px}
+.ways .lbl{border:1px solid #DADCE6;border-radius:3px;padding:8px 10px}
+.sessions{margin:18px 0 12px;border-top:1px solid #DADCE6}
+.sessions>div{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:14px 0;border-bottom:1px solid #DADCE6;align-items:baseline}
+.sessions dt{font-size:18px;font-weight:400;color:#28326F}
+.sessions dd{margin:0;font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;color:#B4581C;text-align:right}
+.sessions dd span{display:block;color:#5A6190;margin-top:2px}
+.sessions dd .s-details{text-transform:none;letter-spacing:0;font-size:13px;font-weight:300}
+.sessions .nv-done dt,.sessions .nv-done dd{text-decoration:line-through;opacity:.5}
+#session-notice{margin:14px 0 0;padding:10px 0 10px 14px;border-left:2px solid #E07A2E;font-size:15px;color:#3E4360}
+.sj a{font-weight:500}
+.sj span{font-size:14px;color:#5A6190}
+.evline{padding:14px 0;border-top:1px solid #DADCE6;border-bottom:1px solid #DADCE6}
+.evline .lbl{margin-right:8px;color:#B4581C}
+.also .row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid #DADCE6;text-decoration:none}
+.also .row:last-child{border-bottom:1px solid #DADCE6}
+.also .n{font-size:28px;font-weight:300;line-height:1;color:#28326F}
+.also .h{font-size:20px;font-weight:400;color:#28326F}
+.also .row:hover .h{color:#1A2150}
+.home .pq{margin:56px 0 0;padding:28px 0;border-top:1px solid #DADCE6;border-bottom:1px solid #DADCE6;text-align:center}
+.home .pq blockquote{margin:0 auto;max-width:760px;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:300;font-size:26px;line-height:1.4;color:#28326F}
+.joinsec{border-top:1px solid #28326F}
+.joinsec iframe{display:none}
+.joinsec input[name="website"]{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.joinsec form{display:flex;flex-direction:column;gap:8px;max-width:520px;position:relative}
+.joinsec label,.joinsec legend{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;color:#28326F;margin-top:10px}
+.joinsec fieldset{margin:6px 0 0;padding:0;border:0;display:flex;flex-direction:column;gap:6px}
+.joinsec fieldset label{display:flex;gap:10px;align-items:center;font-size:16px;font-weight:300;letter-spacing:0;text-transform:none;color:#3E4360;margin:0;min-height:40px}
+.joinsec input[type=text],.joinsec input[type=email]{font:inherit;font-size:16px;font-weight:300;color:#28326F;background:#FFFFFF;border:1px solid #DADCE6;border-radius:3px;padding:0 14px;min-height:48px;width:100%}
+.joinsec input:focus{outline:2px solid #E07A2E;outline-offset:1px;border-color:#28326F}
+.joinsec input[type=radio]{width:18px;height:18px;margin:0;accent-color:#28326F}
+.joinsec button{margin-top:12px;align-self:flex-start;font:inherit;font-size:15px;font-weight:500;color:#FFFFFF;background:#28326F;border:0;border-radius:999px;padding:0 28px;min-height:48px;cursor:pointer}
+.joinsec button:disabled{opacity:.6}
+.joinsec form p{font-size:14px;line-height:1.55;color:#5A6190;margin:2px 0 0}
+.joinsec #form-status{font-size:15px;color:#28326F;min-height:22px}
+.joinsec #form-status a{color:#28326F!important}
+@media (min-width:900px){
+ .home{padding-top:8px}
+ .hhero{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:64px;align-items:end;padding:56px 0 16px}
+ .hhero h1{font-size:72px;letter-spacing:-2px}
+ .home .stand{font-size:21px;max-width:560px}
+ .hbook{grid-template-columns:200px 1fr;gap:24px}
+ .hbook img{width:200px}
+ .hbook .h{font-size:28px}
+ .hsec{display:grid;grid-template-columns:320px minmax(0,1fr);gap:48px;margin-top:80px;padding-top:28px}
+ .hsec>div{max-width:720px}
+ .hsec h2{font-size:36px;letter-spacing:-.6px}
+ .grid4{grid-template-columns:repeat(4,1fr)}
+ .grid4 img{height:260px}
+ .home .pq{margin-top:80px;padding:44px 0}
+ .home .pq blockquote{font-size:34px}
+}
 </style>
 </head>
 <body>
-<div style="background: #FFFFFF; color: #28326F; font-family: Outfit, system-ui, sans-serif; line-height: 1.5; min-height: 100vh">
-
-<div class="nv-dark">
-<svg aria-hidden="true" class="nv-pile" viewBox="0 -6 52 60" fill="none" stroke="#FFFFFF" stroke-width="0.35"><rect x="0" y="42" width="39" height="12" rx="1"/><rect x="41" y="42" width="10.92" height="12" rx="1"/><rect x="0" y="28" width="10.92" height="12" rx="1"/><rect x="12.92" y="28" width="31.2" height="12" rx="1"/><rect x="0" y="14" width="28.08" height="12" rx="1"/><rect x="30.08" y="14" width="9.36" height="12" rx="1"/><g transform="rotate(9 39.44 12)"><rect x="0" y="0" width="7.8" height="12" rx="1"/><rect x="9.8" y="0" width="29.64" height="12" rx="1"/></g></svg>
-<div class="nv-glow" aria-hidden="true"></div>
-<header class="nv-head" style="position: relative; max-width: 1180px; margin: 0 auto; padding: 20px 24px; display: flex; gap: 16px; align-items: center; justify-content: space-between">
-<a href="#top" aria-label="Nouveau home" class="nv-link"><svg aria-hidden="true" class="nv-logo" style="height: 24px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5606.679465776294 700"><g fill="#28326F"><path d="M76 700V0H156L191 132V700ZM561 700 142 153 156 0 575 547ZM561 700 526 577V0H641V700Z"/><path d="M1215 710Q1140 710 1075.0 682.0Q1010 654 961.0 604.5Q912 555 884.5 489.5Q857 424 857 349Q857 274 884.5 209.0Q912 144 960.5 94.5Q1009 45 1073.5 17.5Q1138 -10 1213 -10Q1288 -10 1352.5 17.5Q1417 45 1466.0 94.5Q1515 144 1542.5 209.5Q1570 275 1570 350Q1570 425 1542.5 490.5Q1515 556 1466.5 605.0Q1418 654 1353.5 682.0Q1289 710 1215 710ZM1213 600Q1284 600 1337.5 568.0Q1391 536 1421.5 479.5Q1452 423 1452 349Q1452 294 1434.5 248.5Q1417 203 1385.0 169.5Q1353 136 1309.5 118.0Q1266 100 1213 100Q1143 100 1089.5 131.5Q1036 163 1005.5 219.0Q975 275 975 349Q975 404 992.5 450.5Q1010 497 1041.5 530.0Q1073 563 1117.0 581.5Q1161 600 1213 600Z"/><path d="M2057 710Q1978 710 1915.0 674.0Q1852 638 1815.5 575.5Q1779 513 1779 434V0H1894V433Q1894 484 1915.5 521.5Q1937 559 1974.0 579.5Q2011 600 2057 600Q2104 600 2140.0 579.5Q2176 559 2197.0 521.5Q2218 484 2218 434V0H2333V435Q2333 514 2297.0 576.0Q2261 638 2199.0 674.0Q2137 710 2057 710Z"/><path d="M2808 700 2525 0H2650L2871 567H2827L3050 0H3173L2888 700Z"/><g transform="translate(3367 0) scale(11.686143572621035) translate(-0.0 5.899999999999999)"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g><path d="M4138.679465776294 700 4426.679465776294 0H4506.679465776294L4792.679465776294 700H4668.679465776294L4444.679465776294 133H4486.679465776294L4260.679465776294 700ZM4280.679465776294 565V465H4651.679465776294V565Z"/><path d="M5262.679465776294 710Q5183.679465776294 710 5120.679465776294 674.0Q5057.679465776294 638 5021.179465776294 575.5Q4984.679465776294 513 4984.679465776294 434V0H5099.679465776294V433Q5099.679465776294 484 5121.179465776294 521.5Q5142.679465776294 559 5179.679465776294 579.5Q5216.679465776294 600 5262.679465776294 600Q5309.679465776294 600 5345.679465776294 579.5Q5381.679465776294 559 5402.679465776294 521.5Q5423.679465776294 484 5423.679465776294 434V0H5538.679465776294V435Q5538.679465776294 514 5502.679465776294 576.0Q5466.679465776294 638 5404.679465776294 674.0Q5342.679465776294 710 5262.679465776294 710Z"/></g></svg></a>
-<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center; font-size: 15px">
-<a href="#how" class="nv-nav nv-link" style="text-decoration: none">How it works</a>
-<a href="#read" class="nv-nav nv-link" style="text-decoration: none">This month</a>
-<a href="#join" class="nv-headjoin" style="background: #28326F; color: #FFFFFF; text-decoration: none; font-weight: 500; padding: 12px 22px; border-radius: 999px; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; white-space: nowrap">Join<span class="nv-wide">&nbsp;Nouveau</span></a>
-</nav>
-</header>
-
-<main>
-
-<section id="top" class="nv-sec" style="position: relative; max-width: 1180px; margin: 0 auto; padding: 40px 24px 80px; display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
-<div style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
-<p class="nv-anim" style="margin: 0; font-size: 14px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: #F2A66B">Since 2021 · online and in 11 cities</p>
-<h1 class="nv-hero-h1 nv-anim" style="animation-delay: .1s">Stay in touch with<br><span class="nv-reading">your reading.<svg aria-hidden="true" viewBox="0 0 480 34" preserveAspectRatio="none"><path d="M6 22 C 70 9, 120 27, 190 17 S 320 6, 372 15 S 452 24, 474 11" fill="none" stroke="#E07A2E" stroke-width="7" stroke-linecap="round"/></svg></span></h1>
-<p class="nv-anim" style="margin: 14px 0 0; font-size: 20px; font-weight: 300; line-height: 1.5; color: #D6D9EC; max-width: 540px; animation-delay: .3s">A relaxed book club for busy people. Read the book of the month, your own, or nothing this week. Free to join.</p>
-<div class="nv-anim" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center; animation-delay: .45s">
-<a href="#join" class="nv-btn" style="background: #FFFFFF; color: #1E2558; text-decoration: none; font-weight: 500; font-size: 18px; padding: 16px 30px; border-radius: 999px">Join Nouveau</a>
-<a href="#how" class="nv-link" style="font-weight: 500; font-size: 17px">How it works →</a>
+<header class="etop"><a class="home" href="/" aria-label="Nouveau home"><svg aria-hidden="true" style="height: 22px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5606.679465776294 700"><g fill="#28326F"><path d="M76 700V0H156L191 132V700ZM561 700 142 153 156 0 575 547ZM561 700 526 577V0H641V700Z"/><path d="M1215 710Q1140 710 1075.0 682.0Q1010 654 961.0 604.5Q912 555 884.5 489.5Q857 424 857 349Q857 274 884.5 209.0Q912 144 960.5 94.5Q1009 45 1073.5 17.5Q1138 -10 1213 -10Q1288 -10 1352.5 17.5Q1417 45 1466.0 94.5Q1515 144 1542.5 209.5Q1570 275 1570 350Q1570 425 1542.5 490.5Q1515 556 1466.5 605.0Q1418 654 1353.5 682.0Q1289 710 1215 710ZM1213 600Q1284 600 1337.5 568.0Q1391 536 1421.5 479.5Q1452 423 1452 349Q1452 294 1434.5 248.5Q1417 203 1385.0 169.5Q1353 136 1309.5 118.0Q1266 100 1213 100Q1143 100 1089.5 131.5Q1036 163 1005.5 219.0Q975 275 975 349Q975 404 992.5 450.5Q1010 497 1041.5 530.0Q1073 563 1117.0 581.5Q1161 600 1213 600Z"/><path d="M2057 710Q1978 710 1915.0 674.0Q1852 638 1815.5 575.5Q1779 513 1779 434V0H1894V433Q1894 484 1915.5 521.5Q1937 559 1974.0 579.5Q2011 600 2057 600Q2104 600 2140.0 579.5Q2176 559 2197.0 521.5Q2218 484 2218 434V0H2333V435Q2333 514 2297.0 576.0Q2261 638 2199.0 674.0Q2137 710 2057 710Z"/><path d="M2808 700 2525 0H2650L2871 567H2827L3050 0H3173L2888 700Z"/><g transform="translate(3367 0) scale(11.686143572621035) translate(-0.0 5.899999999999999)"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g><path d="M4138.679465776294 700 4426.679465776294 0H4506.679465776294L4792.679465776294 700H4668.679465776294L4444.679465776294 133H4486.679465776294L4260.679465776294 700ZM4280.679465776294 565V465H4651.679465776294V565Z"/><path d="M5262.679465776294 710Q5183.679465776294 710 5120.679465776294 674.0Q5057.679465776294 638 5021.179465776294 575.5Q4984.679465776294 513 4984.679465776294 434V0H5099.679465776294V433Q5099.679465776294 484 5121.179465776294 521.5Q5142.679465776294 559 5179.679465776294 579.5Q5216.679465776294 600 5262.679465776294 600Q5309.679465776294 600 5345.679465776294 579.5Q5381.679465776294 559 5402.679465776294 521.5Q5423.679465776294 484 5423.679465776294 434V0H5538.679465776294V435Q5538.679465776294 514 5502.679465776294 576.0Q5466.679465776294 638 5404.679465776294 674.0Q5342.679465776294 710 5262.679465776294 710Z"/></g></svg></a><nav aria-label="Main"><a class="lbl" href="/books">Books</a><a class="lbl" href="/journal">Journal</a><a class="lbl" href="/event">Next event</a><a class="lbl" href="/league">For book clubs</a><a class="joinbtn" href="/#join"><span class="short">Join</span><span class="long">Join Nouveau</span></a></nav></header>
+<nav class="secrow" aria-label="Sections"><a href="/books">Books</a><a href="/journal">Journal</a><a href="/event">Next event</a><a href="/league">For book clubs</a></nav>
+<main class="ed home">
+<div class="issue"><span class="lbl">Nouveau · Since 2021</span><span class="lbl">January 2027</span></div>
+<section id="top" class="hhero">
+<div class="hl">
+<h1>Stay in touch with your reading.</h1>
+<p class="stand">A relaxed book club for busy people. Read the book of the month, your own, or nothing this week. Free to join.</p>
+<div class="ctas"><a class="btn" href="#join">Join Nouveau</a><a class="tl" href="#how">How it works</a></div>
+<dl class="meta3"><div><dt>Since</dt><dd>2021</dd></div><div><dt>Cities</dt><dd>11</dd></div><div><dt>Fees</dt><dd>None</dd></div></dl>
+<p class="lbl founding">Founding members: free for life</p>
 </div>
-<p style="margin: 0; font-size: 15px; color: #A9B0D6">Founding members: free for life.</p>
-</div>
-<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 16px">
-<div id="books" class="nv-car" role="group" aria-roledescription="carousel" aria-label="Books of the month">
-<div class="nv-book" data-slot="current"><picture><source srcset="baba-segi-cover.webp" type="image/webp"><img src="baba-segi-cover.jpg" width="708" height="999" alt="Cover of The Secret Lives of Baba Segi's Wives by Lola Shoneyin" draggable="false"></picture></div>
-</div>
-<div style="display: flex; align-items: center; gap: 14px">
-<button type="button" class="nv-arrow" id="book-prev" aria-label="Previous book">‹</button>
-<div style="min-width: 190px; text-align: center; display: flex; flex-direction: column; gap: 2px" aria-live="polite">
-<span id="book-label" style="font-size: 12px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: #9FD3F0">This month</span>
-<span id="book-caption" style="font-size: 16px; font-weight: 500">The Secret Lives of Baba Segi's Wives</span>
-</div>
-<button type="button" class="nv-arrow" id="book-next" aria-label="Next book">›</button>
-</div>
-<div id="hero-next" style="display: flex; flex-direction: column; align-items: center; gap: 0">
-<p style="margin: 0; font-size: 13px; color: #A9B0D6">Next session: <span id="hero-next-text" style="color: #FFFFFF; font-weight: 500">First meet · Sat 26 Dec</span></p>
-<a id="hero-next-join" href="https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP" target="_blank" rel="noopener" class="nv-link" style="font-size: 15px; font-weight: 500">Join on Clubhouse →</a>
-</div>
-</div>
-</section>
-</div>
-
-<section id="chapters" style="background: #F4F5FA">
-<div class="nv-sec" style="max-width: 1180px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 24px">
-<h2 style="margin: 0; font-weight: 300; font-size: clamp(30px, 4.5vw, 46px); line-height: 1.1; letter-spacing: -1px">Life got busy. <span class="nv-brush" style="font-family: Fraunces, Georgia, serif; font-style: italic">Reading slipped.</span></h2>
-<ul class="nv-pains" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px">
-<li>Clubs that feel like homework</li>
-<li>Fees and too many apps</li>
-<li>No one to talk books with</li>
-</ul>
-<p style="margin: 0; font-size: 19px; font-weight: 300; color: #4A4F68; max-width: 640px">We keep what members love and drop what gets in the way: no fees, no pressure to finish and one app for everything.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
-<span class="nv-chip">500+ in our community</span>
-<span class="nv-chip">5 countries</span>
-<span class="nv-chip">Since 2021</span>
-</div>
-<details class="nv-cities">
-<summary class="nv-link">Chapters in 11 cities</summary>
-<p style="margin: 6px 0 0; font-size: 15px; color: #5A6190">Lagos, Abuja, Kaduna, Ilorin, London, Birmingham, Toronto, Ottawa, Berlin, Philadelphia and Miami. Meet locally where there's a chapter, or join online from anywhere.</p>
-</details>
+<div class="hr">
+<a class="hbook" href="/books/the-lion-women-of-tehran"><picture><source srcset="/covers/the-lion-women-of-tehran.webp" type="image/webp"><img src="/covers/the-lion-women-of-tehran.jpg" width="387" height="589" alt="Cover of The Lion Women of Tehran by Marjan Kamali" class="cover" decoding="async"></picture>
+<span class="t"><span class="lbl">Book of the month · January</span><span class="h">The Lion Women of Tehran</span><span class="x">Marjan Kamali</span></span></a>
+<div id="hero-next"><p class="lbl">Next session</p><p><span id="hero-next-text">Silent reading · Sun 10 Jan · 8:15 PM WAT</span></p><a id="hero-next-join" href="https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP" target="_blank" rel="noopener">Join on Clubhouse</a></div>
 </div>
 </section>
 
-
-<section id="meet" style="max-width: 1180px; margin: 0 auto; padding: 72px 24px 8px; display: flex; flex-direction: column; gap: 20px">
-<h2 class="nv-h2s" style="margin: 0; font-weight: 300; font-size: clamp(30px, 4.5vw, 46px); line-height: 1.1; letter-spacing: -1px">We meet <span class="nv-brush" style="font-family: Fraunces, Georgia, serif; font-style: italic">wherever the experience is.</span></h2>
-<p style="margin: 0; font-size: 19px; font-weight: 300; color: #4A4F68; max-width: 680px">No fixed venue. The group picks the experience, and the place changes each time: a garden afternoon, a café evening, a hike, a paint-and-sip.</p>
-<ul class="nv-meet">
-<li><figure><img src="photos/launch-succoth-garden-ilorin.webp" width="1400" height="933" loading="lazy" alt="Nouveau members at the club's 2021 launch in a garden in Ilorin"><figcaption><b>Our launch, Ilorin</b>2021, while we were still at university</figcaption></figure></li>
-<li><figure><img src="photos/paint-and-sip-kaduna.webp" width="1050" height="1400" loading="lazy" alt="A long low table set for a Nouveau paint-and-sip afternoon in Kaduna"><figcaption><b>Paint-and-sip, Kaduna</b>Tea, canvases and a book to talk about</figcaption></figure></li>
-<li><figure><img src="photos/sobi-hills-hike-ilorin.webp" width="1000" height="1334" loading="lazy" alt="A Nouveau member resting with her Nouveau tote on Sobi Hill in Ilorin"><figcaption><b>Hike, Sobi Hill</b>Ilorin, 2024</figcaption></figure></li>
-<li><figure><img src="photos/bocados-abuja.webp" width="1400" height="1050" loading="lazy" alt="Nouveau members laughing together at a restaurant meetup in Abuja"><figcaption><b>Restaurant meetup, Abuja</b>Food, cards and conversation</figcaption></figure></li>
-</ul>
-<p style="margin: 0; font-size: 15px; color: #5A6190">More from <a href="/ilorin" class="nv-link" style="font-weight: 500">Nouveau in Ilorin</a> and <a href="/kaduna" class="nv-link" style="font-weight: 500">Nouveau in Kaduna</a>, or read <a href="/about" class="nv-link" style="font-weight: 500">our story</a>. Photos of the launch by Second Slave.</p>
-</section>
-<section id="how" style="background: #28326F; color: #FFFFFF">
-<div class="nv-sec" style="max-width: 1180px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 28px">
-<h2 style="margin: 0; font-weight: 300; font-size: clamp(30px, 4.5vw, 46px); line-height: 1.1; letter-spacing: -1px; color: #FFFFFF">How it works</h2>
-<ol class="nv-steps" style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
-<li><span class="nv-num">1</span><span><b>Join in two minutes.</b></span></li>
-<li><span class="nv-num">2</span><span><b>Read what suits you.</b> The free app keeps your place on any device.</span></li>
-<li><span class="nv-num">3</span><span><b>Drop in when you can.</b> Listen, read along or chat.</span></li>
+<section id="chapters" class="hsec">
+<h2>Life got busy. Reading slipped.</h2>
+<div>
+<ol class="rows">
+<li><span>Clubs that feel like homework</span></li>
+<li><span>Fees and too many apps</span></li>
+<li><span>No one to talk books with</span></li>
 </ol>
-<ul class="nv-ways" aria-label="Ways we read" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px">
-<li>Book of the month</li>
-<li>Silent reading</li>
-<li>Read-aloud days</li>
-</ul>
+<p>We keep what members love and drop what gets in the way: no fees, no pressure to finish and one app for everything.</p>
+<dl class="meta3 wide"><div><dt>Community</dt><dd>500+ readers</dd></div><div><dt>Countries</dt><dd>5</dd></div><div><dt>Since</dt><dd>2021</dd></div></dl>
+<details class="cities"><summary>Chapters in 11 cities</summary><p>Lagos, Abuja, Kaduna, Ilorin, London, Birmingham, Toronto, Ottawa, Berlin, Philadelphia and Miami. Meet locally where there&#39;s a chapter, or join online from anywhere.</p></details>
 </div>
 </section>
 
-<section id="read" style="max-width: 1180px; margin: 0 auto; padding: 72px 24px 24px; display: flex; flex-wrap: wrap; gap: 24px">
-<div class="nv-card" style="flex: 1 1 100%; min-width: 0; border: 1px solid #DDE0EE; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
-<p style="margin: 0; font-size: 14px; font-weight: 500; color: #1E5F85; text-transform: uppercase; letter-spacing: 0.4px">This month, if you'd like</p>
-<div style="display: flex; flex-direction: column; gap: 4px">
-<h2 style="margin: 0; font-size: 26px; font-weight: 500">The Secret Lives of Baba Segi's Wives</h2>
-<p style="margin: 0; color: #5A6190">by Lola Shoneyin</p>
+<section id="meet" class="hsec">
+<h2>We meet wherever the experience is.</h2>
+<div>
+<p>No fixed venue. The group picks the experience, and the place changes each time: a garden afternoon, a café evening, a hike, a paint-and-sip.</p>
+<div class="grid4">
+<figure><img src="/photos/launch-succoth-garden-ilorin.webp" width="1400" height="933" loading="lazy" decoding="async" alt="Nouveau members at the club&#39;s 2021 launch in a garden in Ilorin"><figcaption><b>Our launch, Ilorin</b>2021 · Photo: Second Slave</figcaption></figure>
+<figure><img src="/photos/paint-and-sip-kaduna.webp" width="1050" height="1400" loading="lazy" decoding="async" alt="A long low table set for a Nouveau paint-and-sip afternoon in Kaduna"><figcaption><b>Paint-and-sip, Kaduna</b>Tea, canvases and a book</figcaption></figure>
+<figure><img src="/photos/sobi-hills-hike-ilorin.webp" width="1000" height="1334" loading="lazy" decoding="async" alt="A Nouveau member resting with her Nouveau tote on Sobi Hill in Ilorin"><figcaption><b>Hike, Sobi Hill</b>Ilorin</figcaption></figure>
+<figure><img src="/photos/bocados-abuja.webp" width="1400" height="1050" loading="lazy" decoding="async" alt="Nouveau members laughing together at a restaurant meetup in Abuja"><figcaption><b>Restaurant meetup, Abuja</b>Food, cards and conversation</figcaption></figure>
 </div>
-<p style="margin: 0; color: #4A4F68; font-weight: 300">Four wives, one husband, a house full of secrets. Read it, watch the film, or both.</p>
-<p id="session-notice" hidden style="margin: 0; font-size: 14px; color: #9A4A12; font-weight: 500"></p>
-<dl id="sessions" class="nv-dates">
-<div data-date="2026-12-13" data-time="8:45 PM WAT"><dt>Silent reading</dt><dd>Sun 13 Dec<span>8:45 PM WAT</span></dd></div>
-<div data-date="2026-12-20" data-time="8:45 PM WAT" data-link="https://www.clubhouse.com/i/secret-lives-of-baba-segis-wives-read-aloud/RerQvEBx"><dt>Read-aloud</dt><dd>Sun 20 Dec<span>8:45 PM WAT</span><span class="s-details">Chapters 16 to 19, read by Tobi, Rahma, Biebs and Tobi</span></dd></div>
-<div data-date="2026-12-26"><dt>First meet</dt><dd>Sat 26 Dec</dd></div>
+<p>More from <a href="/ilorin">Nouveau in Ilorin</a> and <a href="/kaduna">Nouveau in Kaduna</a>, or read <a href="/about">our story</a>.</p>
+</div>
+</section>
+
+<section id="how" class="hsec">
+<h2>How it works</h2>
+<div>
+<ol class="rows">
+<li><span>Join in two minutes.</span><span>Free, with everything for the next session in your inbox.</span></li>
+<li><span>Read what suits you.</span><span>The free app keeps your place on any device.</span></li>
+<li><span>Drop in when you can.</span><span>Listen, read along or chat.</span></li>
+</ol>
+<p class="ways"><span class="lbl">Book of the month</span><span class="lbl">Silent reading</span><span class="lbl">Read-aloud days</span></p>
+</div>
+</section>
+
+<section id="read" class="hsec">
+<h2>This month, if you&#39;d like</h2>
+<div>
+<p class="stand">Two girls who meet as seven-year-olds in 1950s Tehran, and a friendship tested across decades and continents. Read it, or read your own book.</p>
+<p id="session-notice" hidden></p>
+<dl id="sessions" class="sessions">
+<div data-date="2027-01-10" data-time="8:15 PM WAT"><dt>Silent reading</dt><dd>Sun 10 Jan<span>8:15 PM WAT</span></dd></div>
+<div data-date="2027-01-17" data-time="8:15 PM WAT"><dt>Read-aloud</dt><dd>Sun 17 Jan<span>8:15 PM WAT</span></dd></div>
+<div data-date="2027-01-23" data-time="8:15 PM WAT"><dt>Discussion</dt><dd>Sat 23 Jan<span>8:15 PM WAT</span></dd></div>
 </dl>
-<div style="display: flex; flex-direction: column; gap: 4px">
-<a id="session-join" href="https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP" target="_blank" rel="noopener" class="nv-link" style="font-weight: 500">Join the sessions on Clubhouse →</a>
-<p style="margin: 0; font-size: 13px; color: #5A6190">Sessions run on Clubhouse. The link opens the next session's room.</p>
-</div>
-<p class="nv-event" style="margin: 0; padding-top: 14px; border-top: 1px solid #DDE0EE; font-size: 15px; color: #4A4F68"><b style="color: #28326F">Next event: Nouveau: The Return</b> · Sat 30 Jan, 4:00 PM WAT · Abuja and Lagos · <a href="/event" style="font-weight: 500">RSVP →</a></p>
+<p class="sj"><a id="session-join" href="https://www.clubhouse.com/i/the-secret-lives-of-baba-segis-wives/DQPda9GP" target="_blank" rel="noopener">Join the sessions on Clubhouse →</a><br><span>Sessions run on Clubhouse. The link opens the next session&#39;s room.</span></p>
+<p class="evline"><span class="lbl">Next event</span> <a href="/event">Nouveau: The Return</a> · Sat 30 Jan, 4:00 PM WAT · Abuja and Lagos</p>
+<p><a href="/books/the-lion-women-of-tehran">About the book, questions and where to get it</a></p>
 </div>
 </section>
 
-<section style="max-width: 1180px; margin: 0 auto; padding: 24px 24px 0; display: flex; flex-wrap: wrap; gap: 24px">
-<div id="app" class="nv-card" style="flex: 1 1 300px; min-width: 0; border: 1px solid #DDE0EE; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
-<p style="margin: 0; font-size: 14px; font-weight: 500; color: #1E5F85; text-transform: uppercase; letter-spacing: 0.4px">For readers</p>
-<h2 style="margin: 0; font-size: 22px; font-weight: 500">The Nouveau app</h2>
-<p style="margin: 0; color: #4A4F68; font-weight: 300">Your book, plan and sessions in one place.</p>
-<a href="/app/" class="nv-link" style="font-weight: 500">Open the app →</a>
-</div>
-<div id="league" class="nv-card" style="flex: 1 1 300px; min-width: 0; border: 1px solid #DDE0EE; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
-<p style="margin: 0; font-size: 14px; font-weight: 500; color: #1E5F85; text-transform: uppercase; letter-spacing: 0.4px">For book clubs</p>
-<h2 style="margin: 0; font-size: 22px; font-weight: 500">The Nouveau League</h2>
-<p style="margin: 0; color: #4A4F68; font-weight: 300">A free app for book clubs, opening in January.</p>
-<a href="/league" class="nv-link" style="font-weight: 500">Sign up your club →</a>
+<section class="hsec">
+<h2>Also from Nouveau</h2>
+<div class="also">
+<a class="row" href="/app/"><span class="n">01</span><span class="t"><span class="lbl">For readers</span><span class="h">The Nouveau app</span><span class="x">Your book, plan and sessions in one place.</span></span></a>
+<a class="row" href="/league"><span class="n">02</span><span class="t"><span class="lbl">For book clubs</span><span class="h">The Nouveau League</span><span class="x">A free app for book clubs, opening in January.</span></span></a>
+<a class="row" href="/journal/too-busy-to-finish-the-book"><span class="n">03</span><span class="t"><span class="lbl">From the journal</span><span class="h">Too busy to finish the book?</span><span class="x">Four ways to keep the company when the reading slips.</span></span></a>
 </div>
 </section>
 
-<p class="nv-sec" style="max-width: 1180px; margin: 0 auto; padding: 48px 24px 0; font-size: clamp(20px, 2.6vw, 26px); font-weight: 300; line-height: 1.35">Without a nudge, reading becomes something you used to do. <span style="font-family: Fraunces, Georgia, serif; font-style: italic">With Nouveau, good company is never far.</span></p>
+<figure class="pq"><blockquote>Without a nudge, reading becomes something you used to do. With Nouveau, good company is never far.</blockquote></figure>
 
-<section id="join" style="max-width: 1180px; margin: 0 auto; padding: 32px 24px 96px">
-<div style="background: #28326F; color: #FFFFFF; border-radius: 24px; padding: clamp(36px, 5vw, 56px) clamp(24px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 40px">
-<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
-<h2 style="margin: 0; font-weight: 300; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; color: #FFFFFF">Join Nouveau</h2>
-<p style="margin: 0; color: #D6D9EC; font-size: 18px; font-weight: 300">Free. We'll send you everything for the next session.</p>
-</div>
-<iframe name="signup-target" title="Sign-up submission" tabindex="-1" aria-hidden="true" style="display: none"></iframe>
-<form id="signup" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="signup-target" style="flex: 1 1 360px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
-<label for="name" style="font-size: 14px">First name</label>
-<input id="name" name="name" type="text" required autocomplete="given-name" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F">
-<label for="email" style="font-size: 14px">Email address</label>
-<input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F">
-<label for="city" style="font-size: 14px">City</label>
-<input id="city" name="city" type="text" autocomplete="address-level2" list="city-list" placeholder="e.g. Abuja, London, Toronto" style="font: inherit; font-size: 16px; padding: 15px 18px; border-radius: 999px; border: none; color: #28326F">
+<section id="join" class="hsec joinsec">
+<div><h2>Join Nouveau</h2><p>Free. We&#39;ll send you everything for the next session.</p></div>
+<div>
+<iframe name="signup-target" title="Sign-up submission" tabindex="-1" aria-hidden="true"></iframe>
+<form id="signup" action="https://script.google.com/macros/s/AKfycbzKDMGCG0GwRc_ql7lI3rtB5hRdDd1UUR1Y4uxx65oL_WmMrgIN527SpT4FGCQPa2XA/exec" method="POST" target="signup-target">
+<label for="name">First name</label>
+<input id="name" name="name" type="text" required autocomplete="given-name">
+<label for="email">Email address</label>
+<input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="city">City</label>
+<input id="city" name="city" type="text" autocomplete="address-level2" list="city-list" placeholder="e.g. Abuja, London, Toronto">
 <input type="hidden" name="source" value="">
-<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px">
+<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <datalist id="city-list"><option value="Lagos"><option value="Abuja"><option value="Kaduna"><option value="Ilorin"><option value="London"><option value="Birmingham"><option value="Toronto"><option value="Ottawa"><option value="Berlin"><option value="Philadelphia"><option value="Miami"></datalist>
-<fieldset style="margin: 6px 0 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 10px">
-<legend style="padding: 0; margin-bottom: 10px; font-size: 14px">Which one are you?</legend>
-<label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input name="pioneer" type="radio" value="No" required style="width: 18px; height: 18px; margin: 0"> I'm new to Nouveau</label>
-<label style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 300"><input name="pioneer" type="radio" value="Yes" style="width: 18px; height: 18px; margin: 0"> I'm a founding member (I was a member before)</label>
+<fieldset>
+<legend>Which one are you?</legend>
+<label><input name="pioneer" type="radio" value="No" required> I'm new to Nouveau</label>
+<label><input name="pioneer" type="radio" value="Yes"> I'm a founding member (I was a member before)</label>
 </fieldset>
-<p style="margin: 6px 0 0; font-size: 14px; font-weight: 300; line-height: 1.5; color: #D4D8EC">Founding members are confirmed straight away. New members are confirmed within 3 days.</p>
-<div class="ts-slot"></div>
-<button type="submit" style="margin-top: 6px; font: inherit; font-weight: 500; font-size: 16px; padding: 15px; border-radius: 999px; border: none; background: #FFFFFF; color: #28326F; cursor: pointer">Request to join</button>
-<p style="margin: 2px 0 0; font-size: 13px; font-weight: 300; line-height: 1.5; color: #BFC6E4">By joining, you agree to receive Nouveau emails. See our <a href="/privacy" style="color: #FFFFFF">privacy notice</a>.</p>
-<p id="form-status" role="status" aria-live="polite" style="margin: 4px 0 0; min-height: 22px; font-size: 15px; font-weight: 300; color: #FFFFFF"></p>
+<p>Founding members are confirmed straight away. New members are confirmed within 3 days.</p>
+<div class="ts-slot" data-theme="light"></div>
+<button type="submit">Request to join</button>
+<p>By joining, you agree to receive Nouveau emails. See our <a href="/privacy">privacy notice</a>.</p>
+<p id="form-status" role="status" aria-live="polite"></p>
 </form>
 </div>
 </section>
-
 </main>
-
-<footer style="max-width: 1180px; margin: 0 auto; padding: 0 24px 48px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; font-size: 14px; color: #5A6190">
-<svg role="img" aria-label="Nouveau" style="height: 40px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0.00 -5.90 52.00 59.90"><g fill="#28326F"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g></svg>
-<div style="display: flex; flex-direction: column; gap: 4px" class="nv-footer">
-<div class="nv-foot" style="display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center"><a href="#how" class="nv-link nv-phone" style="text-decoration: none; color: #5A6190">How it works</a><a href="#read" class="nv-link nv-phone" style="text-decoration: none; color: #5A6190">This month</a><a href="/about" class="nv-link" style="text-decoration: none; color: #5A6190">About</a><a href="/guide" class="nv-link" style="text-decoration: none; color: #5A6190">Help</a><a href="/privacy" class="nv-link" style="text-decoration: none; color: #5A6190">Privacy</a><div style="display: flex; gap: 4px; align-items: center"><a href="https://instagram.com/experiencenouveau" aria-label="Nouveau on Instagram" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; color: #28326F"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"></circle></svg></a><a href="https://wa.me/2349048112669" aria-label="Chat with Nouveau on WhatsApp" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; color: #28326F"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path><path d="M9 8.6c0 3.3 2.9 6.4 6.3 6.6l1.1-1.4-1.9-1-1 .9c-1.2-.5-2.2-1.5-2.7-2.7l.9-1-1-1.9z" fill="currentColor" stroke="none"></path></svg></a></div>
-</div>
-<span>Read together, wherever you are · <a href="mailto:experiencenouveau@gmail.com" class="nv-link" style="text-decoration: none; color: #5A6190">experiencenouveau@gmail.com</a></span>
-</div>
-</footer>
-</div>
+<footer class="foot"><div class="ftop"><div class="fbrand"><a class="home" href="/" aria-label="Nouveau home"><svg aria-hidden="true" style="height: 22px; width: auto; display: block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5606.679465776294 700"><g fill="#28326F"><path d="M76 700V0H156L191 132V700ZM561 700 142 153 156 0 575 547ZM561 700 526 577V0H641V700Z"/><path d="M1215 710Q1140 710 1075.0 682.0Q1010 654 961.0 604.5Q912 555 884.5 489.5Q857 424 857 349Q857 274 884.5 209.0Q912 144 960.5 94.5Q1009 45 1073.5 17.5Q1138 -10 1213 -10Q1288 -10 1352.5 17.5Q1417 45 1466.0 94.5Q1515 144 1542.5 209.5Q1570 275 1570 350Q1570 425 1542.5 490.5Q1515 556 1466.5 605.0Q1418 654 1353.5 682.0Q1289 710 1215 710ZM1213 600Q1284 600 1337.5 568.0Q1391 536 1421.5 479.5Q1452 423 1452 349Q1452 294 1434.5 248.5Q1417 203 1385.0 169.5Q1353 136 1309.5 118.0Q1266 100 1213 100Q1143 100 1089.5 131.5Q1036 163 1005.5 219.0Q975 275 975 349Q975 404 992.5 450.5Q1010 497 1041.5 530.0Q1073 563 1117.0 581.5Q1161 600 1213 600Z"/><path d="M2057 710Q1978 710 1915.0 674.0Q1852 638 1815.5 575.5Q1779 513 1779 434V0H1894V433Q1894 484 1915.5 521.5Q1937 559 1974.0 579.5Q2011 600 2057 600Q2104 600 2140.0 579.5Q2176 559 2197.0 521.5Q2218 484 2218 434V0H2333V435Q2333 514 2297.0 576.0Q2261 638 2199.0 674.0Q2137 710 2057 710Z"/><path d="M2808 700 2525 0H2650L2871 567H2827L3050 0H3173L2888 700Z"/><g transform="translate(3367 0) scale(11.686143572621035) translate(-0.0 5.899999999999999)"><rect x="0.00" y="42.00" width="39.00" height="12.00" rx="1"/><rect x="41.00" y="42.00" width="10.92" height="12.00" rx="1"/><rect x="0.00" y="28.00" width="10.92" height="12.00" rx="1"/><rect x="12.92" y="28.00" width="31.20" height="12.00" rx="1"/><rect x="0.00" y="14.00" width="28.08" height="12.00" rx="1"/><rect x="30.08" y="14.00" width="9.36" height="12.00" rx="1"/><g fill="#E07A2E" transform="rotate(9 39.44 12)"><rect x="0.00" y="0.00" width="7.80" height="12.00" rx="1"/><rect x="9.80" y="0.00" width="29.64" height="12.00" rx="1"/></g></g><path d="M4138.679465776294 700 4426.679465776294 0H4506.679465776294L4792.679465776294 700H4668.679465776294L4444.679465776294 133H4486.679465776294L4260.679465776294 700ZM4280.679465776294 565V465H4651.679465776294V565Z"/><path d="M5262.679465776294 710Q5183.679465776294 710 5120.679465776294 674.0Q5057.679465776294 638 5021.179465776294 575.5Q4984.679465776294 513 4984.679465776294 434V0H5099.679465776294V433Q5099.679465776294 484 5121.179465776294 521.5Q5142.679465776294 559 5179.679465776294 579.5Q5216.679465776294 600 5262.679465776294 600Q5309.679465776294 600 5345.679465776294 579.5Q5381.679465776294 559 5402.679465776294 521.5Q5423.679465776294 484 5423.679465776294 434V0H5538.679465776294V435Q5538.679465776294 514 5502.679465776294 576.0Q5466.679465776294 638 5404.679465776294 674.0Q5342.679465776294 710 5262.679465776294 710Z"/></g></svg></a><p>A relaxed book club for busy readers. Online and in cities across Nigeria and abroad, since 2021.</p></div><div class="fjoin"><p class="lbl">La sélection du mois</p><p>The book, the sessions and the journal, once a month.</p><a class="fbtn" href="/#join">Join Nouveau, it&#39;s free</a></div></div><nav class="fcols" aria-label="Site"><div class="fcol"><p class="lbl">Read</p><ul><li><a href="/books">Books</a></li><li><a href="/journal">Journal</a></li><li><a href="/event">Next event</a></li><li><a href="/app/">Open the app</a></li></ul></div><div class="fcol"><p class="lbl">The club</p><ul><li><a href="/about">About</a></li><li><a href="/ilorin">Ilorin</a></li><li><a href="/kaduna">Kaduna</a></li><li><a href="/league">For book clubs</a></li></ul></div><div class="fcol"><p class="lbl">Help</p><ul><li><a href="/guide">How Nouveau works</a></li><li><a href="/privacy">Privacy</a></li><li><a href="mailto:experiencenouveau@gmail.com">experiencenouveau@gmail.com</a></li></ul></div></nav><div class="fbase"><p>&copy; 2027 Nouveau · Read together, wherever you are</p><div class="social"><a href="https://wa.me/2349048112669" aria-label="Chat with Nouveau on WhatsApp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path><path d="M9 8.6c0 3.3 2.9 6.4 6.3 6.6l1.1-1.4-1.9-1-1 .9c-1.2-.5-2.2-1.5-2.7-2.7l.9-1-1-1.9z" fill="currentColor" stroke="none"></path></svg></a><a href="https://instagram.com/experiencenouveau" aria-label="Nouveau on Instagram"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"></circle></svg></a><a href="mailto:experiencenouveau@gmail.com" aria-label="Email Nouveau"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3.5 6.5l8.5 6.5 8.5-6.5"></path></svg></a></div></div></footer>
 <script>
 /* The form posts straight to the Google Apps Script web app (see form action) through a hidden frame.
    This works on iPhone Safari and other browsers that block background requests. */
