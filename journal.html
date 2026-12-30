@@ -50,6 +50,11 @@ img{display:block;max-width:100%}
 .feat .meta{display:flex;gap:14px;margin-top:16px;font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190}
 .feat h2{margin:10px 0 10px;font-weight:300;font-size:30px;line-height:1.12;letter-spacing:-.4px;color:#28326F}
 .feat p{margin:0;font-size:16px;line-height:1.65;color:#3E4360}
+.filters{display:flex;gap:20px;margin-top:26px;padding-bottom:12px;border-bottom:1px solid #DADCE6}
+.filters a{font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;color:#5A6190;text-decoration:none;padding-bottom:10px;margin-bottom:-13px;border-bottom:2px solid transparent}
+.filters a[aria-current]{color:#28326F;border-bottom-color:#E07A2E}
+.row-empty{margin:0;padding:18px 0;border-top:1px solid #DADCE6;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:16px;color:#5A6190}
+[hidden]{display:none!important}
 .sec{margin-top:34px}
 .sec h2.lbl{margin:0 0 4px;color:#28326F}
 .row{display:grid;grid-template-columns:44px 88px minmax(0,1fr);gap:14px;align-items:start;padding:18px 0;border-top:1px solid #DADCE6;text-decoration:none}
@@ -151,19 +156,29 @@ img{display:block;max-width:100%}
 <div class="issue"><span class="lbl">The journal</span><span class="lbl">January 2027</span></div>
 <h1>Notes from a book club</h1>
 <p class="stand">What we&#39;re reading and what we&#39;ve learnt, from a book club for busy readers.</p>
-<a class="feat" href="/journal/too-busy-to-finish-the-book">
+<nav class="filters" aria-label="Entry types"><a href="#all" data-f="all" aria-current="page">All</a><a href="#guides" data-f="guide">Guides</a><a href="#books" data-f="book">Books</a><a href="#archive" data-f="archive">Archive</a></nav>
+<a class="feat" data-t="guide" href="/journal/too-busy-to-finish-the-book">
 <picture><source srcset="/photos/journal/kaduna-table-wide.webp" type="image/webp"><img src="/photos/journal/kaduna-table-wide.jpg" width="1050" height="700" alt="A long low table under a pink tent, set for a Nouveau paint-and-sip in Kaduna" fetchpriority="high" decoding="async"></picture>
 <div><div class="meta"><span>Guide</span><span>11 Jan 2027</span><span>2 min</span></div><h2>Too busy to finish the book?</h2><p>The book club was fine, the deadline was the problem. Four ways to keep the company when the reading slips.</p></div>
 </a>
 <section class="sec">
 <h2 class="lbl">In this issue</h2>
-<a class="row" href="/books/the-lion-women-of-tehran"><span class="n">01</span><picture><source srcset="/covers/the-lion-women-of-tehran.webp" type="image/webp"><img src="/covers/the-lion-women-of-tehran.jpg" width="387" height="589" alt="Cover of The Lion Women of Tehran by Marjan Kamali" loading="lazy" decoding="async"></picture><span class="t"><span class="lbl">Book · January</span><span class="h">The Lion Women of Tehran</span><span class="x">Six books, one vote, three decades of friendship.</span></span></a>
-<a class="row" href="/journal/too-busy-to-finish-the-book"><span class="n">02</span><picture><source srcset="/photos/journal/sobi-hills-thumb.webp" type="image/webp"><img src="/photos/journal/sobi-hills-thumb.jpg" width="300" height="400" alt="A Nouveau member with her Nouveau tote on Sobi Hill in Ilorin" class="bw" loading="lazy" decoding="async"></picture><span class="t"><span class="lbl">Guide · 11 Jan</span><span class="h">Too busy to finish the book?</span><span class="x">Ten pages on the commute, an audiobook while you cook.</span></span></a>
+<a class="row" data-t="book" href="/books/the-lion-women-of-tehran"><span class="n">01</span><picture><source srcset="/covers/the-lion-women-of-tehran.webp" type="image/webp"><img src="/covers/the-lion-women-of-tehran.jpg" width="387" height="589" alt="Cover of The Lion Women of Tehran by Marjan Kamali" loading="lazy" decoding="async"></picture><span class="t"><span class="lbl">Book · January</span><span class="h">The Lion Women of Tehran</span><span class="x">Six books, one vote, three decades of friendship.</span></span></a>
+<a class="row" data-t="guide" href="/journal/too-busy-to-finish-the-book"><span class="n">02</span><picture><source srcset="/photos/journal/sobi-hills-thumb.webp" type="image/webp"><img src="/photos/journal/sobi-hills-thumb.jpg" width="300" height="400" alt="A Nouveau member with her Nouveau tote on Sobi Hill in Ilorin" class="bw" loading="lazy" decoding="async"></picture><span class="t"><span class="lbl">Guide · 11 Jan</span><span class="h">Too busy to finish the book?</span><span class="x">Ten pages on the commute, an audiobook while you cook.</span></span></a>
+<p class="row-empty" data-t="archive" hidden>Our conversations with authors since 2021 are on their way here.</p>
 <div style="border-top:1px solid #DADCE6"></div>
 </section>
+<script>
+(function(){var nav=document.querySelector(".filters");if(!nav)return;
+function show(f){nav.querySelectorAll("a").forEach(function(a){a.toggleAttribute("aria-current",a.dataset.f===f);if(a.dataset.f===f)a.setAttribute("aria-current","page");});
+document.querySelectorAll("[data-t]").forEach(function(el){var t=el.dataset.t;var on=f==="all"?t!=="archive":t===f;el.hidden=!on;});
+var sec=document.querySelector(".sec");}
+nav.addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;e.preventDefault();show(a.dataset.f);history.replaceState(null,"",a.dataset.f==="all"?location.pathname:"#"+a.getAttribute("href").slice(1));});
+var h=location.hash.slice(1),m={guides:"guide",books:"book",archive:"archive"};if(m[h])show(m[h]);})();
+</script>
 <section class="news"><div class="txt"><span class="lbl">La sélection du mois</span><p>New entries also arrive in <em>La sélection du mois</em>, our members&#39; newsletter.</p></div><a href="/#join">Join Nouveau, it&#39;s free</a></section>
 </main>
-<footer class="foot"><a href="/books">Books</a><a href="/journal">Journal</a><a href="/event">Next event</a><a href="/about">About</a><a href="/ilorin">Ilorin</a><a href="/kaduna">Kaduna</a><a href="/league">For book clubs</a><a href="/guide">Help</a><a href="/privacy">Privacy</a></footer>
+<footer class="foot"><a href="/books">Books</a><a href="/journal">Journal</a><a href="/event">Next event</a><a href="/about">About</a><a href="/ilorin">Ilorin</a><a href="/kaduna">Kaduna</a><a href="/league">For book clubs</a><a href="/guide">Help</a><a href="/privacy">Privacy</a><a href="https://instagram.com/experiencenouveau">Instagram</a><a href="https://wa.me/2349048112669">WhatsApp</a></footer>
 </div>
 </body>
 </html>
